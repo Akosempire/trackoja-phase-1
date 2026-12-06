@@ -140,7 +140,7 @@ export default function DeviceDetailPage() {
           <DevicesIcon width={24} height={24} />
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="m-0 break-words text-2xl font-semibold leading-8 tracking-tight text-ink lg:text-[28px] lg:leading-9">{device.name}</h1>
+          <h1 className="m-0 break-words text-ink font-serif font-normal tracking-[-0.01em] text-[34px] leading-[40px] sm:text-[44px] sm:leading-[52px] text-balance">{device.name}</h1>
           <p className="m-0 mt-0.5 text-sm text-ink-2"><span className="capitalize">{device.type.replace('_', ' ')}</span>{meta}</p>
         </div>
         <span className="shrink-0 pt-1 sm:pt-0"><Pill tone={STATUS_TONES[device.status]}>{STATUS_LABELS[device.status] ?? device.status}</Pill></span>

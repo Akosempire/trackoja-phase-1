@@ -65,7 +65,7 @@ export function SideNav({ onLogout, mobile = false, onClose }: SideNavProps) {
   const linkClass = ({ isActive }: { isActive: boolean }) => cn(
     'tl-nav-link relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm font-medium no-underline transition-colors',
     compact && 'size-10 justify-center px-0',
-    isActive ? 'active bg-surface text-brand-ink shadow-card' : 'text-ink-2 hover:bg-surface hover:text-ink',
+    isActive ? 'active bg-tray text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink',
   );
 
   return (
@@ -77,7 +77,7 @@ export function SideNav({ onLogout, mobile = false, onClose }: SideNavProps) {
     >
       {mobile && (
         <div className="flex h-16 shrink-0 items-center gap-2.5 px-4">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-[15px] font-bold text-white" aria-label={APP_NAME}>{APP_MARK}</span>
+          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-brand font-mono text-[13px] font-medium text-white" aria-label={APP_NAME}>{APP_MARK}</span>
           <span className="flex-1 truncate text-[15px] font-semibold text-ink">{APP_NAME}</span>
           <button type="button" className="inline-flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-hover" onClick={onClose} aria-label="Close navigation"><ArrowLeftIcon width={18} height={18} /></button>
         </div>
@@ -100,7 +100,7 @@ export function SideNav({ onLogout, mobile = false, onClose }: SideNavProps) {
           if (items.length === 0) return null;
           return (
             <div key={group} className={cn(gi > 0 && 'mt-4', compact && gi > 0 && 'mx-4 mt-3 border-t border-line pt-3')}>
-              {!compact && <p className="m-0 mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-[.06em] text-ink-3">{group}</p>}
+              {!compact && <p className="label-mono m-0 mb-1 px-2.5">{group}</p>}
               <div className={cn('flex flex-col gap-0.5', compact && 'items-center')}>
                 {items.map((item) => {
                   const badge = badges[item.to];

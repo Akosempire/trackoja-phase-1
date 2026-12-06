@@ -2,33 +2,33 @@
    TrackOja product foundation. Brand/font overrides belong here; components use semantic aliases. */
 :root {
   color-scheme: light;
-  --color-page: #f5f7fa;
+  --color-page: #fbfbfc;
   --color-surface: #ffffff;
   --color-raised: #ffffff;
   --color-panel: #ffffff;
-  --color-subtle: #f8f9fb;
-  --color-hover: #f2f4f7;
-  --color-selected: #eff6ff;
-  --color-text-strong: #101828;
-  --color-text: #101828;
-  --color-text-secondary: #475467;
-  --color-text-muted: #667085;
-  --color-text-soft: #98a2b3;
-  --color-border: #eaecf0;
-  --color-border-control: #d0d5dd;
-  --color-accent: #1570ef;
-  --color-accent-hover: #175cd3;
-  --color-accent-dark: #3b8cff;
-  --color-danger: #b42318; /* error-700: 5.9:1 on danger-soft, was #d92d20 (4.4:1) */
-  --color-success: #079455;
-  --color-warning: #dc6803;
-  --color-info: #0086c9;
+  --color-subtle: #f7f8fa;
+  --color-hover: #f4f5f7;
+  --color-selected: #eef0ff;
+  --color-text-strong: #15171c;
+  --color-text: #15171c;
+  --color-text-secondary: #474c57;
+  --color-text-muted: #666c78;
+  --color-text-soft: #9ca1ab;
+  --color-border: #e3e5e9;
+  --color-border-control: #d3d6dc;
+  --color-accent: #4a52e0;
+  --color-accent-hover: #3d44cf;
+  --color-accent-dark: #7c8cff;
+  --color-danger: #c22f28; /* error-700: 5.9:1 on danger-soft, was #d92d20 (4.4:1) */
+  --color-success: #17784c;
+  --color-warning: #b87100;
+  --color-info: #2f6fd6;
   --color-workspace: #7a5af8;
-  --color-neutral-action: #1570ef;
+  --color-neutral-action: #4a52e0;
   --color-on-neutral: #fff;
   --color-on-accent: #fff;
-  --color-success-text: #067647;
-  --color-warning-text: #b54708;
+  --color-success-text: #17784c;
+  --color-warning-text: #8f5600;
   /* Waya chart series and data-viz surfaces. The home dashboard needs a small,
      fixed set of distinguishable series colours plus a tooltip surface; these are
      the only colours the charts are allowed to use, so a panel never invents a
@@ -41,23 +41,25 @@
   --color-chart-failed: var(--color-danger);
   /* payment methods: one fixed colour each, so Cash is always the same colour */
   --color-pay-transfer: #1570ef; --color-pay-cash: #0e9384; --color-pay-pos: #7a5af8; --color-pay-card: #dd2590; --color-pay-other: #98a2b3;
-  --color-tooltip-bg: #101828;
+  --color-tooltip-bg: #15171c;
   --color-tooltip-text: #fff;
-  --shadow-card-interactive: 0 12px 24px -6px rgba(16,24,40,.14), 0 4px 8px -4px rgba(16,24,40,.06);
-  --shadow-card: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.03);
-  --color-tray: #f2f4f7;
-  --color-accent-soft: #eff6ff;
-  --color-accent-line: #b2ddff;
-  --color-accent-ink: #175cd3;
-  --color-success-soft: #ecfdf3;
-  --color-warning-soft: #fffaeb;
-  --color-danger-soft: #fef3f2;
-  --color-contrast: #101828;
-  --font-body: 'Figtree Variable', Figtree, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Figtree Variable', Figtree, -apple-system, 'Segoe UI', sans-serif;
+  --shadow-card-interactive: 0 0 0 1px var(--color-border-control);
+  --shadow-card: 0 0 #0000; /* borders, not shadows */
+  --color-tray: #f4f5f7;
+  --color-accent-soft: #eef0ff;
+  --color-accent-line: #c9cdfb;
+  --color-accent-ink: #3a41c4;
+  --color-success-soft: #e8f6ef;
+  --color-warning-soft: #fdf4e2;
+  --color-danger-soft: #fdeceb;
+  --color-contrast: #15171c;
+  --font-body: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: 'Geist Serif', ui-serif, Georgia, serif;
+  --font-display: var(--font-serif);
   --text-2xs: 9px; --text-xs: 10px; --text-sm: 11px;
   --text-caption: 12px; --text-label: 13px; --text-body-sm: 14px;
-  --text-body: 15px; --text-body-lg: 16px; --text-title-sm: 18px; --text-title: 20px;
+  --text-body: 14px; --text-body-lg: 16px; --text-title-sm: 18px; --text-title: 20px;
   --text-metric: 28px;
   --text-display: 30px; --text-display-mobile: 24px;
   --leading-tight: 1.08; --leading-ui: 1.25; --leading-body: 1.45; --leading-relaxed: 1.6;
@@ -66,13 +68,13 @@
   --space-16: 16px; --space-18: 18px; --space-20: 20px; --space-24: 24px;
   --space-28: 28px; --space-32: 32px; --space-40: 40px; --space-48: 48px;
   --space-56: 56px; --space-64: 64px; --space-72: 72px; --space-80: 80px;
-  --radius-tiny: 6px; --radius-tooltip: 8px; --radius-control: 10px;
-  --radius-input: 10px; --radius-card: 16px; --radius-dialog: 20px; --radius-sheet: 20px;
+  --radius-tiny: 4px; --radius-tooltip: 6px; --radius-control: 6px;
+  --radius-input: 6px; --radius-card: 8px; --radius-dialog: 12px; --radius-sheet: 12px;
   --radius-pill: 999px;
   --border-hairline: 1px;
-  --shadow-popover: 0 12px 24px -6px rgba(16,24,40,.14), 0 4px 8px -4px rgba(16,24,40,.06);
+  --shadow-popover: 0 8px 24px rgba(17,19,24,.10), 0 1px 2px rgba(17,19,24,.06);
   --shadow-xs: 0 1px 2px rgba(16,24,40,.05);
-  --shadow-dialog: 0 24px 48px -12px rgba(16,24,40,.24);
+  --shadow-dialog: 0 24px 64px rgba(17,19,24,.18);
   --sidebar-width: 256px; --sidebar-collapsed: 60px;
   --content-form: 760px; --content-page: 1120px; --content-readable: 1440px;
   --content-filter-min: 200px; --touch-target: 44px;
@@ -108,21 +110,22 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-pay-transfer: #3b8cff; --color-pay-cash: #2ed3b7; --color-pay-pos: #9b8afb; --color-pay-card: #f670c7; --color-pay-other: #667085;
-  --color-accent: #3b8cff; --color-accent-hover: #5a9dff; --color-accent-dark: #84b6ff;
-  --color-accent-soft: rgba(59,140,255,.12); --color-accent-line: rgba(59,140,255,.35); --color-accent-ink: #84b6ff;
-  --color-page: #141414; --color-surface: #1b1b1b; --color-raised: #1b1b1b;
-  --color-panel: #1b1b1b; --color-subtle: #181818; --color-hover: #262626; --color-selected: rgba(59,140,255,.12);
-  --color-tray: #202020;
-  --color-text-strong: #f5f5f6; --color-text: #f5f5f6; --color-text-secondary: #b4b4b8;
-  --color-text-muted: #9a9aa0; --color-text-soft: #7c7c82;
-  --color-border: #2a2a2a; --color-border-control: #3a3a3a;
-  --color-neutral-action: #3b8cff; --color-on-neutral: #0b0b0b;
-  --color-danger: #f97066; --color-success: #2fbf7a; --color-warning: #f79009; --color-info: #36bffa;
-  --color-success-text: #6ee0a6; --color-warning-text: #fdb022;
-  --color-success-soft: rgba(47,191,122,.12); --color-warning-soft: rgba(247,144,9,.12); --color-danger-soft: rgba(249,112,102,.12);
-  --color-contrast: #262626; --color-tooltip-bg: #262626;
-  --shadow-card: 0 1px 2px rgba(0,0,0,.35);
-  --shadow-popover: 0 16px 32px -8px rgba(0,0,0,.6);
-  --shadow-dialog: 0 24px 48px -12px rgba(0,0,0,.7);
+  --color-pay-transfer: #6f8cff; --color-pay-cash: #4fc995; --color-pay-pos: #c792ea; --color-pay-card: #f670c7; --color-pay-other: #60646e;
+  --color-accent: #5a5fe8; --color-accent-hover: #4d52d6; --color-accent-dark: #9aa6ff;
+  --color-accent-soft: #1d1f3d; --color-accent-line: #33377a; --color-accent-ink: #9aa6ff;
+  --color-page: #111215; --color-surface: #17181d; --color-raised: #17181d;
+  --color-panel: #141519; --color-subtle: #141519; --color-hover: #1c1e23; --color-selected: #1d1f3d;
+  --color-tray: #1c1e23;
+  --color-text-strong: #ececef; --color-text: #ececef; --color-text-secondary: #b5b8c1;
+  --color-text-muted: #8b909b; --color-text-soft: #60646e;
+  --color-border: #292b32; --color-border-control: #363941;
+  --color-neutral-action: #5a5fe8; --color-on-neutral: #ffffff;
+  --color-danger: #f3786f; --color-success: #4fc995; --color-warning: #f2b84b; --color-info: #7cb7ff;
+  --color-success-text: #4fc995; --color-warning-text: #f2b84b;
+  --color-success-soft: #132a20; --color-warning-soft: #2c2312; --color-danger-soft: #2e1716;
+  --color-contrast: #23252b; --color-tooltip-bg: #23252b;
+  --shadow-card: 0 0 #0000;
+  --shadow-card-interactive: 0 0 0 1px var(--color-border-control);
+  --shadow-popover: 0 8px 24px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.02);
+  --shadow-dialog: 0 24px 64px rgba(0,0,0,.6);
 }

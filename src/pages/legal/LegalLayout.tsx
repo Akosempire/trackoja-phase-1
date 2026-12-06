@@ -16,7 +16,7 @@ export function LegalLayout({ title, summary, children }: { title: string; summa
         </div>
       </header>
       <main className="mx-auto w-full max-w-[760px] px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-        <h1 className="m-0 text-[28px] font-semibold leading-9 tracking-tight text-ink sm:text-[32px] sm:leading-10">{title}</h1>
+        <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[34px] leading-[40px] sm:text-[44px] sm:leading-[52px] text-balance">{title}</h1>
         <p className="m-0 mt-2 text-[15px] leading-6 text-ink-2">{summary}</p>
         <p className="m-0 mt-1 text-[13px] text-ink-3">Last updated {LEGAL_UPDATED}</p>
         <div className="mt-8 flex flex-col gap-6 rounded-xl border border-line bg-surface p-5 text-[14.5px] leading-6 text-ink-2 shadow-card sm:p-8">

@@ -51,8 +51,8 @@ function Change({ now, before }: { now: number; before: number | null | undefine
 export function Box({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3 shadow-card min-[400px]:p-3.5 sm:p-5">
-      <p className="m-0 min-h-[30px] text-[12px] font-medium leading-tight text-ink-2 sm:min-h-0 sm:text-[13px]">{label}</p>
-      <p className="m-0 mt-1.5 truncate text-[15px] leading-7 tabular-nums text-ink min-[400px]:text-[18px] sm:mt-2 sm:text-[22px]">{value}</p>
+      <p className="label-mono m-0 min-h-8 sm:min-h-0">{label}</p>
+      <p className="m-0 mt-1.5 truncate text-[16px] font-medium leading-7 tracking-[-0.02em] tabular-nums text-ink min-[400px]:text-[19px] sm:mt-2.5 sm:text-[24px] sm:leading-8">{value}</p>
       <div className="mt-1 h-[18px]">{children}</div>
     </div>
   );
@@ -121,7 +121,7 @@ export function SalesPanel({ storeId, today, nowHour, updatedLabel, refreshing, 
       <section className="hd-metrics home-hero flex min-w-0 flex-1 flex-col rounded-xl border border-line bg-surface p-5 shadow-card" aria-label={`Sales, ${periodLabel.toLowerCase()}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="m-0 text-[13px] font-medium text-ink-2">Sales {period === 'today' ? 'today' : `· ${dayLabel(range!.days[0])} to ${dayLabel(range!.days[range!.days.length - 1])}`}</p>
+            <p className="label-mono m-0">Sales {period === 'today' ? 'today' : `· ${dayLabel(range!.days[0])} to ${dayLabel(range!.days[range!.days.length - 1])}`}</p>
             <p className="m-0 mt-2">{loading ? <span className="inline-block h-10 w-48 animate-pulse rounded-md bg-tray" aria-label="Loading" /> : <MoneyFigure value={revenue} />}</p>
             <p className="m-0 mt-2 min-h-5 text-[13px] text-ink-2">
               {failed ? "These figures couldn't load. Choose the period again to retry."

@@ -32,7 +32,7 @@ export default function LegalPlaceholderPage({
       </header>
 
       <main className="mx-auto w-full max-w-[720px] px-4 pb-16 pt-10 sm:px-6 sm:pt-16">
-        <h1 className="m-0 text-[28px] font-semibold leading-9 tracking-tight text-ink sm:text-[32px] sm:leading-10">{title}</h1>
+        <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[30px] leading-[36px] sm:text-[40px] sm:leading-[48px] text-balance">{title}</h1>
         <p className="m-0 mt-2 text-[15px] leading-6 text-ink-2">{summary}</p>
 
         <div className="mt-8 flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 text-sm leading-6 text-ink-2 shadow-card sm:p-6">

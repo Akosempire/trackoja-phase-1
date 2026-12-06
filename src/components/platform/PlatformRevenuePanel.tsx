@@ -79,7 +79,7 @@ export function PlatformRevenuePanel({ refreshKey = 0 }: { refreshKey?: number }
     <section className="flex min-w-0 flex-1 flex-col rounded-xl border border-line bg-surface p-5 shadow-card" aria-label="Subscription revenue">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="m-0 text-[13px] font-medium text-ink-2">Subscription revenue · {labels[0]} to {labels[labels.length - 1]}</p>
+          <p className="label-mono m-0">Subscription revenue · {labels[0]} to {labels[labels.length - 1]}</p>
           <p className="m-0 mt-2">{data ? <MoneyFigure value={data.total} /> : failed ? <span className="text-[34px] leading-none text-ink-3">—</span> : <span className="inline-block h-10 w-48 animate-pulse rounded-md bg-tray" aria-label="Loading" />}</p>
           <p className="m-0 mt-2 min-h-5 text-[13px] text-ink-2">
             {failed ? <>Revenue couldn't load. <button type="button" className="border-0 bg-transparent p-0 font-semibold text-brand-ink underline" onClick={() => setRetry((n) => n + 1)}>Try again</button></>

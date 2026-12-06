@@ -47,7 +47,7 @@ export default function WorkspaceSelectionPage() {
       <div className="mx-auto w-full max-w-[560px]">
         <div className="mb-6 text-center sm:mb-8">
           <p className="m-0 mb-1 text-[13px] font-semibold text-brand-ink">TrackOja</p>
-          <h1 className="m-0 text-2xl font-semibold leading-8 tracking-tight text-ink lg:text-[28px] lg:leading-9">Choose a business</h1>
+          <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[34px] leading-[40px] sm:text-[44px] sm:leading-[52px] text-balance">Choose a business</h1>
           <p className="m-0 mt-1 text-sm text-ink-2">You belong to more than one business. Choose one to open.</p>
         </div>
         {error ? (

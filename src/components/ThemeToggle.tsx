@@ -17,7 +17,7 @@ function isDark(): boolean {
   return document.documentElement.dataset.theme === 'dark';
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ className = 'icon-button' }: { className?: string } = {}) {
   const [dark, setDark] = useState(isDark);
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="icon-button theme-toggle"
+      className={`${className} theme-toggle`}
       onClick={toggle}
       aria-label={label}
       aria-pressed={dark}
@@ -50,8 +50,8 @@ export function ThemeToggle() {
         className="svg-icon"
         aria-hidden="true"
         viewBox="0 0 24 24"
-        width={18}
-        height={18}
+        width={16}
+        height={16}
         fill="none"
         stroke="currentColor"
         strokeWidth={1.7}

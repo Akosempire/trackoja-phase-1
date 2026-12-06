@@ -36,13 +36,13 @@ export default function UsetallyCallbackPage() {
       <Card className="mt-6">
         {view.kind === 'working' && (
           <div role="status">
-            <h1 className="m-0 text-xl font-semibold text-ink">Connecting Usetally…</h1>
+            <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[26px] leading-[32px]">Connecting Usetally…</h1>
             <p className="m-0 mt-1 text-sm text-ink-2">This takes a few seconds.</p>
           </div>
         )}
         {view.kind === 'done' && (
           <div>
-            <h1 className="m-0 text-xl font-semibold text-ink">Connected to {view.business}</h1>
+            <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[26px] leading-[32px]">Connected to {view.business}</h1>
             <p className="m-0 mt-1 text-sm text-ink-2">From now on, every completed sale is sent to Usetally as a paid invoice.</p>
             {view.warning && <p className="m-0 mt-3 rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn-ink" role="alert">{view.warning}</p>}
             <Link to="/settings" className={`${btn('primary')} mt-4`}>Back to settings</Link>
@@ -50,7 +50,7 @@ export default function UsetallyCallbackPage() {
         )}
         {view.kind === 'error' && (
           <div role="alert">
-            <h1 className="m-0 text-xl font-semibold text-ink">Usetally wasn't connected</h1>
+            <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[26px] leading-[32px]">Usetally wasn't connected</h1>
             <p className="m-0 mt-1 text-sm text-ink-2">{view.message}</p>
             <Link to="/settings" className={`${btn('outline')} mt-4`}>Back to settings</Link>
           </div>

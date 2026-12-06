@@ -1,6 +1,6 @@
 import { platformUsesWideLayout } from '../../utils/navigation-layout';
 import { useState } from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { AuthService } from '../../services/auth.service';
 import { DeveloperModeBanner } from '../DeveloperModeBanner';
 import { OfflineBanner } from '../OfflineBanner';
@@ -8,12 +8,15 @@ import { PlatformSideNav } from './PlatformSideNav';
 import { EnvironmentBadge } from './EnvironmentBadge';
 import { usePlatform } from './PlatformContext';
 import { CommandSearch } from '../CommandSearch';
-import { MenuIcon } from '../icons';
+import { ArrowLeftIcon, HomeIcon } from '../icons';
+import { TopBar, Crumb, circleButton } from '../shell/TopBar';
+import { Rail, type RailItem } from '../shell/Rail';
+import { AccountMenu } from '../shell/AccountMenu';
 import { ThemeToggle } from '../ThemeToggle';
-import { PLATFORM_AREAS, canSeeArea, platformAreaPath } from '../../config/platformAreas';
+import { PLATFORM_AREAS, PLATFORM_GROUPS, canSeeArea, platformAreaPath } from '../../config/platformAreas';
 import { useToast } from '../ui/Toast';
 import { Drawer } from '../ui/Drawer';
-import { APP_MARK, APP_NAME } from '../../config/brand';
+import { APP_NAME } from '../../config/brand';
 import { cn } from '../kit';
 
 /**
@@ -58,16 +61,39 @@ export function PlatformLayout() {
     }
   }
 
+  const visible = access ? PLATFORM_AREAS.filter((area) => canSeeArea(area, access)) : [];
+  const toItem = (area: (typeof PLATFORM_AREAS)[number]): RailItem => ({ to: platformAreaPath(area), label: area.label, icon: area.icon, end: area.path === '', title: area.description });
+  const railGroups: RailItem[][] = [
+    visible.filter((area) => !area.group).map(toItem),
+    ...PLATFORM_GROUPS.map((group) => visible.filter((area) => area.group === group.id).map(toItem)),
+  ];
+
   // Module width stays fixed while loading data or switching billing tabs.
   const wide = pathname === '/platform' || platformUsesWideLayout(pathname);
 
   return (
-    <div className="flex min-h-dvh bg-canvas text-ink">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <a className="skip-link" href="#platform-content">
         Skip to content
       </a>
 
-      <PlatformSideNav onLogout={() => void handleLogout()} loggingOut={loggingOut} />
+      <TopBar
+        home="/platform"
+        onMenu={() => setMenuOpen(true)}
+        menuOpen={menuOpen}
+        menuControls="platform-navigation"
+        crumbs={[<Crumb key="product" badge="Platform">{APP_NAME}</Crumb>]}
+        right={<>
+          <Link to="/dashboard" className="hidden h-[30px] items-center gap-1.5 rounded-full border border-brand-line bg-brand-soft px-3 text-[13px] text-ink no-underline hover:border-brand sm:inline-flex">
+            <HomeIcon width={14} height={14} />Shop dashboard<ArrowLeftIcon width={12} height={12} className="rotate-180" />
+          </Link>
+          <div className="hidden w-52 md:block"><CommandSearch items={searchItems} label="Search platform" /></div>
+          <div className="search-compact md:hidden"><CommandSearch items={searchItems} label="Search platform" /></div>
+          <span className="hidden lg:inline-flex"><EnvironmentBadge environment={environment} /></span>
+          <ThemeToggle className={circleButton} />
+          <AccountMenu onLogout={() => void handleLogout()} loggingOut={loggingOut} />
+        </>}
+      />
 
       <Drawer
         open={menuOpen}
@@ -79,42 +105,17 @@ export function PlatformLayout() {
         {menuOpen && <PlatformSideNav mobile onClose={() => setMenuOpen(false)} onLogout={() => void handleLogout()} loggingOut={loggingOut} />}
       </Drawer>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Phone and tablet header */}
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur lg:hidden">
-          <button
-            type="button"
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-hover"
-            aria-label="Open navigation"
-            aria-expanded={menuOpen}
-            aria-controls="platform-navigation"
-            onClick={(event) => { event.currentTarget.focus(); setMenuOpen(true); }}
-          >
-            <MenuIcon width={20} height={20} />
-          </button>
-          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink text-[13px] font-bold text-surface" aria-hidden="true">{APP_MARK}</span>
-          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{APP_NAME} Platform</span>
-          <div className="flex shrink-0 items-center gap-1">
-            <CommandSearch items={searchItems} label="Search platform" />
-            <ThemeToggle />
-          </div>
-        </header>
-
-        {/* Desktop top bar */}
-        <div className="sticky top-0 z-20 hidden h-16 items-center gap-4 border-b border-line bg-canvas/90 px-8 backdrop-blur lg:flex" aria-label="Platform controls">
-          <span className="shrink-0 text-[13px] font-semibold text-ink-2">Platform console</span>
-          <div className="w-full max-w-md"><CommandSearch items={searchItems} label="Search platform" /></div>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <EnvironmentBadge environment={environment} />
-          </div>
+      <div className="flex min-w-0 flex-1">
+        <Rail label="Platform navigation" groups={railGroups} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <DeveloperModeBanner />
+          <OfflineBanner />
+          <main className="min-w-0 flex-1" id="platform-content" tabIndex={-1}>
+            <div className={cn('mx-auto flex w-full min-w-0 flex-col gap-4 px-4 pb-16 pt-6 sm:px-6 lg:gap-6 lg:px-10 lg:pb-14 lg:pt-10', wide ? 'max-w-[1440px]' : 'max-w-[1200px]')}>
+              <Outlet />
+            </div>
+          </main>
         </div>
-        <DeveloperModeBanner />
-        <OfflineBanner />
-        <main className="min-w-0 flex-1" id="platform-content" tabIndex={-1}>
-          <div className={cn('mx-auto flex w-full min-w-0 flex-col gap-4 px-4 pb-16 pt-5 sm:px-6 lg:gap-6 lg:px-8 lg:pb-12 lg:pt-8', wide ? 'max-w-[1440px]' : 'max-w-[1120px]')}>
-            <Outlet />
-          </div>
-        </main>
       </div>
     </div>
   );

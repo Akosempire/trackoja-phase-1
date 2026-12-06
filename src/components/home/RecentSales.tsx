@@ -14,7 +14,7 @@ export function RecentSales({ sales }: { sales: Sale[] }) {
   return (
     <section className="home-recent min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card" aria-labelledby="recent-sales-title">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 id="recent-sales-title" className="m-0 text-[15px] font-semibold text-ink">Recent sales</h2>
+        <h2 id="recent-sales-title" className="m-0 text-[14px] font-medium text-ink">Recent sales</h2>
         <Link to="/sales/history" className="tap text-[13px] font-semibold text-brand-ink no-underline">See all</Link>
       </div>
       {sales.length === 0 ? <p className="m-0 text-sm text-ink-3">No sales yet.</p> : (

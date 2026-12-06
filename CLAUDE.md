@@ -1,6 +1,6 @@
 # Working on TrackOja
 
-Before you change or add any screen, text, label, error, toast or form, read `UX_PRINCIPLES.md` and follow it. For colour, type, spacing and components, follow `WAYA_DESIGN_SYSTEM.md` and `DESIGN_SYSTEM_AUDIT.md`.
+Before you change or add any screen, text, label, error, toast or form, read `UX_PRINCIPLES.md` and follow it. For colour, type, spacing, components and the app shell, follow `DESIGN.md` (it replaces the older Waya look in `WAYA_DESIGN_SYSTEM.md`).
 
 The rules that matter most:
 

@@ -112,7 +112,7 @@ export default function WelcomePage() {
           <div className="h-[300px]">{slide.illustration}</div>
 
           <div className="mt-6 text-center">
-            <h1 className="m-0 text-2xl font-semibold leading-8 tracking-tight text-ink">{slide.title}</h1>
+            <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[30px] leading-[36px] sm:text-[40px] sm:leading-[48px] text-balance">{slide.title}</h1>
             <p className="m-0 mx-auto mt-2 max-w-[340px] text-sm leading-[22px] text-ink-2">{slide.description}</p>
           </div>
 

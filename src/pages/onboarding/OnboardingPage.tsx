@@ -242,7 +242,7 @@ export default function OnboardingPage() {
       <OnboardingShell>
         <div className="mx-auto max-w-[520px]">
           <Card className="text-center">
-            <h1 className="m-0 text-xl font-semibold text-ink">Couldn't load your setup</h1>
+            <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[26px] leading-[32px]">Couldn't load your setup</h1>
             <p role="alert" className="m-0 mt-2 text-sm text-danger">{error ?? 'Plan availability could not be loaded.'}</p>
             <div className="mt-5 flex justify-center"><Button onClick={() => setLoadAttempt((value) => value + 1)}>Try again</Button></div>
           </Card>
@@ -282,7 +282,7 @@ export default function OnboardingPage() {
           <Card className="px-6 py-8 text-center sm:px-10 sm:py-12">
             <span aria-hidden="true" className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-brand text-2xl font-bold text-white">{APP_MARK}</span>
             <p className="m-0 mt-6 text-[13px] font-medium text-ink-3">{APP_NAME}</p>
-            <h1 className="m-0 mt-1 text-2xl font-semibold leading-8 tracking-tight text-ink sm:text-[28px] sm:leading-9">Welcome to {APP_NAME}</h1>
+            <h1 className="m-0 mt-1 text-ink font-serif font-normal tracking-[-0.01em] text-[30px] leading-[36px] sm:text-[40px] sm:leading-[48px] text-balance">Welcome to {APP_NAME}</h1>
             <p className="m-0 mx-auto mt-2 max-w-[420px] text-sm leading-[22px] text-ink-2">Set up your business, choose your plan, and start working. Once your business is created, you can leave and continue later.</p>
             <ul className="m-0 mx-auto mt-6 grid max-w-[420px] list-none gap-2 p-0 text-left sm:grid-cols-3">
               {['Pick your business type', 'Name your first store', 'Choose a plan'].map((item, index) => (
@@ -398,7 +398,7 @@ export default function OnboardingPage() {
         {step === 'payment' && (
           <Card className="sm:p-8">
             <Pill tone="warn">Payment verification</Pill>
-            <h1 className="m-0 mt-3 text-2xl font-semibold leading-8 tracking-tight text-ink">Your setup is saved</h1>
+            <h1 className="m-0 mt-3 text-ink font-serif font-normal tracking-[-0.01em] text-[30px] leading-[36px] sm:text-[40px] sm:leading-[48px] text-balance">Your setup is saved</h1>
             <p className="m-0 mt-2 text-sm leading-[22px] text-ink-2">Your business and choices are saved. Check the payment again, or go back to the plans.</p>
             {pendingReference && <p className="m-0 mt-4 break-all rounded-lg bg-subtle px-3.5 py-2.5 text-[13px] text-ink-2">Reference: <span className="font-mono text-ink">{pendingReference}</span></p>}
             <div className="mt-6 flex flex-col gap-2 sm:flex-row">
@@ -414,7 +414,7 @@ export default function OnboardingPage() {
               <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             </span>
             <p className="m-0 mt-5 text-[13px] font-medium text-ink-3">Setup complete</p>
-            <h1 className="m-0 mt-1 text-2xl font-semibold leading-8 tracking-tight text-ink">{trial ? 'Your free trial has started' : <>You’re ready to use {APP_NAME}</>}</h1>
+            <h1 className="m-0 mt-1 text-ink font-serif font-normal tracking-[-0.01em] text-[30px] leading-[36px] sm:text-[40px] sm:leading-[48px] text-balance">{trial ? 'Your free trial has started' : <>You’re ready to use {APP_NAME}</>}</h1>
             <p className="m-0 mx-auto mt-2 max-w-[400px] text-sm leading-[22px] text-ink-2">{trial ? `You now have access to ${trial.planName} for ${trial.trialDays} days.` : 'Your business is set up and your access is active.'}</p>
             {trial && <p className="m-0 mt-1 text-[13px] text-ink-3">Trial ends {formatDate(trial.trialEndsAt)}</p>}
             <div className="mt-8 flex justify-center"><Button onClick={() => void enterTrackOja()} loading={busy} className="btn-lg w-full sm:w-auto">Go to dashboard</Button></div>
@@ -443,7 +443,7 @@ function StepHeader({ title, subtitle, badge }: { title: ReactNode; subtitle?: R
   return (
     <div className="mb-6 text-center">
       {badge}
-      <h1 className="m-0 text-2xl font-semibold leading-8 tracking-tight text-ink sm:text-[28px] sm:leading-9">{title}</h1>
+      <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[30px] leading-[36px] sm:text-[40px] sm:leading-[48px] text-balance">{title}</h1>
       {subtitle && <p className="m-0 mx-auto mt-2 max-w-[560px] text-sm leading-[22px] text-ink-2">{subtitle}</p>}
     </div>
   );

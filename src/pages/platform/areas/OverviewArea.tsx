@@ -1,12 +1,13 @@
 import { PlatformRevenuePanel } from '../../../components/platform/PlatformRevenuePanel';
-import { ExpiryIcon, KeyIcon, LockIcon, PaymentsIcon, PulseIcon, SubscriptionIcon } from '../../../components/icons';
+import { AlertIcon, BuildingIcon, ExpiryIcon, KeyIcon, LockIcon, PaymentsIcon, PulseIcon, ShieldIcon, SubscriptionIcon } from '../../../components/icons';
+import { Tile } from '../../../components/home/Tile';
+import { formatMoney } from '../../../utils/format';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PlatformAdminService, type PlatformAuditLog } from '../../../services/platformAdmin.service';
 import { PlatformService } from '../../../services/platform.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
 import { RefreshButton } from '../../../components/platform/PlatformPageHead';
-import { Box } from '../../../components/home/SalesPanel';
 import { useAuth } from '../../../contexts/AuthContext';
 import { greetingForNow } from '../../../utils/greeting';
 import { AttentionList, HealthyStrip, type AttentionItem } from '../../../components/ui/AttentionList';
@@ -94,6 +95,10 @@ function useOverviewData(canSeeActivation: boolean) {
   }, [load]);
 
   return { data, failed, total, loading, reload: load };
+}
+
+function GlobeIcon() {
+  return <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z" /></svg>;
 }
 
 export default function OverviewArea() {
@@ -291,17 +296,42 @@ export default function OverviewArea() {
 
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
-      {/* greeting and actions, laid out like the shop's home */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      {/* who, the main actions and the platform at a glance; the live setup on a dotted panel beside it */}
+      <section className="grid min-w-0 gap-8 pb-2 lg:grid-cols-2 lg:gap-12">
         <div className="min-w-0">
-          <p className="m-0 truncate text-[13px] font-medium text-ink-3">{access?.isSuperAdmin ? 'Platform owner' : 'Platform admin'} · {new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="m-0 mt-0.5 text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">{greetingForNow(profile?.firstName)}</h1>
+          <p className="m-0 truncate font-mono text-[13px] text-ink-2">{access?.isSuperAdmin ? 'Platform owner' : 'Platform admin'} · {new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="m-0 mt-2 text-balance font-serif text-[36px] font-normal leading-[42px] tracking-[-0.01em] text-ink sm:text-[48px] sm:leading-[54px]">{greetingForNow(profile?.firstName)}</h1>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <Link className={btn('primary', 'sm')} to="/platform/businesses">View businesses</Link>
+            <RefreshButton onClick={() => { setRevenueRevision(value => value + 1); void reload(); }} loading={loading} />
+          </div>
+          <div className="mt-8 grid grid-cols-1 gap-x-5 gap-y-5 min-[360px]:grid-cols-2 sm:gap-x-7">
+            <Tile icon={BuildingIcon} label="Businesses" value={loading || !data.organizations || !data.entitlements ? '—' : `${formatNumber(counts.businesses)} · ${formatNumber(counts.new30d)} new`} to="/platform/businesses" />
+            <Tile icon={SubscriptionIcon} label="Active access" value={loading || !data.entitlements ? '—' : `${formatNumber(counts.activeSubs)} paid`} />
+            <Tile icon={ExpiryIcon} label="On trial" value={loading || !data.entitlements ? '—' : formatNumber(counts.trialingSubs)} />
+            <Tile icon={PaymentsIcon} label="Failed payments" tone={counts.failedPayments > 0 ? 'danger' : undefined} value={loading || !data.revenue ? '—' : `${formatNumber(counts.failedPayments)} · 30 days`} to={counts.failedPayments > 0 ? '/platform/billing?filter=failed' : undefined} />
+            <Tile icon={AlertIcon} label="Needs attention" tone={attention.length ? 'warn' : 'ok'} value={loading ? '—' : attention.length ? `${attention.length} to look at` : 'Nothing right now'} />
+            <Tile icon={ShieldIcon} label="Last admin action" value={activity[0]?.title ?? 'None yet'} to="/platform/audit" />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <RefreshButton onClick={() => { setRevenueRevision(value => value + 1); void reload(); }} loading={loading} />
-          <Link className={btn('outline', 'sm')} to="/platform/businesses">View businesses</Link>
+        <div className="dotfield relative flex min-h-[300px] items-center justify-center rounded-lg border border-line p-5 sm:p-8">
+          <div className="w-full max-w-sm rounded-lg border border-line bg-surface">
+            <div className="flex items-start gap-3 p-4">
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-brand text-white" aria-hidden="true"><GlobeIcon /></span>
+              <div className="min-w-0">
+                <p className="m-0 truncate text-sm font-medium text-ink">trackoja.cv</p>
+                <p className="m-0 mt-0.5 text-[13px] text-ink-2">Cloudflare Pages · Worker · D1</p>
+                <p className="m-0 mt-0.5 text-[13px] text-ink-3">{formatNumber(counts.businesses)} live businesses</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-[12px] text-ink-3">
+              <span><span className="text-ink">Revenue</span> {formatMoney(counts.revenue30d)}</span>
+              <span><span className="text-ink">Payments</span> {formatNumber(counts.successfulPayments)}</span>
+              <span><span className="text-ink">Failed</span> {formatNumber(counts.failedPayments)}</span>
+            </div>
+          </div>
         </div>
-      </header>
+      </section>
 
       {failed > 0 && (
         <Notice tone="warn" role="status">
@@ -313,12 +343,6 @@ export default function OverviewArea() {
       <div className="grid min-w-0 gap-4 lg:grid-cols-5 lg:items-stretch" data-overview="main">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
           <PlatformRevenuePanel refreshKey={revenueRevision} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-2 2xl:grid-cols-4" aria-label="Businesses and access">
-            <Box label="Businesses" value={loading || !data.organizations || !data.entitlements ? '—' : formatNumber(counts.businesses)}><span className="text-[12px] text-ink-3">{formatNumber(counts.new30d)} new in 30 days</span></Box>
-            <Box label="Active access" value={loading || !data.entitlements ? '—' : formatNumber(counts.activeSubs)}><span className="text-[12px] text-ink-3">Paid subscriptions</span></Box>
-            <Box label="On trial" value={loading || !data.entitlements ? '—' : formatNumber(counts.trialingSubs)}><span className="text-[12px] text-ink-3">Trialing</span></Box>
-            <Box label="Failed payments" value={loading || !data.revenue ? '—' : formatNumber(counts.failedPayments)}><span className={cn('text-[12px]', counts.failedPayments > 0 ? 'font-semibold text-danger' : 'text-ink-3')}>Last 30 days</span></Box>
-          </div>
         </div>
 
         <Card className="min-w-0 lg:col-span-2" aria-labelledby="needs-attention" data-overview="side">

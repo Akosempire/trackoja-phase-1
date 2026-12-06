@@ -90,7 +90,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
     <AuthFrame>
       <main className="w-full max-w-[420px]">
         <div className="rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-8">
-          <h1 className="m-0 text-2xl font-semibold leading-8 tracking-tight text-ink">{title}</h1>
+          <h1 className="m-0 text-ink font-serif font-normal tracking-[-0.01em] text-[30px] leading-[36px] sm:text-[40px] sm:leading-[48px] text-balance">{title}</h1>
           {subtitle && <p className="m-0 mt-1.5 text-sm leading-5 text-ink-2">{subtitle}</p>}
           <div className="mt-6 [&_input.form-input]:h-11 [&_input.form-input]:text-[15px] [&_.form-input-reveal]:size-10">{children}</div>
         </div>

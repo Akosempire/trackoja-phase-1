@@ -3,6 +3,7 @@
    is deleted as the screens that use it are rebuilt. */
 @layer reset, legacy, theme, base, components, utilities;
 
+@import "./fonts.css";
 @import "./reset.css" layer(reset);
 @import "./theme.css" layer(legacy);
 @import "./app.css" layer(legacy);

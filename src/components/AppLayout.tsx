@@ -10,13 +10,16 @@ import { Suspense, useEffect, useState } from 'react';
 import { PageLoader } from './ui/PageLoader';
 import { Tour } from './Tour';
 import { prefetchPages } from '../utils/prefetch-pages';
-import { MenuIcon } from './icons';
+import { SettingsIcon, SupportIcon } from './icons';
+import { TopBar, Crumb, circleButton } from './shell/TopBar';
+import { AccountMenu } from './shell/AccountMenu';
+import { MerchantRail } from './MerchantRail';
+import { StoreSwitcher } from './StoreSwitcher';
 import { MerchantCommandSearch } from './MerchantCommandSearch';
 import { ThemeToggle } from './ThemeToggle';
 import { Drawer } from './ui/Drawer';
 import { RouteBackBar } from './RouteBackBar';
 import { useToast } from './ui/Toast';
-import { APP_MARK, APP_NAME } from '../config/brand';
 import { useUsageBeat } from '../hooks/useUsageBeat';
 import { AccessGate } from './access/AccessGate';
 
@@ -36,6 +39,7 @@ export function AppLayout() {
   // once signed in, fetch the other screens in the background so moving around is instant
   useEffect(() => { prefetchPages(); }, []);
   const [loggingOut, setLoggingOut] = useState(false);
+  const displayName = profile?.firstName ? `${profile.firstName}${profile.lastName ? ' ' + profile.lastName : ''}` : profile?.email?.split('@')[0] ?? 'Account';
   // time in the app by screen (Platform → Usage); platform staff aren't counted
   useUsageBeat(profile?.currentStoreId, Boolean(profile?.currentStoreId) && !profile?.isPlatformAdmin);
 
@@ -59,10 +63,29 @@ export function AppLayout() {
 
   return (
     <BusinessProvider>
-    <div className="tl-shell flex min-h-dvh bg-canvas text-ink">
+    <div className="tl-shell flex min-h-dvh flex-col bg-canvas text-ink">
       <a className="skip-link" href="#main-content">Skip to content</a>
 
-      <SideNav onLogout={handleLogout} />
+      <TopBar
+        home="/dashboard"
+        onMenu={() => setMenuOpen(true)}
+        menuOpen={menuOpen}
+        menuControls="mobile-navigation"
+        crumbs={[
+          <Crumb key="who">{displayName}</Crumb>,
+          <StoreSwitcher key="branch" crumb />,
+        ]}
+        right={<>
+          <div className="tl-topbar-search hidden w-56 md:block"><MerchantCommandSearch /></div>
+          <div className="search-compact md:hidden"><MerchantCommandSearch /></div>
+          <ThemeToggle className={circleButton} />
+          <AccountMenu onLogout={handleLogout} loggingOut={loggingOut} links={[
+            ...(profile?.isPlatformAdmin ? [{ to: '/platform', label: 'Platform', icon: SettingsIcon }] : []),
+            { to: '/support', label: 'Help and support', icon: SupportIcon },
+          ]} />
+        </>}
+      />
+
       <Drawer
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -73,47 +96,21 @@ export function AppLayout() {
         {menuOpen && <SideNav mobile onClose={() => setMenuOpen(false)} onLogout={handleLogout} />}
       </Drawer>
 
-      <div className="tl-main flex min-w-0 flex-1 flex-col">
-        {/* Phone and tablet header */}
-        <header className="tl-header sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur lg:hidden">
-          <button
-            type="button"
-            className="inline-flex size-10 items-center justify-center rounded-lg text-ink-2 hover:bg-hover"
-            aria-label="Open navigation"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-navigation"
-            data-tour="menu"
-            onClick={event => { event.currentTarget.focus(); setMenuOpen(true); }}
-          >
-            <MenuIcon width={20} height={20} />
-          </button>
-          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-brand text-[13px] font-bold text-white" aria-hidden="true">{APP_MARK}</span>
-          <span className="flex-1 truncate text-[15px] font-semibold">{APP_NAME}</span>
-          <div className="tl-header-actions flex items-center gap-1">
-            <MerchantCommandSearch />
-            <ThemeToggle />
-          </div>
-        </header>
-
-        {/* Desktop top bar */}
-        {/* lined up with the page below it: same width, same side padding */}
-        <div className="tl-topbar sticky top-0 z-20 hidden h-14 items-center border-b border-line bg-canvas/90 backdrop-blur lg:flex" aria-label="Workspace controls">
-          <div className="mx-auto w-full max-w-[1120px] px-8">
-            <div className="tl-topbar-search w-full max-w-[420px]"><MerchantCommandSearch /></div>
-          </div>
-          {/* theme, account, Platform and sign out live in the account menu at the bottom of the side nav */}
+      <div className="flex min-w-0 flex-1">
+        <MerchantRail />
+        <div className="tl-main flex min-w-0 flex-1 flex-col">
+          <DeveloperModeBanner />
+          <OfflineBanner />
+          <main className="tl-content min-w-0 flex-1" id="main-content" tabIndex={-1}>
+            <RouteBackBar />
+            {/* Only the page area waits while a screen loads; the bar and rail stay put */}
+            <Suspense fallback={<PageLoader />}>
+              <AccessGate><Outlet /></AccessGate>
+            </Suspense>
+          </main>
+          <BottomNav />
+          {user && <Tour userId={user.id} />}
         </div>
-        <DeveloperModeBanner />
-        <OfflineBanner />
-        <main className="tl-content min-w-0 flex-1" id="main-content" tabIndex={-1}>
-          <RouteBackBar />
-          {/* Only the page area waits while a screen loads; the sidebar and tabs stay put */}
-          <Suspense fallback={<PageLoader />}>
-            <AccessGate><Outlet /></AccessGate>
-          </Suspense>
-        </main>
-        <BottomNav />
-        {user && <Tour userId={user.id} />}
       </div>
     </div>
     </BusinessProvider>

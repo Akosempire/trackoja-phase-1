@@ -10,7 +10,7 @@ import { cn } from './kit';
 // branch it opens a list to switch. Switching updates the user's
 // current_store_id (which drives the STORE_SWITCHED audit log entry) and the
 // local StoreContextManager state used for store-scoped queries.
-export function StoreSwitcher({ compact = false }: { compact?: boolean }) {
+export function StoreSwitcher({ compact = false, crumb = false }: { compact?: boolean; crumb?: boolean }) {
   const { user, profile, refreshProfile } = useAuth();
   const [stores, setStores] = useState<Store[]>([]);
   const [switching, setSwitching] = useState(false);
@@ -53,6 +53,38 @@ export function StoreSwitcher({ compact = false }: { compact?: boolean }) {
   if (stores.length === 0) return null;
   const current = stores.find((s) => s.id === profile?.currentStoreId) ?? stores[0];
   const many = stores.length > 1;
+
+  // In the top bar: a breadcrumb that opens the branch list
+  if (crumb) {
+    return (
+      <div ref={box} className="relative min-w-0">
+        <button type="button" onClick={() => many && setOpen(!open)} disabled={switching || !many}
+          aria-haspopup={many ? 'listbox' : undefined} aria-expanded={many ? open : undefined}
+          aria-label={many ? `Branch: ${current.name}. Switch branch` : `Branch: ${current.name}`}
+          className={cn('inline-flex h-[30px] max-w-[220px] items-center gap-1.5 rounded-md px-1.5 text-[13px] text-ink disabled:opacity-100', many && 'hover:bg-hover')}>
+          <StoreIcon width={14} height={14} className="shrink-0 text-ink-3" />
+          <span className="min-w-0 truncate">{switching ? 'Switching...' : current.name}</span>
+          {many && <UnfoldIcon width={13} height={13} className="shrink-0 text-ink-3" />}
+        </button>
+        {open && (
+          <ul role="listbox" aria-label="Branches" className="absolute left-0 top-full z-50 mt-1 max-h-72 w-60 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop">
+            {stores.map((s) => {
+              const selected = s.id === current.id;
+              return (
+                <li key={s.id} role="option" aria-selected={selected}>
+                  <button type="button" onClick={() => choose(s.id)}
+                    className={cn('flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px]', selected ? 'text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink')}>
+                    <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                    {selected && <CheckIcon width={14} height={14} className="text-brand-ink" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    );
+  }
 
   // One branch: just say where you are. There's nothing to switch to.
   if (!many) {

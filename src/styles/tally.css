@@ -11,6 +11,9 @@
 
 @theme inline reference {
   --font-sans: var(--font-body);
+  --font-weight-semibold: 500;
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
   --color-canvas: var(--color-page);
   --color-surface: var(--color-surface);
   --color-subtle: var(--color-subtle);
@@ -35,8 +38,8 @@
   --color-danger: var(--color-danger);
   --color-danger-soft: var(--color-danger-soft);
   --color-contrast: var(--color-contrast);
-  --radius-xs: 6px; --radius-sm: 8px; --radius-md: 10px; --radius-lg: 12px;
-  --radius-xl: 16px; --radius-2xl: 20px; --radius-3xl: 24px;
+  --radius-xs: 4px; --radius-sm: 6px; --radius-md: 6px; --radius-lg: 8px;
+  --radius-xl: 8px; --radius-2xl: 12px; --radius-3xl: 16px;
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-popover);
   --shadow-dialog: var(--shadow-dialog);

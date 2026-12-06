@@ -139,7 +139,7 @@ export default function CustomerDetailPage() {
         <div className="flex min-w-0 items-center gap-4">
           <Avatar name={customer.name} className="size-14 rounded-full text-lg" />
           <div className="min-w-0">
-            <h1 className="m-0 truncate text-2xl font-semibold leading-8 tracking-tight text-ink lg:text-[28px] lg:leading-9">{customer.name}</h1>
+            <h1 className="m-0 truncate text-ink font-serif font-normal tracking-[-0.01em] text-[34px] leading-[40px] sm:text-[44px] sm:leading-[52px] text-balance">{customer.name}</h1>
             <p className="m-0 mt-0.5 truncate text-sm text-ink-2">{contact || 'No contact info'}</p>
             {customer.address && <p className="m-0 mt-0.5 truncate text-[13px] text-ink-3">{customer.address}</p>}
           </div>

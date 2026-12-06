@@ -16,7 +16,7 @@ export function readTheme(): ThemePreference {
 export function applyTheme(preference: ThemePreference) {
   const dark = preference === 'dark' || (preference === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141414' : '#f5f7fa');
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', dark ? '#111215' : '#fbfbfc'));
 }
 
 /** Remember and apply a choice; other open controls hear about it */

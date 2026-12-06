@@ -23,7 +23,8 @@ import type { AuditLog, Product, Sale, SalesSummary, Store, TopProduct } from '.
 type PaymentMethodSummary = Awaited<ReturnType<typeof ReportService.getSalesByPaymentMethod>>[number];
 import { formatMoney, formatNumber } from '../utils/format';
 import { Card, CardHead, Page, Stat, btn, cn } from '../components/kit';
-import { AddProductIcon, AlertIcon, ChevronRightIcon, CustomersIcon, ExpiryIcon, HistoryIcon, KitchenIcon, ProductsIcon, ReceiveIcon, ReportsIcon, RestockIcon, SalesIcon, ScanIcon, StockIcon } from '../components/icons';
+import { AddProductIcon, AlertIcon, CashIcon, ChevronRightIcon, CustomersIcon, ExpiryIcon, HistoryIcon, KitchenIcon, ProductsIcon, ReceiveIcon, ReportsIcon, RestockIcon, SalesIcon, ScanIcon, StockIcon, StoreIcon, TrendIcon } from '../components/icons';
+import { Tile } from '../components/home/Tile';
 import { errorMessage } from '../utils/errors';
 import { byHour } from '../utils/hourly';
 import { SalesPanel } from '../components/home/SalesPanel';
@@ -318,34 +319,47 @@ export default function DashboardPage() {
     <Page className="dash home lg:pt-6!">
       <TrialStatus />
 
-      {/* greeting, then the actions: one strong sell button, the rest quiet */}
-      <header className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      {/* who and where, the main actions, and today at a glance; money in on a dotted panel beside it */}
+      <section className="mb-8 grid min-w-0 gap-8 lg:mb-10 lg:grid-cols-2 lg:gap-12">
         <div className="min-w-0">
-          <p className="m-0 truncate text-[13px] font-medium text-ink-3">{store?.name ?? experience.displayName} · {new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="m-0 mt-0.5 text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">{greetingForNow(profile?.firstName)}</h1>
+          <p className="m-0 truncate font-mono text-[13px] text-ink-2">{store?.name ?? experience.displayName} · {new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="m-0 mt-2 text-balance font-serif text-[36px] font-normal leading-[42px] tracking-[-0.01em] text-ink sm:text-[48px] sm:leading-[54px]">{greetingForNow(profile?.firstName)}</h1>
+          {(primary || quick.length > 0) && (
+            <nav className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center" aria-label="Quick actions">
+              {primary && (
+                <Link to={primary.to} className={cn(btn('primary', 'md'), 'home-primary gap-2 max-sm:w-full')}>
+                  <SalesIcon width={16} height={16} aria-hidden="true" />{primary.label}
+                </Link>
+              )}
+              {quick.length > 0 && (
+                <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:flex sm:flex-wrap">
+                  {quick.map(({ label, to, icon: I }) => (
+                    <li key={to} className={cn('min-w-0', IN_SIDE_NAV.some((r) => to.startsWith(r)) && 'lg:hidden')}>
+                      <Link to={to} className={cn(btn('outline', 'md'), 'w-full justify-start gap-2 whitespace-normal leading-tight sm:justify-center')}>
+                        <I width={15} height={15} className="shrink-0 text-ink-3" aria-hidden="true" />
+                        <span className="min-w-0">{label}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </nav>
+          )}
+          <div className="mt-8 grid grid-cols-1 gap-x-5 gap-y-5 min-[360px]:grid-cols-2 sm:gap-x-7">
+            <Tile icon={StoreIcon} label="Branch" value={store?.name ?? experience.displayName} />
+            {summary && <Tile icon={SalesIcon} label="Sales made" value={`${formatNumber(summary.transactionCount)} today`} to={canReadSales ? '/sales/history' : undefined} />}
+            {methods && <Tile icon={CashIcon} label="Cash taken" value={formatMoney(methods.find((m) => m.method === 'cash')?.amount ?? 0)} to={hasPermission('sales:create') ? '/till' : undefined} />}
+            {recentSales && recentSales[0] && <Tile icon={HistoryIcon} label="Last sale" value={`${formatMoney(recentSales[0].total)} · ${new Date(recentSales[0].createdAt).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}`} to={`/sales/${recentSales[0].id}`} />}
+            {topProducts && topProducts[0] && <Tile icon={TrendIcon} label="Selling best" value={topProducts[0].productName} />}
+            <Tile icon={AlertIcon} label="Needs attention" tone={attention.length ? 'warn' : 'ok'} value={attention.length ? `${attention.length} to look at` : 'Nothing right now'} to={attention.length ? attention[0].to : undefined} />
+          </div>
         </div>
-        {(primary || quick.length > 0) && (
-          <nav className="flex flex-col gap-2 lg:flex-row-reverse lg:items-center" aria-label="Quick actions">
-            {primary && (
-              <Link to={primary.to} className={cn(btn('primary', 'lg'), 'home-primary w-full gap-2 lg:w-auto')}>
-                <SalesIcon width={19} height={19} aria-hidden="true" />{primary.label}
-              </Link>
-            )}
-            {quick.length > 0 && (
-              <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 lg:flex">
-                {quick.map(({ label, to, icon: I }) => (
-                  <li key={to} className={cn('min-w-0', IN_SIDE_NAV.some((r) => to.startsWith(r)) && 'lg:hidden')}>
-                    <Link to={to} className={cn(btn('outline', 'lg'), 'h-auto min-h-12 w-full justify-start gap-2 whitespace-normal px-3 py-2 text-left leading-tight min-[380px]:gap-2.5 min-[380px]:px-3.5 lg:justify-center lg:px-4')}>
-                      <I width={18} height={18} className="shrink-0 text-ink-2" aria-hidden="true" />
-                      <span className="min-w-0 text-[13px] min-[380px]:text-[14px]">{label}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </nav>
+        {canReadReports && methods && (
+          <div className="dotfield relative flex min-h-[300px] items-center justify-center rounded-lg border border-line p-5 sm:p-8">
+            <div className="w-full max-w-sm"><MoneyIn methods={methods} canTill={hasPermission('sales:create')} /></div>
+          </div>
         )}
-      </header>
+      </section>
 
       {partialFailures > 0 && !error && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink" role="status">
@@ -390,7 +404,6 @@ export default function DashboardPage() {
             </div>
           )}
           <div className={cn('flex min-w-0 flex-col gap-4', canReadReports && summary ? 'lg:col-span-2' : 'lg:col-span-5')}>
-            {canReadReports && methods && <MoneyIn methods={methods} canTill={hasPermission('sales:create')} />}
             <Card className="home-attention min-w-0 lg:flex-1" aria-label="Needs attention">
               <CardHead title="Needs attention" />
               {attention.length === 0 ? (

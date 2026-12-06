@@ -152,7 +152,7 @@ export default function BillingDocumentPage() {
       {/* On screen only: the paper version is the document itself. */}
       <div className="no-print mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="m-0 break-words text-2xl font-semibold leading-8 tracking-tight text-ink">{heading}</h1>
+          <h1 className="m-0 break-words text-ink font-serif font-normal tracking-[-0.01em] text-[34px] leading-[40px] sm:text-[44px] sm:leading-[52px] text-balance">{heading}</h1>
           <p className="m-0 mt-1 text-sm text-ink-2">{subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

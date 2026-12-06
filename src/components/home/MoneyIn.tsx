@@ -11,7 +11,7 @@ export function MoneyIn({ methods, canTill }: { methods: { method: string; amoun
   const cash = rows.find((m) => m.method === 'cash')?.amount ?? 0;
   return (
     <section className="home-money min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card" aria-label="Money in today">
-      <p className="m-0 text-[13px] font-medium text-ink-2">Money in today</p>
+      <p className="label-mono m-0">Money in today</p>
       <p className="m-0 mt-2"><MoneyFigure value={total} size="md" /></p>
       {total > 0 && (
         <>
