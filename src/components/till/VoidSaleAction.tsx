@@ -5,6 +5,7 @@ import { useToast } from '../ui/Toast';
 import { cn, inputClass } from '../kit';
 import { SaleService } from '../../services/sale.service';
 import { CashierService } from '../../services/cashier.service';
+import { errorMessage } from '../../utils/errors';
 
 /**
  * Void a sale (rang wrongly, customer walked away). Stock goes back. People
@@ -33,7 +34,7 @@ export function VoidSaleAction({ saleId, saleNumber, canVoid, onVoided }: { sale
       }
       setOpen(false); onVoided();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not void the sale');
+      setError(errorMessage(e, 'void the sale'));
     } finally { setBusy(false); }
   }
 

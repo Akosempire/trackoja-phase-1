@@ -105,7 +105,7 @@ const SECTIONS: Section[] = [
   { id: 'plans', label: 'Plans', permissions: [PERMISSIONS.plans] },
   { id: 'subscriptions', label: 'Subscriptions', permissions: [PERMISSIONS.payments] },
   { id: 'payments', label: 'Payments', permissions: [PERMISSIONS.payments, 'platform:view_payments'] },
-  { id: 'activation', label: 'Activation & access', permissions: [PERMISSIONS.activation] },
+  { id: 'activation', label: 'Activation and access', permissions: [PERMISSIONS.activation] },
   { id: 'settings', label: 'Billing settings', permissions: [PERMISSIONS.settings] },
   { id: 'audit', label: 'Audit trail', permissions: [PERMISSIONS.audit, AUDIT_FALLBACK] },
 ];
@@ -144,7 +144,7 @@ function messageOf(cause: unknown): string {
     const message = (cause as { message?: unknown }).message;
     if (typeof message === 'string' && message.trim() !== '') return message;
   }
-  return 'The request failed without a message from the server.';
+  return "That didn't work, and the server didn't say why. Try again.";
 }
 
 /** require_platform_permission raises these, so they are worth distinguishing. */
@@ -295,14 +295,14 @@ function isCustomerVisible(plan: ProductPlan, now = Date.now()): boolean {
  */
 function publicationLabel(plan: ProductPlan): { value: ReactNode; muted: boolean } {
   if (plan.publishedAt === undefined) {
-    return { value: 'Not returned by list_product_plans, so it cannot be read here', muted: true };
+    return { value: 'Not available on this database', muted: true };
   }
   if (plan.publishedAt === null) {
-    return { value: 'Never published — a plan is customer-visible only once it is published', muted: true };
+    return { value: "Never published. Customers only see a plan once it's published.", muted: true };
   }
   return {
     value: `${formatDateTime(plan.publishedAt)} · effective ${
-      plan.effectiveFrom ? formatDate(plan.effectiveFrom) : 'not set, so not on sale yet'
+      plan.effectiveFrom ? formatDate(plan.effectiveFrom) : 'no start date, so not on sale yet'
     }`,
     muted: false,
   };
@@ -348,12 +348,12 @@ function resolveInboundFilter(filter: string): InboundFilter {
 /** A permission refusal is a different state from an outage. */
 function SectionFailure({ message, onRetry }: { message: string; onRetry: () => void }) {
   if (isPermissionDenied(message)) {
-    return <StateBlock variant="denied" title="The server refused this read" body={message} />;
+    return <StateBlock variant="denied" title="You don't have access to this" body={message} />;
   }
   return (
     <StateBlock
       variant="error"
-      title="Could not load this panel"
+      title="Couldn't load this section"
       body={message}
       actions={
         <button type="button" className={btn('outline', 'sm')} onClick={onRetry}>
@@ -609,7 +609,7 @@ const REVISION_FIELDS: RevisionField[] = [
   },
   {
     key: 'effective_from',
-    label: 'Effective from',
+    label: 'Start date',
     format: (value) => (asText(value) ? formatDate(asText(value)) : 'not set'),
   },
 ];
@@ -624,7 +624,7 @@ const REVISION_FIELDS: RevisionField[] = [
 function describeRevision(revision: PlanRevision, plan: ProductPlan): string {
   const before = revision.previousValues;
   const after = revision.newValues;
-  if (!before) return 'Created — no previous version.';
+  if (!before) return 'Created. No earlier version.';
 
   const changes: string[] = [];
   const nameBefore = asText(before.name);
@@ -697,29 +697,29 @@ function parseNumberField(value: string): number | null {
  */
 function validateDraft(draft: PlanDraft): string | null {
   if (draft.name.trim() === '') {
-    return 'A plan name is required; the server accepts an empty one, but the catalogue would then read as blank.';
+    return 'Give the plan a name.';
   }
   const monthly = parseNumberField(draft.monthlyPrice);
   if (draft.monthlyPrice.trim() !== '' && (monthly === null || monthly < 0)) {
-    return 'Monthly price cannot be negative. Blank means custom pricing.';
+    return "Monthly price can't be below ₦0. Leave it empty for custom pricing.";
   }
   const annual = parseNumberField(draft.annualPrice);
   if (draft.annualPrice.trim() !== '' && (annual === null || annual < 0)) {
-    return 'Annual price cannot be negative. Blank means custom pricing.';
+    return "Annual price can't be below ₦0. Leave it empty for custom pricing.";
   }
   const setupFee = parseNumberField(draft.setupFee);
   if (draft.setupFee.trim() !== '' && (setupFee === null || setupFee < 0)) {
-    return 'Setup fee cannot be negative. Blank means no setup fee.';
+    return "Setup fee can't be below ₦0. Leave it empty for no setup fee.";
   }
   const seats = parseNumberField(draft.userLimit);
   if (draft.userLimit.trim() !== '' && seats !== null && seats !== -1 && seats < 1) {
-    return 'User limit must be positive, -1 for unlimited, or NULL for custom';
+    return 'Seat limit must be a number above 0, or -1 for unlimited. Leave it empty for custom.';
   }
   try {
     const parsed: unknown = JSON.parse(draft.featuresJson);
-    if (!Array.isArray(parsed)) return 'Features must be a JSON array of { key, label, upcoming }.';
+    if (!Array.isArray(parsed)) return 'Features must be a JSON list, like [{ "key": "reports", "label": "Reports", "upcoming": false }].';
   } catch (cause) {
-    return `Features is not valid JSON: ${messageOf(cause)}`;
+    return `The features list isn't valid JSON: ${messageOf(cause)}`;
   }
   return null;
 }
@@ -823,7 +823,7 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
       return;
     }
     if (changes.length === 0) {
-      setFormError('Nothing has changed yet. Edit a value before saving.');
+      setFormError('Nothing has changed yet. Change something before you save.');
       return;
     }
     setFormError(null);
@@ -834,7 +834,7 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
     if (reason.trim().length < 5) {
       // The function accepts a NULL note, but a price change with no note leaves
       // the pricing history unexplained, so this screen asks for one.
-      throw new Error('Describe the change (at least 5 characters).');
+      throw new Error('Say what changed and why (at least 5 characters).');
     }
     setBusy(true);
     const toastId = toast.loading(`Saving ${storedPlan.name}…`);
@@ -859,13 +859,13 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
       toast.update(toastId, {
         variant: 'success',
         message: `${storedPlan.name} saved`,
-        description: `${humaniseToken(statusAfterSave)}. Journalled in product_plan_revisions. Existing subscribers keep their agreed prices.`,
+        description: `${humaniseToken(statusAfterSave)}. Saved to the change history. Existing subscribers keep the price they agreed.`,
       });
       onSaved();
       onClose();
     } catch (cause) {
       const message = messageOf(cause);
-      toast.update(toastId, { variant: 'error', message: `Could not save ${storedPlan.name}`, description: message });
+      toast.update(toastId, { variant: 'error', message: `Couldn't save ${storedPlan.name}`, description: message });
       // Rethrown so the confirmation stays open and shows the server's own words.
       throw new Error(message);
     } finally {
@@ -875,14 +875,14 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
 
   const consequence = [
     changes.length > 0 ? changes.join(' · ') : 'No field changed.',
-    `${formatNumber(storedPlan.subscriberCount)} subscriber${storedPlan.subscriberCount === 1 ? '' : 's'} hold this plan (status active, trialing or pending). None is repriced: agreed prices are snapshotted at activation.`,
+    `${formatNumber(storedPlan.subscriberCount)} business${storedPlan.subscriberCount === 1 ? ' is' : 'es are'} on this plan (active, on trial or waiting to pay). Their prices don't change: each keeps the price agreed when they joined.`,
     activeDraft.isDefault && otherDefault
-      ? `Making this the default also clears the flag on ${otherDefault.name}.`
+      ? `Making this the default stops ${otherDefault.name} being the default.`
       : '',
     storedPlan.publishedAt
-      ? 'This plan is already published and an edit never changes that, so it stays on sale with the new values.'
-      : 'This plan is not published. Saving does not publish it: it stays invisible to customers until it is published.',
-    'The setup fee is charged once in the authoritative checkout total. Trials are currently unsupported, so customers are never promised an unimplemented trial.',
+      ? 'This plan is already published, so it stays on sale with the new values.'
+      : "This plan isn't published. Saving doesn't publish it, so customers won't see it until you publish it.",
+    "The setup fee is charged once, at the first checkout. Plans can't have their own free trial; trials come from the platform setting.",
   ]
     .filter(Boolean)
     .join(' ');
@@ -893,7 +893,7 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
         open={stage === 'form'}
         onClose={onClose}
         title={`Edit ${storedPlan.name}`}
-        description={`${storedPlan.productName} · plan key ${storedPlan.key}. Nothing is written until you confirm.`}
+        description={`${storedPlan.productName} · plan key ${storedPlan.key}. Nothing is saved until you confirm.`}
         wide
         footer={
           <>
@@ -934,35 +934,35 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
         <div className="flex flex-wrap items-end gap-3">
           <FormField
             id="plan-monthly"
-            label="Monthly price (NGN)"
+            label="Monthly price (₦)"
             type="number"
             value={draft.monthlyPrice}
             onChange={(value) => setDraft({ ...draft, monthlyPrice: value })}
-            placeholder="Blank = custom"
+            placeholder="Empty = custom pricing"
             disabled={busy}
           />
           <FormField
             id="plan-annual"
-            label="Annual price (NGN)"
+            label="Annual price (₦)"
             type="number"
             value={draft.annualPrice}
             onChange={(value) => setDraft({ ...draft, annualPrice: value })}
-            placeholder="Blank = custom"
+            placeholder="Empty = custom pricing"
             disabled={busy}
           />
         </div>
-        <p className="m-0 text-xs text-ink-3">Blank means custom pricing (stored as NULL), not zero.</p>
+        <p className="m-0 text-xs text-ink-3">Leave the price empty for custom pricing. Empty isn't the same as ₦0.</p>
 
         <FormField
           id="plan-setup-fee"
-          label="One-off setup fee (NGN)"
+          label="One-off setup fee (₦)"
           type="number"
           value={draft.setupFee}
           onChange={(value) => setDraft({ ...draft, setupFee: value })}
-          placeholder="Blank = none"
+          placeholder="Empty = no setup fee"
           disabled={busy}
         />
-        <p className="m-0 text-xs text-ink-3">Included in the first checkout only and preserved in the purchased plan version.</p>
+        <p className="m-0 text-xs text-ink-3">Charged once, at the business's first checkout.</p>
 
         <div className="flex flex-wrap items-end gap-3">
           <FormField
@@ -970,7 +970,7 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
             label="Seat limit"
             value={draft.userLimit}
             onChange={(value) => setDraft({ ...draft, userLimit: value })}
-            placeholder="-1 unlimited, blank custom"
+            placeholder="-1 for unlimited, empty for custom"
             disabled={busy}
           />
           <div className="mb-4 flex min-w-0 flex-col gap-1.5">
@@ -991,14 +991,14 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
             </select>
             <p className="m-0 text-xs text-ink-3">
               {statusAfterSave === 'draft'
-                ? 'A draft stays invisible to customers whatever the other switches say.'
-                : 'Retired keeps the row for existing subscribers but blocks new signups.'}
+                ? 'Customers never see a draft, whatever the other settings say.'
+                : 'Retired: existing subscribers keep it, but nobody new can choose it.'}
             </p>
           </div>
         </div>
         <p className="m-0 text-xs text-ink-3">
-          Seat limit becomes {seats === null ? 'custom' : formatSeatLimit(seats)}. -1 is unlimited, blank is custom, a
-          positive number is a hard cap.
+          Seat limit becomes {seats === null ? 'custom' : formatSeatLimit(seats)}. Use -1 for unlimited, leave it empty for custom, or enter the most
+          staff a business can have.
         </p>
 
         <div className="flex flex-wrap items-end gap-3">
@@ -1036,7 +1036,7 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
             disabled={busy}
           />
           <p className="m-0 text-xs text-ink-3">
-            A JSON array of {'{ key, label, upcoming }'}. It replaces the stored array.
+            A JSON list of {'{ key, label, upcoming }'}. It replaces the current list.
           </p>
         </div>
 
@@ -1055,7 +1055,7 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
 
         {changes.length > 0 && (
           <>
-            <p className="m-0 mb-2 mt-5 text-[13px] font-semibold text-ink-2">Pending changes (not saved yet)</p>
+            <p className="m-0 mb-2 mt-5 text-[13px] font-semibold text-ink-2">Your changes (not saved yet)</p>
             <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
               {changes.map((change, index) => (
                 <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={`${index}-${change}`}>
@@ -1083,7 +1083,7 @@ function PlanEditDialog({ plan, siblingPlans, onClose, onSaved }: PlanEditDialog
         confirmLabel="Save plan change"
         requireReason
         reasonLabel="Change note"
-        reasonHint="At least 5 characters. Written to product_plan_revisions.note and the audit trail."
+        reasonHint="At least 5 characters. Saved to the change history and the audit trail."
         consequence={consequence}
       />
     </>
@@ -1133,7 +1133,7 @@ function PublishPlanDialog({ plan, onClose, onPublished }: PublishPlanDialogProp
     if (note.trim().length < 5) {
       // publish_product_plan accepts a NULL note, but an unexplained price change
       // is exactly what the pricing history exists to prevent.
-      setFormError('Describe the change (at least 5 characters).');
+      setFormError('Say what changed and why (at least 5 characters).');
       return;
     }
     if (effectiveFrom !== '') {
@@ -1141,9 +1141,9 @@ function PublishPlanDialog({ plan, onClose, onPublished }: PublishPlanDialogProp
       const startOfToday = new Date();
       startOfToday.setHours(0, 0, 0, 0);
       // The server's own requirement, restated with its own wording:
-      // 'The effective date cannot be in the past'.
+      // "The start date can't be in the past.".
       if (chosen === null || new Date(chosen).getTime() < startOfToday.getTime()) {
-        setFormError('The effective date cannot be in the past');
+        setFormError("The start date can't be in the past.");
         return;
       }
     }
@@ -1165,16 +1165,16 @@ function PublishPlanDialog({ plan, onClose, onPublished }: PublishPlanDialogProp
         variant: 'success',
         message: `${storedPlan.name} published`,
         description:
-          'Status is now active. New subscriptions pay the published prices; existing subscribers are not repriced.',
+          "It's now active. New subscribers pay these prices. Existing subscribers keep theirs.",
       });
       onPublished();
       onClose();
     } catch (cause) {
       const message = messageOf(cause);
       const explained = looksUndeployed(message)
-        ? 'publish_product_plan is not available on this database, so nothing was published. The publishing migration has not been applied here.'
+        ? "Publishing isn't set up on this database yet, so nothing was published. Run the latest database migrations first."
         : message;
-      toast.update(toastId, { variant: 'error', message: 'The plan was not published', description: explained });
+      toast.update(toastId, { variant: 'error', message: 'Plan not published', description: explained });
       // Rethrown so the confirmation stays open showing the server's own words.
       throw new Error(explained);
     } finally {
@@ -1183,11 +1183,11 @@ function PublishPlanDialog({ plan, onClose, onPublished }: PublishPlanDialogProp
   }
 
   const consequence = [
-    `${formatNumber(storedPlan.subscriberCount)} subscriber${storedPlan.subscriberCount === 1 ? '' : 's'} hold this plan now, and none is repriced — agreed prices are snapshotted at activation.`,
+    `${formatNumber(storedPlan.subscriberCount)} business${storedPlan.subscriberCount === 1 ? ' is' : 'es are'} on this plan now. Their prices don't change: each keeps the price agreed when they joined.`,
     `New customers pay ${priceLabel(storedPlan.monthlyPrice, storedPlan.currency)}/month, ${priceLabel(storedPlan.annualPrice, storedPlan.currency)}/year, ${formatSeatLimit(storedPlan.userLimit)} seats.`,
     storedPlan.effectiveFrom
-      ? `This plan already has an effective date of ${formatDate(storedPlan.effectiveFrom)} and publishing keeps it: the argument is COALESCEd, so a new date is recorded only when none is set.`
-      : `Effective ${effectiveFrom ? formatDate(toTimestamp(effectiveFrom)) : 'immediately'}, and not buyable until that date arrives.`,
+      ? `This plan already starts on ${formatDate(storedPlan.effectiveFrom)}. Publishing keeps that date; a new date is only used when none is set.`
+      : `Starts ${effectiveFrom ? formatDate(toTimestamp(effectiveFrom)) : 'now'}. Customers can't buy it before then.`,
     `Note: ${note.trim()}`,
   ].join(' ');
 
@@ -1197,7 +1197,7 @@ function PublishPlanDialog({ plan, onClose, onPublished }: PublishPlanDialogProp
         open={stage === 'form'}
         onClose={onClose}
         title={`Publish ${storedPlan.name}`}
-        description={`${storedPlan.productName} · plan key ${storedPlan.key}. Editing never publishes: this is the only write that puts a plan in front of customers.`}
+        description={`${storedPlan.productName} · plan key ${storedPlan.key}. Saving an edit never publishes. This is the only step that shows a plan to customers.`}
         footer={
           <>
             <Button variant="outline" onClick={onClose} disabled={busy}>
@@ -1214,8 +1214,8 @@ function PublishPlanDialog({ plan, onClose, onPublished }: PublishPlanDialogProp
             <p className="m-0 text-sm font-semibold text-ink">Who this reaches</p>
             <p className="m-0 text-[13px] text-ink-2">
               New customers only. {formatNumber(storedPlan.subscriberCount)} existing subscriber
-              {storedPlan.subscriberCount === 1 ? '' : 's'} keep the agreed monthly price, annual price and seat limit
-              snapshotted on organization_products when they activated.
+              {storedPlan.subscriberCount === 1 ? '' : 's'} keep the monthly price, annual price and seat limit they
+              agreed when they joined.
             </p>
           </div>
         </div>
@@ -1225,42 +1225,41 @@ function PublishPlanDialog({ plan, onClose, onPublished }: PublishPlanDialogProp
           label="Publishing note"
           value={note}
           onChange={setNote}
-          placeholder="What changed, and why"
-          hint="At least 5 characters. Written to product_plan_revisions and the audit trail."
+          placeholder="What changed and why"
+          hint="At least 5 characters. Saved to the change history and the audit trail."
           disabled={busy}
         />
 
         <FormField
           id="publish-effective-from"
-          label="Effective from (optional)"
+          label="Start date (optional)"
           type="date"
           value={effectiveFrom}
           onChange={setEffectiveFrom}
           disabled={busy}
         />
         <p className="m-0 text-xs text-ink-3">
-          Blank publishes with immediate effect; the server refuses a date in the past. Nothing schedules a future
-          date — the plan is simply not buyable until it arrives.
+          Leave it empty to publish now. The date can't be in the past. With a future date, customers can buy
+          the plan from that day.
         </p>
 
         {!storedPlan.isPublic && (
           <p className="m-0 text-xs text-ink-3">
-            This plan is not publicly offered, and publishing does not change that: it forces the status to active and
-            leaves is_public alone, so the plan stays invisible to customers until it is made public.
+            This plan isn't publicly offered. Publishing makes it active but doesn't make it public, so customers
+            won't see it until you turn on Publicly offered.
           </p>
         )}
 
         {storedPlan.publishedAt ? (
           <p className="m-0 text-xs text-ink-3">
-            Already published. publish_product_plan COALESCEs both stamps, so re-publishing records the note and any
-            status change but does not move an existing effective date.
+            Already published. Publishing again saves your note and any status change, but keeps the existing
+            start date.
           </p>
         ) : null}
 
         {storedPlan.publishedAt === undefined && (
           <p className="m-0 text-xs text-ink-3">
-            list_product_plans does not return published_at on this database, so the current published stamp cannot be
-            shown — only the status above.
+            This database doesn't report when the plan was published, so only its status is shown.
           </p>
         )}
 
@@ -1314,9 +1313,9 @@ const ADJUSTMENT_INTENTS: AdjustmentIntent[] = [
     requiresPlan: true,
     requiresExpiry: false,
     requiresSeats: false,
-    requirement: 'A plan key is required, and the plan must belong to this product.',
+    requirement: 'Choose a plan for this product.',
     consequence:
-      'The entitlement takes the new plan immediately and its agreed prices are overwritten with the new list prices. Nothing is prorated and nothing is charged.',
+      'The business moves to the new plan now, at its list prices. Nothing is prorated or charged.',
   },
   {
     value: 'downgrade',
@@ -1324,20 +1323,20 @@ const ADJUSTMENT_INTENTS: AdjustmentIntent[] = [
     requiresPlan: true,
     requiresExpiry: false,
     requiresSeats: false,
-    requirement: 'A plan key is required, and the plan must belong to this product.',
+    requirement: 'Choose a plan for this product.',
     consequence:
-      'The entitlement moves to the smaller plan and its agreed prices follow. The new seat limit applies to the next staff member added; nobody is removed.',
+      'The business moves to the smaller plan, at its prices. The new seat limit applies to the next person added; nobody is removed.',
   },
   {
     value: 'extend_expiry',
-    label: 'Renew / extend expiry',
+    label: 'Renew or extend',
     requiresPlan: false,
     requiresExpiry: true,
     requiresSeats: false,
     requirement:
-      'A new expiry date is required, and it must be later than the current expiry — the server refuses anything earlier.',
+      'A new expiry date, later than the current one.',
     consequence:
-      'The expiry date moves and an expired entitlement returns to active. No payment is taken or verified.',
+      'The expiry date moves, and expired access is switched back on. No payment is taken or checked.',
   },
   {
     value: 'cancel',
@@ -1345,9 +1344,9 @@ const ADJUSTMENT_INTENTS: AdjustmentIntent[] = [
     requiresPlan: false,
     requiresExpiry: false,
     requiresSeats: false,
-    requirement: 'No extra field is required; the reason alone is enough.',
+    requirement: 'Just a reason.',
     consequence:
-      'The entitlement is marked cancelled and stamped with the time. Prices, staff and data are untouched, and adding a staff member is refused afterwards.',
+      'The subscription is marked cancelled. Prices, staff and data stay as they are, but no new staff can be added.',
   },
   {
     value: 'suspend',
@@ -1355,20 +1354,20 @@ const ADJUSTMENT_INTENTS: AdjustmentIntent[] = [
     requiresPlan: false,
     requiresExpiry: false,
     requiresSeats: false,
-    requirement: 'No extra field is required; the reason alone is enough.',
+    requirement: 'Just a reason.',
     consequence:
-      'The entitlement stops counting as live, so the seat check refuses new staff with "This business has no active subscription". Existing staff keep working, and the agreed prices, expiry and recorded billing status are untouched.',
+      "The business can't add new staff (they see \"This business has no active subscription\"). Existing staff keep working. Prices, expiry and billing status stay as they are.",
   },
   {
     value: 'reactivate',
-    label: 'Reactivate / reinstate',
+    label: 'Reactivate',
     requiresPlan: false,
     requiresExpiry: false,
     requiresSeats: false,
     requirement:
-      'A plan key and a seat limit are optional; an entitlement that has already expired also needs a new expiry date.',
+      'A plan and seat limit are optional. If access has already expired, also set a new expiry date.',
     consequence:
-      'The entitlement returns to active and any cancellation is cleared, so this is also how a suspension is lifted. A plan or seat limit supplied here rewrites the agreed deal.',
+      'Access is switched back on and any cancellation is cleared. This is also how you lift a suspension. A plan or seat limit entered here replaces the agreed deal.',
   },
   {
     value: 'seat_change',
@@ -1376,9 +1375,9 @@ const ADJUSTMENT_INTENTS: AdjustmentIntent[] = [
     requiresPlan: false,
     requiresExpiry: false,
     requiresSeats: true,
-    requirement: 'A seat limit of -1 (unlimited) or a positive number is required. Zero is refused.',
+    requirement: 'A seat limit: a number above 0, or -1 for unlimited.',
     consequence:
-      'Only agreed_user_limit changes, enforced when the next staff member is invited, so a reduction below the current headcount removes nobody.',
+      "Only the seat limit changes. It's checked when someone new is invited, so lowering it below the current number of staff removes nobody.",
   },
 ];
 
@@ -1422,15 +1421,15 @@ function SubscriptionChangeDialog({ target, plans, onClose, onRecorded }: Subscr
 
   function review() {
     if (intent.requiresPlan && planKey === '') {
-      setFormError(`A new plan key is required for a ${intent.value} adjustment`);
+      setFormError(`Choose the new plan.`);
       return;
     }
     if (intent.requiresExpiry && expiresAt === '') {
-      setFormError(`A new expiry date is required for a ${intent.value} adjustment`);
+      setFormError(`Choose the new expiry date.`);
       return;
     }
     if (intent.requiresSeats && (seats === null || seats === 0 || seats < -1)) {
-      setFormError('A seat limit of -1 (unlimited) or a positive number is required for a seat change');
+      setFormError('Enter a seat limit: a number above 0, or -1 for unlimited.');
       return;
     }
     setFormError(null);
@@ -1441,7 +1440,7 @@ function SubscriptionChangeDialog({ target, plans, onClose, onRecorded }: Subscr
     if (reason.trim().length < 5) {
       // The server's own threshold: 'A reason of at least 5 characters is
       // required for every subscription adjustment'.
-      throw new Error('A reason of at least 5 characters is required for every subscription adjustment');
+      throw new Error('Give a reason of at least 5 characters.');
     }
     setBusy(true);
     const toastId = toast.loading(`Recording ${humaniseToken(intent.value).toLowerCase()} for ${storedTarget.name}…`);
@@ -1458,13 +1457,13 @@ function SubscriptionChangeDialog({ target, plans, onClose, onRecorded }: Subscr
       toast.update(toastId, {
         variant: 'success',
         message: `${humaniseToken(intent.value)} recorded`,
-        description: 'Written to subscription_adjustments and copied to the support timeline.',
+        description: "Saved to the change history and the business's support timeline.",
       });
       onRecorded();
       onClose();
     } catch (cause) {
       const message = messageOf(cause);
-      toast.update(toastId, { variant: 'error', message: 'The adjustment was refused', description: message });
+      toast.update(toastId, { variant: 'error', message: 'Change not saved', description: message });
       // Rethrown so the confirmation stays open showing the server's own words.
       throw new Error(message);
     } finally {
@@ -1484,7 +1483,7 @@ function SubscriptionChangeDialog({ target, plans, onClose, onRecorded }: Subscr
         open={stage === 'form'}
         onClose={onClose}
         title={`Change the subscription for ${target.name}`}
-        description={`${target.productName} · entitlement ${humaniseToken(target.entitlementStatus)} · current plan ${target.planName ?? 'none recorded'}.`}
+        description={`${target.productName} · access ${humaniseToken(target.entitlementStatus).toLowerCase()} · current plan ${target.planName ?? 'none recorded'}.`}
         wide
         footer={
           <>
@@ -1518,7 +1517,7 @@ function SubscriptionChangeDialog({ target, plans, onClose, onRecorded }: Subscr
 
         <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-brand-line bg-brand-soft/60">
           <div>
-            <p className="m-0 text-sm font-semibold text-ink">What the server requires for this change</p>
+            <p className="m-0 text-sm font-semibold text-ink">What you need for this change</p>
             <p className="m-0 text-[13px] text-ink-2">{intent.requirement}</p>
           </div>
         </div>
@@ -1544,8 +1543,8 @@ function SubscriptionChangeDialog({ target, plans, onClose, onRecorded }: Subscr
             </select>
             {productPlans.length === 0 && (
               <p className="m-0 text-xs text-ink-3">
-                No plans could be read for {target.productKey}, so a plan change cannot be completed here. Expiry,
-                suspension, cancellation and seat changes still work.
+                Couldn't load the plans for {target.productKey}, so you can't change plan here. Expiry, suspension,
+                cancellation and seat changes still work.
               </p>
             )}
           </div>
@@ -1562,7 +1561,7 @@ function SubscriptionChangeDialog({ target, plans, onClose, onRecorded }: Subscr
               disabled={busy}
             />
             <p className="m-0 text-xs text-ink-3">
-              Current expiry: {target.expiresAt ? formatDate(target.expiresAt) : 'none recorded'}. A renewal must be later
+              Current expiry: {target.expiresAt ? formatDate(target.expiresAt) : 'none recorded'}. The new date must be later
               than this.
             </p>
           </>
@@ -1574,7 +1573,7 @@ function SubscriptionChangeDialog({ target, plans, onClose, onRecorded }: Subscr
             label="New seat limit"
             value={userLimit}
             onChange={setUserLimit}
-            placeholder="-1 unlimited, or a positive number"
+            placeholder="-1 for unlimited, or a number above 0"
             disabled={busy}
           />
         )}
@@ -1591,11 +1590,11 @@ function SubscriptionChangeDialog({ target, plans, onClose, onRecorded }: Subscr
         onClose={() => setStage('form')}
         onConfirm={record}
         title="Record this change?"
-        confirmLabel="Record adjustment"
+        confirmLabel="Save change"
         danger={['cancel', 'downgrade', 'suspend'].includes(intent.value)}
         requireReason
         reasonLabel="Reason"
-        reasonHint="At least 5 characters (the server refuses less). Stored on the adjustment and copied to the business's support timeline."
+        reasonHint="At least 5 characters. Saved with the change and added to the business's support timeline."
         consequence={`${summary.join(' · ')}. ${intent.consequence}`}
       />
     </>
@@ -1774,8 +1773,8 @@ function CommercialTransactionsPanel({
     return (
       <StateBlock
         variant="denied"
-        title="Payment records need platform:view_payments"
-        body="This section opens with platform:manage_payments or platform:view_payments, but list_platform_commercial_transactions and get_platform_commercial_transaction both require platform:view_payments. This account does not hold that key, so no request is made and no transaction is read. A platform owner can grant it from Users & roles."
+        title="You need the platform:view_payments permission"
+        body="This account can open billing, but seeing payments needs the platform:view_payments permission. A platform owner can give it to you in Users and roles."
       />
     );
   }
@@ -1784,7 +1783,7 @@ function CommercialTransactionsPanel({
     return (
       <StateBlock
         variant="error"
-        title="Transactions unavailable"
+        title="Couldn't load payments"
         body={error}
         actions={
           <Button variant="outline" className="btn-sm" onClick={() => setRetry((value) => value + 1)}>
@@ -1823,10 +1822,10 @@ function CommercialTransactionsPanel({
         }}
       >
         <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1.5">
-          <label className="text-[13px] font-medium text-ink-2" htmlFor="billing-transaction-search">Search transactions</label>
+          <label className="text-[13px] font-medium text-ink-2" htmlFor="billing-transaction-search">Search payments</label>
           <SearchInput
             className="mb-0"
-            aria-label="Search transactions"
+            aria-label="Search payments"
             id="billing-transaction-search"
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
@@ -1922,14 +1921,13 @@ function CommercialTransactionsPanel({
       </form>
 
       <p className="m-0 text-xs text-ink-3">
-        Search and dates apply when you submit; the dropdowns apply as soon as they change. Every filter runs in the
-        database before the row limit, so nothing matching is hidden behind a newer attempt that does not match.
+        Search and dates apply when you press Apply filters; the dropdowns apply straight away. Filters search every
+        payment, not just the newest 100.
       </p>
 
       {rangeInverted && (
         <p className="m-0 text-xs text-ink-3">
-          The From date is after the To date, so no attempt can fall inside the range and the table is empty until one
-          of them is changed.
+          The From date is after the To date. Change one of them to see payments.
         </p>
       )}
 
@@ -2037,7 +2035,7 @@ function CommercialTransactionsPanel({
           ]}
           rows={rows}
           rowKey={(row) => row.reference}
-          caption="Subscription payment transactions"
+          caption="Subscription payments"
           stacked
           loading={loading}
           onRowClick={(row) => setDetailReference(row.reference)}
@@ -2045,18 +2043,18 @@ function CommercialTransactionsPanel({
             <StateBlock
               compact
               variant="empty"
-              title={filtersActive ? 'No attempt matches these filters' : 'No transactions yet'}
+              title={filtersActive ? 'No payments match these filters' : 'No payments yet'}
               body={
                 filtersActive
-                  ? 'The filters run in the database before the row limit, so an empty result means no attempt matches them at all rather than that a match is further down. Widen the date range or clear a filter.'
-                  : 'Checkout attempts appear here once a customer starts a payment.'
+                  ? 'Filters search every payment, so nothing matches. Widen the dates or clear a filter.'
+                  : 'Payments show here once a customer starts paying.'
               }
             />
           }
         />
       </div>
 
-      <p className="m-0 text-xs text-ink-3">Select a row to open everything recorded for that attempt.</p>
+      <p className="m-0 text-xs text-ink-3">Select a payment to see everything recorded for it.</p>
 
       <CommercialTransactionDetailDialog
         reference={detailReference}
@@ -2125,7 +2123,7 @@ function CommercialTransactionDetailDialog({
     ? detail.plan
       ? `${detail.plan.displayName ?? 'Unnamed plan'} — version ${detail.plan.version ?? 'not recorded'}`
       : detail.legacyPlanName
-        ? `${detail.legacyPlanName} — legacy plan row, no immutable version`
+        ? `${detail.legacyPlanName} — older plan, no saved version`
         : 'No plan recorded'
     : '';
 
@@ -2156,7 +2154,7 @@ function CommercialTransactionDetailDialog({
       onClose={onClose}
       wide
       title={reference ? `Transaction ${reference}` : 'Transaction'}
-      description="Everything recorded for this attempt: the settlement, the evidence it was verified against, the documents it produced and what it did to access."
+      description="Everything recorded for this payment: whether it went through, how it was checked, its invoice and receipt, and what it changed for the business's access."
       footer={
         <Button variant="outline" onClick={onClose}>
           Close
@@ -2164,7 +2162,7 @@ function CommercialTransactionDetailDialog({
       }
     >
       {loading && (
-        <div className="py-1" role="status" aria-label="Loading the transaction">
+        <div className="py-1" role="status" aria-label="Loading the payment">
           <span className="my-1.5 block h-3 animate-pulse rounded bg-tray" />
           <span className="my-1.5 block h-3 animate-pulse rounded bg-tray" />
           <span className="my-1.5 block h-3 w-3/5 animate-pulse rounded bg-tray" />
@@ -2174,7 +2172,7 @@ function CommercialTransactionDetailDialog({
       {!loading && error && (
         <StateBlock
           variant="error"
-          title="Could not read this transaction"
+          title="Couldn't load this payment"
           body={error}
           actions={
             <Button variant="outline" className="btn-sm" onClick={() => void load()}>
@@ -2203,7 +2201,7 @@ function CommercialTransactionDetailDialog({
                 term: 'Charged for',
                 value: (
                   <>
-                    <span>{detail.product?.name ?? 'Not attributed to a catalogue product'}</span>
+                    <span>{detail.product?.name ?? 'Not linked to a plan'}</span>
                     <p className="m-0 text-xs text-ink-3 break-words">{planLine}</p>
                     <p className="m-0 text-xs text-ink-3 break-words">
                       {billedCycle ? `${humaniseToken(billedCycle)} billing cycle` : 'Billing cycle not recorded'}
@@ -2218,7 +2216,7 @@ function CommercialTransactionDetailDialog({
                     <span>{detail.business.name}</span>
                     <p className="m-0 text-xs text-ink-3 break-words">
                       {detail.business.billingEmail ?? 'No billing email recorded'}
-                      {detail.business.isSandbox ? ' · sandbox business' : ''}
+                      {detail.business.isSandbox ? ' · test business' : ''}
                       {detail.business.billingStatus ? ` · billing ${detail.business.billingStatus}` : ''}
                     </p>
                   </>
@@ -2231,7 +2229,7 @@ function CommercialTransactionDetailDialog({
                 value: detail.environment ? (
                   humaniseToken(detail.environment)
                 ) : (
-                  <span className="m-0 break-words text-[13px] text-ink-3">Not recorded on this attempt</span>
+                  <span className="m-0 break-words text-[13px] text-ink-3">Not recorded for this payment</span>
                 ),
               },
               {
@@ -2239,7 +2237,7 @@ function CommercialTransactionDetailDialog({
                 value: detail.paymentMode ? (
                   humaniseToken(detail.paymentMode)
                 ) : (
-                  <span className="m-0 break-words text-[13px] text-ink-3">Not recorded on this attempt</span>
+                  <span className="m-0 break-words text-[13px] text-ink-3">Not recorded for this payment</span>
                 ),
               },
               { term: 'Created', value: formatDateTime(detail.createdAt) },
@@ -2257,8 +2255,7 @@ function CommercialTransactionDetailDialog({
 
           <p className="m-0 mb-2 mt-5 text-[13px] font-semibold text-ink-2">Timeline</p>
           <p className="m-0 text-xs text-ink-3">
-            Each entry names the stored table and column it came from, so a recorded event is distinguishable from a
-            value derived for this view. An event that never happened is absent rather than blank.
+            Each entry shows where it was recorded. Steps that never happened aren't listed.
           </p>
           <Timeline items={timelineEntries} />
 
@@ -2284,7 +2281,7 @@ function CommercialTransactionDetailDialog({
                 muted: detail.providerReference === null,
               },
               {
-                term: 'Settlement verified',
+                term: 'Payment confirmed',
                 value: detail.verifiedAt ? (
                   formatDateTime(detail.verifiedAt)
                 ) : (
@@ -2293,11 +2290,11 @@ function CommercialTransactionDetailDialog({
                 muted: detail.verifiedAt === null,
               },
               {
-                term: 'Settled by',
+                term: 'Confirmed by',
                 value: detail.settledBy ? (
                   humaniseToken(detail.settledBy)
                 ) : (
-                  <span className="m-0 break-words text-[13px] text-ink-3">No settlement path recorded</span>
+                  <span className="m-0 break-words text-[13px] text-ink-3">Not recorded</span>
                 ),
                 muted: detail.settledBy === null,
               },
@@ -2310,7 +2307,7 @@ function CommercialTransactionDetailDialog({
               <StateBlock
                 variant="unavailable"
                 title="Not recorded"
-                body="No verification payload is stored against this attempt, so there is no evidence to show. That is a fact about the attempt, not a failed read."
+                body="Nothing from the payment gateway is stored for this payment. That's what was recorded, not a loading error."
               />
             )}
           </Disclosure>
@@ -2383,7 +2380,7 @@ function CommercialTransactionDetailDialog({
             <StateBlock
               variant="unavailable"
               title="No invoice recorded"
-              body="An invoice is written when a payment settles, so a pending, failed or abandoned attempt has none. Nothing here is a placeholder for one."
+              body="An invoice is made when a payment goes through, so pending, failed or abandoned payments don't have one."
             />
           )}
 
@@ -2417,7 +2414,7 @@ function CommercialTransactionDetailDialog({
             <StateBlock
               variant="unavailable"
               title="No receipt recorded"
-              body="A receipt is written alongside the invoice when a payment settles, so an unsettled attempt has none."
+              body="A receipt is made with the invoice when a payment goes through."
             />
           )}
 
@@ -2428,22 +2425,22 @@ function CommercialTransactionDetailDialog({
                 { term: 'Subscription', value: <StatusBadge status={effect.status} /> },
                 {
                   term: 'Current period',
-                  value: periodLine ?? <span className="m-0 break-words text-[13px] text-ink-3">Period bounds not recorded</span>,
+                  value: periodLine ?? <span className="m-0 break-words text-[13px] text-ink-3">Dates not recorded</span>,
                   muted: periodLine === null,
                 },
                 {
                   term: 'Cancels at period end',
                   value: effect.cancelAtPeriodEnd
-                    ? 'Yes — access ends at the end of the period'
+                    ? 'Yes: access ends at the end of the period'
                     : 'No',
                   muted: effect.cancelAtPeriodEnd === null,
                 },
                 {
-                  term: 'Entitlement',
+                  term: 'Access',
                   value: effect.entitlementStatus ? (
                     <StatusBadge status={effect.entitlementStatus} />
                   ) : (
-                    <span className="m-0 break-words text-[13px] text-ink-3">No entitlement for this product</span>
+                    <span className="m-0 break-words text-[13px] text-ink-3">No subscription for this product</span>
                   ),
                   muted: effect.entitlementStatus === null,
                 },
@@ -2466,7 +2463,7 @@ function CommercialTransactionDetailDialog({
                   muted: effect.entitlementExpiresAt === null,
                 },
                 {
-                  term: 'Entitlement plan version',
+                  term: 'Plan version',
                   value: effect.entitlementPlanVersionId ? (
                     <span className="font-mono text-[0.92em]">{effect.entitlementPlanVersionId}</span>
                   ) : (
@@ -2479,8 +2476,8 @@ function CommercialTransactionDetailDialog({
           ) : (
             <StateBlock
               variant="unavailable"
-              title="No subscription or entitlement recorded"
-              body="This attempt did not settle into a subscription for the business, so there is no period, entitlement or expiry to report. One is created by settlement, not by opening checkout."
+              title="No subscription recorded"
+              body="This payment didn't go through, so it didn't start or extend a subscription. Starting checkout on its own doesn't."
             />
           )}
 
@@ -2488,14 +2485,14 @@ function CommercialTransactionDetailDialog({
           {detail.refund && detail.refund.state === 'not_implemented' ? (
             <StateBlock
               variant="unavailable"
-              title="Refunds have no authorised flow in this system"
+              title="Refunds can't be made from TrackOja yet"
               body={detail.refund.reason}
             />
           ) : (
             <StateBlock
               variant="unavailable"
-              title="Refund state not reported"
-              body="The endpoint reported no refund state for this attempt, so nothing here claims one either way."
+              title="No refund information"
+              body="No refund information was returned for this payment."
             />
           )}
         </>
@@ -2628,7 +2625,7 @@ export default function BillingArea() {
         setCompare({
           row,
           loading: false,
-          error: `${row.name} holds no ${row.productKey} entitlement row, so there is no agreed price to show.`,
+          error: `${row.name} has no ${row.productKey} subscription, so there's no agreed price to show.`,
         });
         return;
       }
@@ -2696,7 +2693,7 @@ export default function BillingArea() {
     return adjustments.rows.map((adjustment) => {
       const before = adjustment.previousValues;
       const after = adjustment.newValues;
-      let diff = 'Entitlement created by this adjustment.';
+      let diff = 'Subscription created by this change.';
       if (!before || before.existed !== false) {
         const parts: string[] = [];
         const statusBefore = asText(before?.status);
@@ -2753,7 +2750,7 @@ export default function BillingArea() {
         label: row.planName,
         value: row.revenue,
         display: formatMoney(row.revenue),
-        detail: `${formatNumber(row.transactionCount)} txn`,
+        detail: `${formatNumber(row.transactionCount)} payment${row.transactionCount === 1 ? '' : 's'}`,
       }));
   }, [revenue.byPlan]);
 
@@ -2942,10 +2939,10 @@ export default function BillingArea() {
               </p>
               <p className="m-0 text-xs text-ink-3 break-words">
                 {!mayView
-                  ? 'Billing cycle not readable with this account'
+                  ? "This account can't see the billing cycle"
                   : listPlan
                     ? `${humaniseToken(listPlan.billingCycle)} billing`
-                    : 'Plan not in the catalogue'}
+                    : 'Plan not in the plan list'}
               </p>
             </div>
           );
@@ -2953,7 +2950,7 @@ export default function BillingArea() {
       },
       {
         key: 'access',
-        header: 'Entitlement',
+        header: 'Access',
         sortValue: (row) => row.entitlementStatus,
         render: (row) => (
           <div>
@@ -3004,9 +3001,9 @@ export default function BillingArea() {
         render: (row) => {
           // Without platform:view the catalogue was never read, so "not in the
           // catalogue" would be a false absence rather than a real one.
-          if (!mayView) return <span className="m-0 block text-xs text-ink-3 break-words">Catalogue not readable with this account</span>;
+          if (!mayView) return <span className="m-0 block text-xs text-ink-3 break-words">This account can't see the plan list</span>;
           const plan = findListPlan(plans, row);
-          if (!plan) return <span className="m-0 block text-xs text-ink-3 break-words">Plan not in the catalogue</span>;
+          if (!plan) return <span className="m-0 block text-xs text-ink-3 break-words">Plan not in the plan list</span>;
           return (
             <div>
               <span className="font-medium text-ink break-words">{priceLabel(plan.monthlyPrice, plan.currency)}/mo</span>
@@ -3037,7 +3034,7 @@ export default function BillingArea() {
               <span className="font-medium text-ink break-words">{priceLabel(agreed.monthlyPrice, agreed.currency ?? 'NGN')}/mo</span>
               <p className="m-0 text-xs text-ink-3 break-words">{priceLabel(agreed.annualPrice, agreed.currency ?? 'NGN')}/yr</p>
               {listPlan && (
-                <Badge tone={differs ? 'warning' : 'neutral'}>{differs ? 'bespoke deal' : 'matches list'}</Badge>
+                <Badge tone={differs ? 'warning' : 'neutral'}>{differs ? 'custom deal' : 'same as list price'}</Badge>
               )}
             </div>
           );
@@ -3065,7 +3062,7 @@ export default function BillingArea() {
               </Button>
             </div>
           ) : (
-            <span className="m-0 break-words text-[13px] text-ink-3">platform:manage_payments required</span>
+            <span className="m-0 break-words text-[13px] text-ink-3">Needs platform:manage_payments</span>
           ),
       },
     ],
@@ -3153,7 +3150,7 @@ export default function BillingArea() {
       id: 'past-due',
       tone: 'danger',
       title: `${formatNumber(pastDueCount)} subscription${pastDueCount === 1 ? '' : 's'} past due`,
-      meta: 'Existing access continues; the seat check refuses new staff while it is not active.',
+      meta: "They keep their access, but can't add new staff until they pay.",
       action: (
         <Button
           variant="outline"
@@ -3188,7 +3185,7 @@ export default function BillingArea() {
       id: 'expiring',
       tone: 'warning',
       title: `${formatNumber(expiringCount)} expiring within 30 days`,
-      meta: 'A renewal is an extend_expiry adjustment; nothing renews these automatically.',
+      meta: "These don't renew by themselves. Use Renew or extend on each one.",
       action: (
         <Button
           variant="outline"
@@ -3205,7 +3202,7 @@ export default function BillingArea() {
       id: 'expired',
       tone: 'danger',
       title: `${formatNumber(watch.expired)} past their expiry date`,
-      meta: 'Nothing sweeps these, so they keep working until an adjustment moves them.',
+      meta: 'They keep working until you change them. Nothing switches them off automatically.',
       action: (
         <Button
           variant="outline"
@@ -3223,7 +3220,7 @@ export default function BillingArea() {
       id: 'active',
       label: 'Active subscriptions',
       value: overview.loading ? '—' : formatNumber(overview.data?.activeSubscriptions ?? null),
-      foot: 'Entitlements with status active',
+      foot: 'Businesses with active access',
       onClick: () => openSection('subscriptions', { filter: 'active', status: '' }),
     },
     {
@@ -3247,7 +3244,7 @@ export default function BillingArea() {
         ? 'Needs platform:manage_businesses'
         : watchlist.error
           ? `Read failed: ${watchlist.error}`
-          : `Computed over the newest ${formatNumber(WATCHLIST_LIMIT)} entitlements`,
+          : `Counted from the newest ${formatNumber(WATCHLIST_LIMIT)} subscriptions`,
       tone: watch.trials > 0 ? 'warning' : 'muted',
       onClick: () => openSection('subscriptions', { filter: 'trials', status: '' }),
     },
@@ -3255,7 +3252,7 @@ export default function BillingArea() {
       id: 'renewals',
       label: 'Renewals in 30 days',
       value: overview.loading ? '—' : formatNumber(overview.data?.expiringWithin30d ?? null),
-      foot: 'Entitlements expiring inside 30 days',
+      foot: 'Access ending in the next 30 days',
       onClick: () => openSection('subscriptions', { filter: 'expiring', status: '' }),
     },
     {
@@ -3270,7 +3267,7 @@ export default function BillingArea() {
       id: 'revenue',
       label: 'Revenue',
       value: revenue.loading ? '—' : formatMoneyCompact(revenue.summary?.totalRevenue ?? null),
-      foot: `${periodLabel} · sandbox excluded`,
+      foot: `${periodLabel} · test businesses left out`,
       onClick: () => openSection('payments'),
     },
   ];
@@ -3313,7 +3310,7 @@ export default function BillingArea() {
             <SectionHead
               id="billing-overview-attention"
               title="Needs attention"
-              sub={`${periodLabel} · sandbox payments excluded`}
+              sub={`${periodLabel} · test businesses left out`}
               actions={
                 attention.length > 0 ? <Pill tone="warn">{attention.length}</Pill> : undefined
               }
@@ -3321,7 +3318,7 @@ export default function BillingArea() {
 
             {overview.error && (
               <p className="m-0 text-xs text-ink-3">
-                Some overview figures could not be loaded: {overview.error}
+                Some figures didn't load: {overview.error}
               </p>
             )}
 
@@ -3352,8 +3349,8 @@ export default function BillingArea() {
             <MetricStrip metrics={metrics} />
             {mayReadEntitlements && watchlist.rows.length >= WATCHLIST_LIMIT && (
               <p className="m-0 text-xs text-ink-3">
-                Trial and expiry windows are computed from the newest {formatNumber(WATCHLIST_LIMIT)} entitlements, so
-                those two counts can under-report. The other counts are totals.
+                Trials and expiries are counted from the newest {formatNumber(WATCHLIST_LIMIT)} subscriptions, so those
+                two numbers can be too low. The others count everything.
               </p>
             )}
 
@@ -3366,23 +3363,23 @@ export default function BillingArea() {
           <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="billing-catalogue">
             <SectionHead
               id="billing-catalogue"
-              title="Plan catalogue"
-              sub="List prices quoted to new subscriptions. A published change reaches new customers only."
+              title="Plans and prices"
+              sub="List prices for new subscribers. A published change only reaches new customers."
               actions={productChips}
             />
 
             <KpiGrid>
               <KpiCard
-                label="Customer-visible tiers"
+                label="Plans customers can see"
                 value={catalogue.loading ? '—' : formatNumber(cataloguedPlans.length)}
                 foot={
                   publishedStampMissing
-                    ? 'Computed as active and public: list_product_plans does not return published_at here'
-                    : `${formatNumber(plans.length)} rows, including drafts, retired and future-dated`
+                    ? "Counted as active and public plans, because this database doesn't report publish dates"
+                    : `${formatNumber(plans.length)} plans in total, including drafts, retired and not yet started`
                 }
               />
               <KpiCard
-                label="Entitlements on priced plans"
+                label="Subscriptions on paid plans"
                 value={catalogue.loading ? '—' : formatNumber(subscriberTotal)}
               />
               <KpiCard
@@ -3394,7 +3391,7 @@ export default function BillingArea() {
                       ? 'Not uniform'
                       : `${monthsFreeLabel(offerMonths)} free`
                 }
-                foot={`billing.annual_months_free = ${
+                foot={`Months free on annual: ${
                   declaredFreeMonths === null ? 'not set' : formatNumber(declaredFreeMonths)
                 }`}
                 tone={
@@ -3408,8 +3405,8 @@ export default function BillingArea() {
             {!mayView ? (
               <StateBlock
                 variant="denied"
-                title="The plan catalogue needs platform:view"
-                body="list_product_plans and list_plan_revisions are gated on platform:view, so no price is shown rather than a blank one."
+                title="You need the platform:view permission to see plans"
+                body="A platform owner can give it to you in Users and roles."
               />
             ) : catalogue.error ? (
               <SectionFailure message={catalogue.error} onRetry={catalogue.reload} />
@@ -3432,7 +3429,7 @@ export default function BillingArea() {
                             }`
                           : 'No plans exist yet'
                       }
-                      body="Plans appear here once they are created."
+                      body="Plans show here once they're created."
                     />
                   }
                 />
@@ -3441,16 +3438,13 @@ export default function BillingArea() {
 
             <Disclosure summary="What makes a plan customer-visible">
               <p>
-                A plan is on sale only when it is active, publicly offered, published and past its effective date. That
-                is the test list_published_plans applies, and it is the only place the product defines it — the public
-                pricing page, the customer Billing page and checkout all read that one function, so they cannot
-                disagree with each other or with this table. A plan with no effective date fails the test, which is why
-                an unpublished row cannot leak out through the date.
+                A plan is on sale only when it's active, publicly offered, published, and its start date has passed. The
+                pricing page, the customer Billing page and checkout all use this same rule, so they always agree with
+                this table. A plan with no start date isn't on sale.
               </p>
               <p>
-                Editing never changes any of the four: published_at and effective_from are absent from
-                upsert_product_plan's update list, and a new plan starts with them NULL. Publishing is the only write
-                that sets them, and it forces status to active while leaving is_public as you set it.
+                Editing a plan never changes whether it's published or its start date. Only publishing sets those.
+                Publishing also makes the plan active, but leaves Publicly offered as you set it.
               </p>
             </Disclosure>
           </section>
@@ -3459,7 +3453,7 @@ export default function BillingArea() {
           <Dialog open={Boolean(visiblePlan) && !editingPlan && !publishingPlan} onClose={() => setSelectedPlanId(null)} title={visiblePlan?.name ?? 'Plan details'}>
 
             {!visiblePlan ? (
-              <StateBlock variant="empty" title="No plan selected" body="Choose Open on a plan above." />
+              <StateBlock variant="empty" title="No plan selected" body="Choose Open next to a plan above." />
             ) : (
               <>
                 <DefList
@@ -3495,19 +3489,19 @@ export default function BillingArea() {
                       term: 'Trial',
                       value:
                         visiblePlan.trialDays === null
-                          ? 'Not returned by list_product_plans'
+                          ? 'Not available on this database'
                           : trialDaysLabel(visiblePlan.trialDays),
                     },
                     { term: 'Billing cycle', value: humaniseToken(visiblePlan.billingCycle) },
                     { term: 'Status', value: <StatusBadge status={visiblePlan.status} /> },
                     { term: 'Published', ...publicationLabel(visiblePlan) },
-                    { term: 'Default plan', value: visiblePlan.isDefault ? 'Yes — new businesses start here' : 'No' },
+                    { term: 'Default plan', value: visiblePlan.isDefault ? 'Yes: new businesses start here' : 'No' },
                     { term: 'Publicly offered', value: visiblePlan.isPublic ? 'Yes' : 'No' },
                     {
                       term: 'Subscribers',
-                      value: `${formatNumber(visiblePlan.subscriberCount)} entitlement${
-                        visiblePlan.subscriberCount === 1 ? '' : 's'
-                      } with status active, trialing or pending`,
+                      value: `${formatNumber(visiblePlan.subscriberCount)} business${
+                        visiblePlan.subscriberCount === 1 ? '' : 'es'
+                      } active, on trial or waiting to pay`,
                     },
                     {
                       term: 'Description',
@@ -3545,15 +3539,11 @@ export default function BillingArea() {
                 />
 
                 <p className="m-0 text-xs text-ink-3">
-                  The setup fee is charged. A checkout is quoted as the published version&rsquo;s recurring price plus
-                  that version&rsquo;s setup fee, and settlement records the fee as its own invoice line. It applies
-                  once per product: a business with a successful payment for this product is quoted the recurring price
-                  alone. Because checkout quotes the immutable version rather than this row, an edit here reaches
-                  customers only through a new published version. Trial length is a plan attribute nothing applies:
-                  a trial is granted from the platform setting{' '}
-                  <span className="font-mono text-[0.92em]">billing.default_trial_days</span>, and{' '}
-                  <span className="font-mono text-[0.92em]">product_plan_versions.trial_days</span> is constrained to 0, so a per-plan
-                  trial cannot exist.
+                  The setup fee is charged once per product, at the first checkout, and shows as its own line on the
+                  invoice. A business that has already paid for this product only pays the regular price. Checkout
+                  uses the published version of the plan, so an edit only reaches customers once you publish it. Plans
+                  can't have their own free trial: the trial length comes from the platform setting{' '}
+                  <span className="font-mono text-[0.92em]">billing.default_trial_days</span>.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -3569,8 +3559,8 @@ export default function BillingArea() {
                   )}
                 </div>
                 <p className="m-0 text-xs text-ink-3">
-                  Editing saves the row and journals a revision; it never publishes. Publishing stamps the dates and
-                  forces the status to active, so a plan also has to be publicly offered before customers see it.
+                  Editing saves the plan and its history, but never publishes it. Publishing sets the dates and makes the
+                  plan active. Customers only see it once it's also publicly offered.
                 </p>
 
                 <p className="m-0 mb-2 mt-5 text-[13px] font-semibold text-ink-2">Who a published change affects</p>
@@ -3581,20 +3571,19 @@ export default function BillingArea() {
                       value: `Pay ${priceLabel(visiblePlan.monthlyPrice, visiblePlan.currency)}/month or ${priceLabel(
                         visiblePlan.annualPrice,
                         visiblePlan.currency,
-                      )}/year, ${formatSeatLimit(visiblePlan.userLimit)} seats, from the effective date.`,
+                      )}/year, ${formatSeatLimit(visiblePlan.userLimit)} seats, from the start date.`,
                     },
                     {
                       term: 'Existing subscribers',
-                      value: `Not repriced. The agreed monthly price, annual price and seat limit were snapshotted on organization_products at activation, and a plan edit never rewrites them — ${formatNumber(
+                      value: `Their prices don't change. Each keeps the monthly price, annual price and seat limit agreed when they joined. ${formatNumber(
                         visiblePlan.subscriberCount,
-                      )} entitlement${visiblePlan.subscriberCount === 1 ? '' : 's'} hold this plan.`,
+                      )} business${visiblePlan.subscriberCount === 1 ? ' is' : 'es are'} on this plan.`,
                     },
                     {
                       term: 'Named subscribers',
                       value: (
                         <span className="m-0 break-words text-[13px] text-ink-3">
-                          Not listed: nothing records which subscriptions a price change would touch, so any list here
-                          would be invented.
+                          Not listed. TrackOja doesn't record which subscriptions a price change would touch.
                         </span>
                       ),
                       muted: true,
@@ -3608,7 +3597,7 @@ export default function BillingArea() {
                   error={revisionsError}
                   empty={!revisionsLoading && !revisionsError && revisionEntries.length === 0}
                   emptyTitle="No revisions recorded for this plan"
-                  emptyBody="product_plan_revisions is written by upsert_product_plan and publish_product_plan, so a plan priced by a data migration has no rows here."
+                  emptyBody="Changes made on this screen show here. A plan set up directly in the database has no history."
                   onRetry={() => void loadRevisions(visiblePlan.id)}
                 >
                   <Timeline items={revisionEntries} />
@@ -3624,15 +3613,15 @@ export default function BillingArea() {
             <SectionHead
               id="billing-entitlements"
               title="Subscriptions"
-              sub="One row per business per product. Open a business for its plan, seats, payments and adjustment history."
+              sub="One row per business per product. Open a business to see its plan, seats, payments and change history."
               actions={productChips}
             />
 
             {!mayReadEntitlements ? (
               <StateBlock
                 variant="denied"
-                title="The subscription directory needs platform:manage_businesses"
-                body="list_product_businesses and get_platform_business are gated on that key, so this panel states the requirement instead of showing an empty table."
+                title="You need the platform:manage_businesses permission to see subscriptions"
+                body="A platform owner can give it to you in Users and roles."
               />
             ) : (
               <>
@@ -3652,14 +3641,14 @@ export default function BillingArea() {
 
 
                       value={searchDraft}
-                      placeholder="Name, owner email or slug"
+                      placeholder="Name, owner email or web address"
                       onChange={(event) => setSearchDraft(event.target.value)}
                     />
                   </div>
 
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <label className="text-[13px] font-medium text-ink-2" htmlFor="billing-status">
-                      Entitlement status
+                      Access status
                     </label>
                     <select
                       id="billing-status"
@@ -3721,26 +3710,25 @@ export default function BillingArea() {
 
                 {expiryWindow !== null ? (
                   <p className="m-0 text-xs text-ink-3">
-                    Showing {expiryWindow === 'trials' ? 'trials' : 'entitlements'} inside the next 30 days. The window is
-                    applied in this browser because the endpoint filters on status only, so a page can hold fewer rows
-                    than its page size.
+                    Showing {expiryWindow === 'trials' ? 'trials' : 'subscriptions'} ending in the next 30 days. This filter
+                    runs in your browser, so a page can show fewer rows than usual.
                   </p>
                 ) : (
                   (searchParams.get('filter') ?? '') !== '' && (
                     <p className="m-0 text-xs text-ink-3">
-                      The dashboard link asked for <span className="font-mono text-[0.92em]">{searchParams.get('filter')}</span>, translated
-                      to {statusFilter ? `${humaniseToken(statusFilter)} entitlements` : 'no filter'}.
+                      You came from the dashboard link for <span className="font-mono text-[0.92em]">{searchParams.get('filter')}</span>, shown here as
+                      {statusFilter ? ` ${humaniseToken(statusFilter).toLowerCase()} subscriptions` : ' all subscriptions'}.
                     </p>
                   )
                 )}
                 {planFilter !== '' && (
                   <p className="m-0 text-xs text-ink-3">
-                    The plan filter is applied in this browser, so a page can show fewer rows than the page size.
+                    The plan filter runs in your browser, so a page can show fewer rows than usual.
                   </p>
                 )}
                 {plans.length === 0 && !catalogue.loading && (
                   <p className="m-0 text-xs text-ink-3">
-                    The plan list could not be read (it needs platform:view), so only the status filter is available.
+                    You can only filter by status: the plan list needs the platform:view permission.
                   </p>
                 )}
 
@@ -3759,11 +3747,11 @@ export default function BillingArea() {
                         empty={
                           <StateBlock
                             variant="empty"
-                            title={filtersActive ? 'No businesses match these filters' : 'No entitlements yet'}
+                            title={filtersActive ? 'No businesses match these filters' : 'No subscriptions yet'}
                             body={
                               filtersActive
                                 ? 'Clear the filters or widen the search.'
-                                : 'Entitlements appear as businesses subscribe or redeem an activation key.'
+                                : 'Businesses show here when they subscribe or use an activation key.'
                             }
                           />
                         }
@@ -3781,8 +3769,8 @@ export default function BillingArea() {
                 )}
 
                 <p className="m-0 text-xs text-ink-3">
-                  Check reads the agreed price for one business, from get_platform_business. The renewal date is the
-                  entitlement's expiry; a renewal is the extend_expiry adjustment below.
+                  Check shows the price one business agreed. The renewal date is when their access ends; to renew, use
+                  Renew or extend below.
                 </p>
               </>
             )}
@@ -3793,14 +3781,14 @@ export default function BillingArea() {
             <SectionHead
               id="billing-changes"
               title="Subscription changes"
-              sub="Every plan change, extension, suspension, cancellation and reactivation goes through record_subscription_adjustment."
+              sub="Every plan change, extension, suspension, cancellation and reactivation, with who made it and why."
             />
 
             {!mayManagePayments ? (
               <StateBlock
                 variant="denied"
-                title="Recording a change needs platform:manage_payments"
-                body="record_subscription_adjustment and list_subscription_adjustments are gated on that key, so the history cannot be read and the control is not offered. A platform owner can grant it from Users & roles."
+                title="You need the platform:manage_payments permission to change subscriptions"
+                body="Without it you can't see or make changes. A platform owner can give it to you in Users and roles."
               />
             ) : (
               <>
@@ -3809,15 +3797,15 @@ export default function BillingArea() {
                   error={adjustments.error}
                   empty={!adjustments.loading && !adjustments.error && adjustmentEntries.length === 0}
                   emptyTitle="No subscription changes recorded yet"
-                  emptyBody="Adjustments appear here with their before and after values."
+                  emptyBody="Changes show here with their before and after values."
                   onRetry={adjustments.reload}
                 >
                   <Timeline items={adjustmentEntries} />
                 </SectionState>
 
                 <p className="m-0 text-xs text-ink-3">
-                  Most recent 100 platform-wide; no total is returned. A reason of at least 5 characters is required for
-                  every adjustment, and each one is copied to the business's support timeline and the audit trail.
+                  The latest 100 changes across all businesses. Every change needs a reason of at least 5 characters, and
+                  is added to the business's support timeline and the audit trail.
                 </p>
               </>
             )}
@@ -3828,23 +3816,23 @@ export default function BillingArea() {
           <SectionHead
             id="billing-payments"
             title="Payments and invoices"
-            sub={`Subscription transactions, ${periodLabel.toLowerCase()}. Sandbox transactions excluded.`}
+            sub={`Subscription payments, ${periodLabel.toLowerCase()}. Test businesses left out.`}
             actions={periodChips}
           />
 
-          <p className="m-0 text-xs text-ink-3">Test transactions are marked and excluded from production revenue.</p>
+          <p className="m-0 text-xs text-ink-3">Test payments are marked and aren't counted in revenue.</p>
 
           {!mayView ? (
             <StateBlock
               variant="denied"
-              title="Revenue reporting needs platform:view"
-              body="get_platform_revenue_summary and get_platform_revenue_by_plan are gated on that key, so no figure is shown."
+              title="You need the platform:view permission to see revenue"
+              body="A platform owner can give it to you in Users and roles."
             />
           ) : revenue.error ? (
             <SectionFailure message={revenue.error} onRetry={revenue.reload} />
           ) : (
             <>
-              {inbound.paymentsUnavailable && <p className="m-0 text-xs text-ink-3">Arrived from the failed-payments link: the transaction table below opens filtered to failed attempts. The period totals cover the full selected range.</p>}
+              {inbound.paymentsUnavailable && <p className="m-0 text-xs text-ink-3">You came from the failed payments link, so the table below shows failed payments only. The totals above still cover every payment in the period.</p>}
 
               <KpiGrid>
                 <KpiCard
@@ -3856,22 +3844,22 @@ export default function BillingArea() {
                   label="Failed payments"
                   value={revenue.loading ? '—' : formatNumber(revenue.summary?.failedCount ?? null)}
                   tone={failedCount > 0 ? 'warning' : 'default'}
-                  foot="From subscription_transactions"
+                  foot="Subscription payments that failed"
                 />
                 <KpiCard
                   label="Attempts in period"
                   value={revenue.loading ? '—' : formatNumber(paymentsInPeriod)}
-                  foot="Sandbox excluded"
+                  foot="Test businesses left out"
                 />
                 <KpiCard
                   label="Attributed to a plan"
                   value={revenue.loading ? '—' : formatMoney(breakdownTotal)}
-                  foot="From the bars below"
+                  foot="Shown in the chart below"
                 />
               </KpiGrid>
 
               <div className="!mt-6 border-t border-line pt-5 [&>.section-head]:mb-0">
-                <SectionHead title="Recent transactions" sub="The newest 100 attempts matching the filters, across the platform." />
+                <SectionHead title="Recent transactions" sub="The newest 100 payments that match your filters, across all businesses." />
               </div>
               <CommercialTransactionsPanel
                 permitted={mayViewPaymentRecords}
@@ -3893,24 +3881,22 @@ export default function BillingArea() {
                 <StateBlock
                   variant="empty"
                   title="No revenue recorded in this period"
-                  body="No subscription payment succeeded in the selected range. Try a longer period."
+                  body="No subscription payment went through in this period. Try a longer period."
                 />
               )}
 
               <Disclosure summary="How the revenue figures are grouped">
                 <p>
-                  Sandbox transactions are excluded. Grouping is by the legacy subscription_plans table, not by the plan
-                  catalogue in Plans &amp; pricing, so a name can differ and a payment with no legacy plan appears in no
-                  bar.
+                  Test businesses are left out. Payments are grouped by the older plan list, not the plan list, so a
+                  plan name can differ, and a payment with no older plan isn't in any bar.
                 </p>
               </Disclosure>
 
               <Disclosure summary="Payment record notes">
-                <p>Pending means checkout began; only a verified settlement activates access. Invoice and receipt numbers appear in the transaction table when issued.</p>
+                <p>Pending means the customer started checkout. Access only switches on once the payment is confirmed. Invoice and receipt numbers show in the table once they're issued.</p>
                 <p>
-                  The table shows the newest 100 attempts that match its filters, not the newest 100 attempts of which
-                  some are then hidden: the filters run in the database before the row limit, so an empty result means
-                  no attempt matches at all. Revenue totals use the selected period and exclude sandbox transactions.
+                  The table shows the newest 100 payments that match your filters. Filters search every payment, so an
+                  empty table means nothing matches. Revenue totals use the selected period and leave out test businesses.
                 </p>
               </Disclosure>
             </>
@@ -3949,8 +3935,8 @@ export default function BillingArea() {
       <Dialog
         open={compare !== null}
         onClose={() => setCompare(null)}
-        title={compare ? `Agreed deal — ${compare.row.name}` : 'Agreed deal'}
-        description="Snapshotted at activation; never rewritten by a catalogue edit."
+        title={compare ? `Agreed deal: ${compare.row.name}` : 'Agreed deal'}
+        description="Set when the business joined. Changing the plan's price doesn't change it."
       >
         {compare?.loading && (
           <div className="py-1" role="status" aria-label="Loading the agreed deal">
@@ -3961,7 +3947,7 @@ export default function BillingArea() {
         )}
 
         {compare && !compare.loading && compare.error && (
-          <StateBlock variant="error" title="Could not read the agreed deal" body={compare.error} />
+          <StateBlock variant="error" title="Couldn't load the agreed deal" body={compare.error} />
         )}
 
         {compare && !compare.loading && !compare.error && compareSnapshot && (
@@ -3977,16 +3963,16 @@ export default function BillingArea() {
                   <div>
                     <p className="m-0 text-sm font-semibold text-ink">
                       {!mayView
-                        ? 'The catalogue is not readable with this account, so list and agreed cannot be compared'
+                        ? "This account can't see the plan list, so the two prices can't be compared"
                         : listPlan === null
-                          ? 'The plan on this entitlement is not in the catalogue, so the two prices cannot be compared'
+                          ? "This business's plan isn't in the plan list, so the two prices can't be compared"
                           : differs
-                            ? 'This customer is on a bespoke deal'
-                            : 'This customer is on the published price'}
+                            ? 'This business has a custom deal'
+                            : 'This business pays the list price'}
                     </p>
                     <p className="m-0 text-[13px] text-ink-2">
-                      Where the two differ, the agreed figure is the deal in force; the catalogue figure applies to new
-                      subscriptions only.
+                      Where they differ, the agreed price is what this business pays. The list price is for new
+                      subscribers only.
                     </p>
                   </div>
                 </div>
@@ -3998,9 +3984,9 @@ export default function BillingArea() {
                 {
                   term: 'List price',
                   value: (() => {
-                    if (!mayView) return 'Catalogue not readable — plan prices unknown to this account';
+                    if (!mayView) return "This account can't see the plan list";
                     const listPlan = findListPlan(plans, compare.row);
-                    if (listPlan === null) return 'Not in the catalogue';
+                    if (listPlan === null) return 'Not in the plan list';
                     return `${priceLabel(listPlan.monthlyPrice, listPlan.currency)}/mo · ${priceLabel(
                       listPlan.annualPrice,
                       listPlan.currency,
@@ -4020,12 +4006,12 @@ export default function BillingArea() {
                 },
                 { term: 'Agreed seat limit', value: formatSeatLimit(compareSnapshot.userLimit) },
                 {
-                  term: 'Entitlement source',
+                  term: 'How they got access',
                   value: compareSnapshot.source ? <StatusBadge status={compareSnapshot.source} /> : 'Not recorded',
                   muted: compareSnapshot.source === null,
                 },
                 {
-                  term: 'Plan on the entitlement',
+                  term: "Plan they're on",
                   value: compareSnapshot.planKey ?? 'No plan recorded',
                   muted: compareSnapshot.planKey === null,
                 },
@@ -4035,7 +4021,7 @@ export default function BillingArea() {
         )}
 
         <p className="m-0 text-xs text-ink-3">
-          Read from get_platform_business. &ldquo;Custom&rdquo; means NULL is recorded, not a zero.
+          &ldquo;Custom&rdquo; means no fixed price was set. It isn't ₦0.
         </p>
       </Dialog>
     </>

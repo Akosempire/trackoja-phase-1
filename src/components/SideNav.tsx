@@ -103,7 +103,7 @@ export function SideNav({ onLogout, mobile = false, onClose }: SideNavProps) {
               <p className="m-0 truncate text-xs text-ink-3">{profile?.email}</p>
             </div>
           )}
-          <button type="button" onClick={onLogout} aria-label="Log out" title="Log out" className="inline-flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-hover hover:text-ink">
+          <button type="button" onClick={onLogout} aria-label="Sign out" title="Sign out" className="inline-flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-hover hover:text-ink">
             <LogoutIcon width={17} height={17} />
           </button>
         </div>

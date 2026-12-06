@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import type { BulkImportRow } from '../../services/bulk-import.service';
 import type { CreateProductRequest, ProductCategory } from '../../types';
 import { useToast } from '../../components/ui/Toast';
+import { errorMessage } from '../../utils/errors';
 
 export default function BulkImportPage() {
   const toast = useToast();
@@ -40,7 +41,7 @@ export default function BulkImportPage() {
         setCategories(cats);
         setExistingSkus(new Set(products.map((p) => p.sku.toLowerCase())));
       })
-      .catch((err) => setError(err.message ?? 'Failed to load store data'))
+      .catch((err) => setError(errorMessage(err, 'load your store')))
       .finally(() => setLoadingInit(false));
   }, [storeId]);
 
@@ -51,7 +52,7 @@ export default function BulkImportPage() {
     try {
       await BulkImportService.downloadTemplate();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to generate template');
+      setError(errorMessage(err, 'make the template'));
     }
   };
 
@@ -71,7 +72,7 @@ export default function BulkImportPage() {
       }
       setRows(BulkImportService.validateRows(parsed, existingSkus));
     } catch (err: any) {
-      setError(err.message ?? 'Failed to read file. Make sure it is a valid .xlsx, .xls, or .csv file.');
+      setError(`${errorMessage(err, 'read the file')} Use an Excel (.xlsx or .xls) or CSV file.`);
       setRows([]);
     } finally {
       setParsing(false);
@@ -130,7 +131,7 @@ export default function BulkImportPage() {
       setFileName('');
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err: any) {
-      const message = err.message ?? 'Failed to import products';
+      const message = errorMessage(err, 'import products');
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Products were not imported', description: message });
     } finally {

@@ -15,6 +15,7 @@ import { DownloadIcon, SearchIcon } from '../../components/icons';
 import { formatDateTime, formatMoney } from '../../utils/format';
 import { MerchantPaymentService, type MerchantAttempt } from '../../services/merchantPayment.service';
 import type { PendingSalePayment, RecentRefund } from '../../types';
+import { errorMessage, errorDetail } from '../../utils/errors';
 
 export default function PaymentsPage() {
   const { profile } = useAuth();
@@ -44,7 +45,7 @@ export default function PaymentsPage() {
   const load = useCallback(async () => {
     if (!storeId) {
       setLoading(false);
-      setError('Choose a business workspace to view its payments.');
+      setError('Choose a store to see its payments.');
       return;
     }
     setLoading(true);
@@ -58,7 +59,7 @@ export default function PaymentsPage() {
         canReview ? SaleService.getPendingPayments(storeId) : Promise.resolve([]),
         canReview ? SaleService.getRecentRefunds(storeId) : Promise.resolve([]),
         MerchantPaymentService.attempts(storeId).catch((cause) => {
-          setAttemptError(cause instanceof Error ? cause.message : 'POS transactions could not be loaded');
+          setAttemptError(errorMessage(cause, 'load POS payments'));
           return [];
         }),
       ]);
@@ -66,7 +67,7 @@ export default function PaymentsPage() {
       setRefunds(refundsData);
       setAttempts(attemptData);
     } catch (err) {
-      setError((err as Error)?.message ?? 'Failed to load payments');
+      setError(errorMessage(err, 'load payments'));
     } finally {
       setLoading(false);
     }
@@ -98,7 +99,7 @@ export default function PaymentsPage() {
         result.message ?? `Payment status: ${result.attempt.status.replaceAll('_', ' ')}`);
       await load();
     } catch (cause) {
-      toast.error('Status check unavailable', { description: cause instanceof Error ? cause.message : undefined });
+      toast.error("Couldn't check the payment", { description: errorDetail(cause) });
     } finally { setActingId(null); }
   };
 
@@ -149,24 +150,24 @@ export default function PaymentsPage() {
   return (
     <Page>
       <PageHeader
-        title="Payments"
-        subtitle="Customer payment attempts, manual verifications, and refunds"
+        title="Customer payments"
+        subtitle="POS payment requests, payments to check, and refunds"
         actions={<>
           <Link className={btn('outline')} to="/settings/payments/moniepoint">POS settings</Link>
-          {canReview && <Link className={btn('outline')} to="/payments/reconciliation">Reconciliation</Link>}
+          {canReview && <Link className={btn('outline')} to="/payments/reconciliation">POS payments to check</Link>}
         </>}
       />
 
       <SectionState loading={loading} error={error} onRetry={load}>
         <div className="flex flex-col gap-4 lg:gap-6">
           {canReview && needsReconciliation > 0 && (
-            <section className="flex flex-col gap-3 rounded-xl bg-warn-soft px-4 py-3.5 text-warn-ink sm:flex-row sm:items-center sm:justify-between sm:px-5" aria-label="POS reconciliation">
+            <section className="flex flex-col gap-3 rounded-xl bg-warn-soft px-4 py-3.5 text-warn-ink sm:flex-row sm:items-center sm:justify-between sm:px-5" aria-label="POS payments to check">
               <div className="min-w-0">
-                <h2 className="m-0 text-sm font-semibold">Reconciliation needed</h2>
+                <h2 className="m-0 text-sm font-semibold">{needsReconciliation === 1 ? 'A POS payment needs checking' : `${needsReconciliation} POS payments need checking`}</h2>
                 <p className="m-0 mt-0.5 text-[13px]">
-                  {needsReconciliation} request{needsReconciliation === 1 ? ' needs' : 's need'} a provider status check or an authorised review. Do not take a second payment while the outcome is unknown.
+                  We don't know yet if the customer paid. Don't take the money again until you've checked.
                 </p>
-                <p className="m-0 mt-1 text-xs">Use Check status below. If Moniepoint confirms a charge but the sale remains pending, contact support with the TrackOja and provider references.</p>
+                <p className="m-0 mt-1 text-xs">Use Check status below. If Moniepoint shows the customer paid but the sale is still waiting, contact support with both payment references.</p>
               </div>
               <Link className={cn(btn('outline', 'sm'), 'shrink-0 self-start sm:self-center')} to="/payments/reconciliation">Review</Link>
             </section>
@@ -174,17 +175,17 @@ export default function PaymentsPage() {
 
           <Card padded={false} aria-labelledby="pos-transactions-title">
             <div className="px-4 pt-4 sm:px-5 sm:pt-5">
-              <CardHead title={<span id="pos-transactions-title">Moniepoint POS transactions</span>}
-                hint="Most recent 100 attempts in this branch. Only provider-verified payments complete a sale."
+              <CardHead title={<span id="pos-transactions-title">Moniepoint POS payments</span>}
+                hint="The last 100 requests in this store. A sale only completes when Moniepoint confirms the payment."
                 action={canReview && filteredAttempts.length > 0
-                  ? <Button variant="outline" className="btn-sm shrink-0" onClick={exportVisible} aria-label="Export visible transactions"><DownloadIcon width={15} height={15} />Export</Button>
+                  ? <Button variant="outline" className="btn-sm shrink-0" onClick={exportVisible} aria-label="Download these payments"><DownloadIcon width={15} height={15} />Export</Button>
                   : undefined} />
               <div className="flex flex-col gap-3 sm:flex-row">
                 <div className="min-w-0 flex-1">
                   <label className="sr-only" htmlFor="payment-search">Search reference, terminal, or sale</label>
                   <div className="relative">
                     <SearchIcon width={17} height={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
-                    <input id="payment-search" type="search" className={cn(inputClass, 'pl-9')} aria-label="Search payment transactions"
+                    <input id="payment-search" type="search" className={cn(inputClass, 'pl-9')} aria-label="Search payments"
                       placeholder="Search reference, terminal, or sale" value={attemptSearch} onChange={(event) => setAttemptSearch(event.target.value)} />
                   </div>
                 </div>
@@ -246,22 +247,22 @@ export default function PaymentsPage() {
             <div className="mt-4">
               {attemptError ? <div className="px-4 pb-4 sm:px-5"><StateBlock variant="error" title="POS transactions unavailable" body={attemptError}
                 actions={<Button variant="outline" className="btn-sm" onClick={load}>Try again</Button>} /></div> :
-              attempts.length === 0 ? <div className="px-4 pb-4 sm:px-5"><StateBlock title="No POS attempts yet"
-                body="Moniepoint requests sent from checkout will appear here."
+              attempts.length === 0 ? <div className="px-4 pb-4 sm:px-5"><StateBlock title="No POS payments yet"
+                body="Payments you send to a Moniepoint terminal from the sell screen show here."
                 actions={hasPermission('sales:create') ? <Link className={btn('primary', 'sm')} to="/sales/checkout">{recordSaleAction(category)}</Link> : undefined} /></div> :
               filteredAttempts.length === 0 ? <div className="px-4 pb-4 sm:px-5"><StateBlock title="No matching transactions" body="Try a different reference or status." /></div> :
               <>
                 <div className={cn('hidden gap-4 border-y border-line bg-subtle px-5 py-2.5 text-xs font-semibold uppercase tracking-[.06em] text-ink-3 md:grid', cols)} aria-hidden="true">
                   <span>Reference</span><span>Sale</span><span>Status</span><span className="text-right">Amount</span><span />
                 </div>
-                <ul className="m-0 list-none divide-y divide-line border-t border-line p-0 md:border-t-0" aria-label="Merchant payment attempts">
+                <ul className="m-0 list-none divide-y divide-line border-t border-line p-0 md:border-t-0" aria-label="POS payment requests">
                   {filteredAttempts.map((attempt) => (
                     <li key={attempt.id} className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 sm:px-5', cols)}>
                       <div className="min-w-0">
                         <Link className="block truncate font-mono text-[13px] font-medium text-ink no-underline hover:text-brand-ink hover:underline" to={`/payments/transactions/${attempt.id}`}>{attempt.merchantReference}</Link>
                         <p className="m-0 mt-0.5 truncate text-xs text-ink-3">
-                          {attempt.providerReference ? <>Provider: <span className="font-mono">{attempt.providerReference}</span></> : 'No provider reference yet'}
-                          {attempt.environment === 'sandbox' && <> · <span className="font-semibold text-warn-ink">Sandbox</span></>}
+                          {attempt.providerReference ? <>Moniepoint ref: <span className="font-mono">{attempt.providerReference}</span></> : 'No Moniepoint reference yet'}
+                          {attempt.environment === 'sandbox' && <> · <span className="font-semibold text-warn-ink">Test mode</span></>}
                         </p>
                       </div>
                       <div className="col-start-1 row-start-2 min-w-0 md:col-auto md:row-auto">
@@ -291,11 +292,11 @@ export default function PaymentsPage() {
             <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
               <Card padded={false} className="overflow-hidden" aria-labelledby="pending-payments-title">
                 <div className="px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-                  <h2 id="pending-payments-title" className="m-0 text-[15px] font-semibold text-ink">Pending verification</h2>
-                  <p className="m-0 mt-0.5 text-[13px] text-ink-3">Payments that require an authorised review</p>
+                  <h2 id="pending-payments-title" className="m-0 text-[15px] font-semibold text-ink">Payments to check</h2>
+                  <p className="m-0 mt-0.5 text-[13px] text-ink-3">Transfers and POS payments to confirm against your bank or POS alert</p>
                 </div>
                 {pending.length === 0 ? (
-                  <div className="px-4 pb-4 sm:px-5"><StateBlock compact title="All payments are reviewed" body="New payments that need verification will appear here." /></div>
+                  <div className="px-4 pb-4 sm:px-5"><StateBlock compact title="All payments checked" body="Payments you need to confirm show here." /></div>
                 ) : (
                   <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
                     {pending.map((payment) => (
@@ -319,7 +320,7 @@ export default function PaymentsPage() {
                             loading={actingId === payment.id}
                             onClick={() => handleVerify(payment.id, 'verified')}
                           >
-                            Verify
+                            Confirm
                           </Button>
                           <Button
                             variant="ghost"
@@ -339,10 +340,10 @@ export default function PaymentsPage() {
               <Card padded={false} className="overflow-hidden" aria-labelledby="recent-refunds-title">
                 <div className="px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
                   <h2 id="recent-refunds-title" className="m-0 text-[15px] font-semibold text-ink">Recent refunds</h2>
-                  <p className="m-0 mt-0.5 text-[13px] text-ink-3">Completed refunds with their source transaction</p>
+                  <p className="m-0 mt-0.5 text-[13px] text-ink-3">Each refund and the sale it came from</p>
                 </div>
                 {refunds.length === 0 ? (
-                  <div className="px-4 pb-4 sm:px-5"><StateBlock compact title="No refunds processed" body="Refunded transactions will be listed here for review." /></div>
+                  <div className="px-4 pb-4 sm:px-5"><StateBlock compact title="No refunds yet" body="Refunds show here." /></div>
                 ) : (
                   <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
                     {refunds.map((refund) => (

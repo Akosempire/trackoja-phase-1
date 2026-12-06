@@ -17,6 +17,7 @@ import type { ProductCategory } from '../../../types';
 import { Labelled, signedMoney } from './shared';
 import { stockQuantity } from '../../../utils/business-activity';
 import { RestockNav } from './RestockNav';
+import { errorDetail } from '../../../utils/errors';
 
 /**
  * /inventory/count: count the shelf, see what's different, fix it in one go.
@@ -61,7 +62,7 @@ export default function StockCountPage() {
   async function start() {
     setBusy(true);
     try { await RestockService.startCount(storeId, category || null); await load(); }
-    catch (e) { toast.error('Count not started', { description: e instanceof Error ? e.message : '' }); }
+    catch (e) { toast.error('Count not started', { description: errorDetail(e) }); }
     finally { setBusy(false); }
   }
   async function setCounted(l: StockCountLine, raw: string) {
@@ -69,7 +70,7 @@ export default function StockCountPage() {
     if (v !== null && (Number.isNaN(v) || v < 0)) return;
     setLines((ls) => ls.map((x) => (x.productId === l.productId ? { ...x, counted: v } : x)));
     try { await RestockService.setCounted(count!.id, l.productId, v); }
-    catch (e) { toast.error('Not saved', { description: e instanceof Error ? e.message : '' }); }
+    catch (e) { toast.error('Not saved', { description: errorDetail(e) }); }
   }
   async function apply() {
     setBusy(true);
@@ -77,7 +78,7 @@ export default function StockCountPage() {
       const r = await RestockService.applyCount(count!.id);
       toast.success('Stock updated', { description: `${r.changed} product${r.changed === 1 ? '' : 's'} corrected.` });
       setReview(false); await load();
-    } catch (e) { toast.error('Not applied', { description: e instanceof Error ? e.message : '' }); }
+    } catch (e) { toast.error('Not applied', { description: errorDetail(e) }); }
     finally { setBusy(false); }
   }
   async function cancel() {
@@ -98,12 +99,12 @@ export default function StockCountPage() {
   return (
     <Page>
       <PageHeader title="Stock count" subtitle={count ? `${count.scopeLabel} · started ${formatDate(count.startedAt)}` : 'Count what is on the shelf and fix the numbers in one go'}
-        actions={count && canAdjust ? <><Button variant="ghost" onClick={cancel}>Cancel count</Button><Button onClick={() => setReview(true)} disabled={!summary.counted}>Review & apply</Button></> : undefined} />
+        actions={count && canAdjust ? <><Button variant="ghost" onClick={cancel}>Cancel count</Button><Button onClick={() => setReview(true)} disabled={!summary.counted}>Review and apply</Button></> : undefined} />
       <RestockNav />
       {!count ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
           <Card>
-            <CardHead title="Start a count" hint="Products tracked by batch are counted in Stock & Batches." />
+            <CardHead title="Start a count" hint="Products with batches are counted in Stock and batches." />
             {canAdjust ? (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <Labelled label="What to count" className="flex-1">

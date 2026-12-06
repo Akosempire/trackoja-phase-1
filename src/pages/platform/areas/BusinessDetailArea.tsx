@@ -20,6 +20,7 @@ import { useToast } from '../../../components/ui/Toast';
 import { PLATFORM_AREAS } from '../../../config/platformAreas';
 import { CATEGORY_CONFIGS } from '../../../config/businessModules';
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatRelative, formatSeatLimit } from '../../../utils/format';
+import { errorMessage, errorDetail } from '../../../utils/errors';
 
 const AREA = PLATFORM_AREAS.find((area) => area.id === 'businesses')!;
 
@@ -108,7 +109,7 @@ export default function BusinessDetailArea() {
     try {
       setDetail(await PlatformAdminService.getBusiness(orgId));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load this business.');
+      setError(errorMessage(cause, 'load this business'));
     } finally {
       setLoading(false);
     }
@@ -146,7 +147,7 @@ export default function BusinessDetailArea() {
       setAdjustSeats('');
       await load();
     } catch (cause) {
-      setAdjustError(cause instanceof Error ? cause.message : 'The change was refused.');
+      setAdjustError(errorDetail(cause));
     } finally {
       setAdjustBusy(false);
     }
@@ -166,7 +167,7 @@ export default function BusinessDetailArea() {
       setNoteBody('');
       await load();
     } catch (cause) {
-      setNoteError(cause instanceof Error ? cause.message : 'The note was refused.');
+      setNoteError(errorDetail(cause));
     } finally {
       setNoteBusy(false);
     }
@@ -178,7 +179,7 @@ export default function BusinessDetailArea() {
       toast.success('Read-only support session started');
       setImpersonateOpen(false);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'Could not start the session');
+      toast.error(errorMessage(cause, 'start the session'));
     }
   }
 

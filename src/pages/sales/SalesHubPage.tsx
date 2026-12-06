@@ -10,18 +10,21 @@ import { PageLoader } from '../../components/ui/PageLoader';
 import { StateBlock } from '../../components/ui/StateBlock';
 import { Card, Page, PageHeader, Pill, btn } from '../../components/kit';
 import { getReportDateRange } from '../../utils/report-date-ranges';
-import { OfflineSalesService, type PendingSale } from '../../services/offlineSales.service';
+import { useConfirm } from '../../components/ui/Confirm';
+import { OfflineSalesService, type PendingSale, type RefusedSale } from '../../services/offlineSales.service';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import type { Sale, PendingSalePayment, PaymentMethodBreakdown } from '../../types';
 import { getBusinessExperience } from '../../config/businessExperience';
 import { formatDateTime, formatMoney, formatNumber } from '../../utils/format';
 import { recordSaleAction } from '../../utils/business-language';
+import { errorMessage } from '../../utils/errors';
 
 const linkClass = 'text-[13px] font-semibold text-brand-ink no-underline';
 const rowClass = 'flex items-center justify-between gap-3 px-4 py-3 text-inherit no-underline transition-colors hover:bg-subtle sm:px-5';
 const methodLabel = (method: string) => method.length <= 3 ? method.toUpperCase() : method[0].toUpperCase() + method.slice(1).replace(/_/g, ' ');
 
 export default function SalesHubPage() {
+  const askConfirm = useConfirm();
   const { profile } = useAuth();
   const { hasPermission, loading: permsLoading } = usePermissions();
   const { category } = useBusinessContext();
@@ -37,13 +40,14 @@ export default function SalesHubPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingOfflineSales, setPendingOfflineSales] = useState<PendingSale[]>([]);
+  const [refusedSales, setRefusedSales] = useState<RefusedSale[]>([]);
   const [syncing, setSyncing] = useState(false);
   const online = useOnlineStatus();
 
   const loadSalesHub = useCallback(async () => {
     if (!storeId) {
       setLoading(false);
-      setError('Choose a business workspace to view its sales.');
+      setError('Choose a store to see its sales.');
       return;
     }
     const { from, to } = getReportDateRange('today');
@@ -55,14 +59,15 @@ export default function SalesHubPage() {
     try {
       const [sales, pendingPayments, breakdown] = await Promise.all([
         SaleService.getSales(storeId, { status: 'completed' }),
-        canVerifyPayments ? SaleService.getPendingPayments(storeId) : Promise.resolve([]),
-        ReportService.getSalesByPaymentMethod(storeId, from, to),
+        // secondary panels: if one can't load, still show today's sales
+        canVerifyPayments ? SaleService.getPendingPayments(storeId).catch(() => []) : Promise.resolve([]),
+        ReportService.getSalesByPaymentMethod(storeId, from, to).catch(() => []),
       ]);
       setRecentSales(sales.slice(0, 5));
       setPending(pendingPayments);
       setPaymentBreakdown(breakdown);
     } catch (err) {
-      setError((err as Error)?.message ?? 'Failed to load sales');
+      setError(errorMessage(err, 'load sales'));
     } finally {
       setLoading(false);
     }
@@ -72,7 +77,7 @@ export default function SalesHubPage() {
 
   useEffect(() => {
     if (!storeId) return;
-    const refresh = () => setPendingOfflineSales(OfflineSalesService.getPendingSales(storeId));
+    const refresh = () => { setPendingOfflineSales(OfflineSalesService.getPendingSales(storeId)); setRefusedSales(OfflineSalesService.getRefusedSales(storeId)); };
     refresh();
     return OfflineSalesService.subscribe(refresh);
   }, [storeId]);
@@ -85,6 +90,11 @@ export default function SalesHubPage() {
     } finally {
       setSyncing(false);
     }
+  };
+
+  const removeRefused = async (sale: RefusedSale) => {
+    if (!(await askConfirm({ title: 'Remove this sale?', consequence: `It won't be recorded, and its ${formatMoney(sale.total)} won't show in your sales or stock.`, confirmLabel: 'Remove sale', danger: true }))) return;
+    OfflineSalesService.removeRefusedSale(sale.id);
   };
 
   if (permsLoading || loading) return <PageLoader />;
@@ -119,16 +129,42 @@ export default function SalesHubPage() {
     <Page>
       {header}
 
+      {refusedSales.length > 0 && (
+        <Card className="mb-4 border-danger-soft lg:mb-6" padded={false} aria-labelledby="refused-title">
+          <div className="px-4 pt-4 sm:px-5">
+            <h2 id="refused-title" className="m-0 text-[15px] font-semibold text-ink">Sales to check</h2>
+            <p className="m-0 mt-0.5 text-[13px] text-ink-3">Made offline, but not recorded. Fix the reason, then send again.</p>
+          </div>
+          <ul className="m-0 mt-3 list-none divide-y divide-line border-t border-line p-0">
+            {refusedSales.map((sale) => (
+              <li key={sale.id} className="px-4 py-3 sm:px-5">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-ink">{sale.itemCount} item{sale.itemCount === 1 ? '' : 's'} · {formatMoney(sale.total)}</span>
+                    <span className="block text-xs text-ink-3">Made {new Date(sale.createdAt).toLocaleString()}</span>
+                    <span className="mt-1 block text-[13px] text-danger">{sale.reason}</span>
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button variant="outline" className="btn-sm" onClick={() => { OfflineSalesService.retryRefusedSale(sale.id); void syncNow(); }}>Send again</Button>
+                  <Button variant="ghost" className="btn-sm" onClick={() => removeRefused(sale)}>Remove</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       {pendingOfflineSales.length > 0 && (
-        <Card className="mb-4 border-warn-soft lg:mb-6" padded={false} aria-label="Pending sync">
+        <Card className="mb-4 border-warn-soft lg:mb-6" padded={false} aria-label="Not sent yet">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5">
             <div className="min-w-0">
-              <h2 className="m-0 text-[15px] font-semibold text-ink">Pending sync</h2>
+              <h2 className="m-0 text-[15px] font-semibold text-ink">Sales not sent yet</h2>
               <p className="m-0 mt-0.5 text-[13px] text-ink-3">
-                {online ? 'Saved while offline. Sync to send them to your records.' : "Will sync automatically when you're back online."}
+                {online ? 'Saved while you were offline. Send them now to add them to your records.' : "They'll send by themselves when you're back online."}
               </p>
             </div>
-            {online && <Button variant="outline" className="btn-sm" onClick={syncNow} loading={syncing}>Sync now</Button>}
+            {online && <Button variant="outline" className="btn-sm" onClick={syncNow} loading={syncing}>Send now</Button>}
           </div>
           <ul className="m-0 mt-3 list-none divide-y divide-line border-t border-line p-0">
             {pendingOfflineSales.map((sale) => (
@@ -138,7 +174,7 @@ export default function SalesHubPage() {
                   <span className="block truncate text-xs text-ink-3">Saved offline · {new Date(sale.createdAt).toLocaleString()}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <Pill tone="warn">Not synced</Pill>
+                  <Pill tone="warn">Not sent</Pill>
                   <span className="text-sm font-semibold tabular-nums text-ink">{formatMoney(sale.total)}</span>
                 </span>
               </li>
@@ -202,12 +238,12 @@ export default function SalesHubPage() {
           {canVerifyPayments && (
             <Card padded={false} className="overflow-hidden" aria-labelledby="pending-transactions-title">
               <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
-                <h2 id="pending-transactions-title" className="m-0 text-[15px] font-semibold text-ink">Pending transactions</h2>
+                <h2 id="pending-transactions-title" className="m-0 text-[15px] font-semibold text-ink">Payments to check</h2>
                 <Link to="/payments" className={linkClass}>View all</Link>
               </div>
               {pending.length === 0 ? (
                 <div className="px-4 pb-5 sm:px-5">
-                  <StateBlock compact title="All payments are reviewed" body="New payments that need verification will appear here." />
+                  <StateBlock compact title="All payments checked" body="Payments you need to confirm show here." />
                 </div>
               ) : (
                 <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
@@ -223,7 +259,7 @@ export default function SalesHubPage() {
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-1">
                           <span className="text-sm font-semibold tabular-nums text-ink">{formatMoney(payment.amount)}</span>
-                          <Pill tone="warn">To verify</Pill>
+                          <Pill tone="warn">To check</Pill>
                         </span>
                       </Link>
                     </li>

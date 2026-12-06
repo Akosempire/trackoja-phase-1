@@ -24,6 +24,7 @@ import { Card, CardHead, Page, PageHeader, btn, cn } from '../../components/kit'
 import { CheckIcon } from '../../components/icons';
 import { formatDate, formatMoney, formatMoneyMinor, formatNumber, formatRelative, formatSeatLimit } from '../../utils/format';
 import type { SubscriptionTransaction } from '../../types';
+import { errorMessage, errorDetail } from '../../utils/errors';
 
 type BillingCycle = 'monthly' | 'annual';
 
@@ -112,12 +113,12 @@ export default function BillingPage() {
     const toastId = toast.loading('Verifying payment…', { dedupeKey: 'billing-verification' });
     SubscriptionService.verifyPayment(reference)
       .then((result) => {
-        if (!result.settled) throw new Error('Payment has not been confirmed yet. Please try again shortly.');
+        if (!result.settled) throw new Error("Your payment isn't confirmed yet. Check again in a minute.");
         toast.update(toastId, { variant: 'success', message: result.testData ? 'Test payment verified' : 'Payment verified' });
         setSearchParams({}, { replace: true });
         void load();
       })
-      .catch((cause) => toast.update(toastId, { variant: 'error', message: 'Payment not verified', description: cause instanceof Error ? cause.message : 'Try again later.' }));
+      .catch((cause) => toast.update(toastId, { variant: 'error', message: 'Payment not verified', description: errorDetail(cause) }));
   }, [searchParams, setSearchParams, load, toast]);
 
   const state = useMemo(() => {
@@ -280,7 +281,7 @@ export default function BillingPage() {
       toast.dismiss(toastId);
       window.location.assign(authorizationUrl);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Could not start checkout.';
+      const message = errorMessage(cause, 'start checkout');
       toast.update(toastId, { variant: 'error', message: 'Checkout unavailable', description: message });
       setCheckoutPlanId(null);
     }
@@ -298,7 +299,7 @@ export default function BillingPage() {
       await OrganizationService.updateOrganization(orgId, { billingEmail: billingEmail.trim() });
       toast.update(toastId, { variant: 'success', message: 'Billing email saved' });
     } catch (cause) {
-      toast.update(toastId, { variant: 'error', message: 'Could not save billing email', description: cause instanceof Error ? cause.message : 'Try again.' });
+      toast.update(toastId, { variant: 'error', message: 'Could not save billing email', description: errorDetail(cause) });
     } finally {
       setSavingBillingEmail(false);
     }
@@ -329,11 +330,11 @@ export default function BillingPage() {
       {error && <div className="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</div>}
 
       <div className="flex flex-col gap-4 lg:gap-6">
-        {billingError && <Card><StateBlock variant="error" title="Plan availability could not be loaded" body={billingError} actions={<Button variant="outline" className="btn-sm" onClick={reloadBilling}>Retry</Button>} /></Card>}
+        {billingError && <Card><StateBlock variant="error" title="Couldn't load the plans" body={billingError} actions={<Button variant="outline" className="btn-sm" onClick={reloadBilling}>Try again</Button>} /></Card>}
         {billing && trialFlow && (
           <section className="flex flex-col gap-3 rounded-xl bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-labelledby="payments-soon-title">
             <div className="min-w-0">
-              <h2 id="payments-soon-title" className="m-0 text-[15px] font-semibold text-brand-ink">Payments & subscriptions are coming soon</h2>
+              <h2 id="payments-soon-title" className="m-0 text-[15px] font-semibold text-brand-ink">Online payments are coming soon</h2>
               <p className="m-0 mt-0.5 text-sm text-ink-2">{entitlement?.status === 'trialing' ? 'Your trial is active. Keep working while online payments are unavailable.' : billing.trialEnabled ? `Start a ${billing.trialDays}-day free trial. No card or payment is required.` : 'Online payments are unavailable. Contact support for access.'}</p>
             </div>
             {entitlement?.status === 'trialing' && <Link className={cn(btn('outline'), 'shrink-0 self-start sm:self-auto')} to="/dashboard">Go to dashboard</Link>}
@@ -540,7 +541,7 @@ export default function BillingPage() {
                         loading={checkoutPlanId === plan.id}
                         disabled={!isOwner || !billing || (trialFlow && (!billing.trialEnabled || (entitlement !== null && entitlement.status !== 'pending')))}
                       >
-                        {trialFlow ? 'Start Free Trial' : entitlement ? 'Switch to this plan' : 'Choose this plan'}
+                        {trialFlow ? 'Start free trial' : entitlement ? 'Switch to this plan' : 'Choose this plan'}
                       </Button>
                     )}
                   </article>
@@ -551,13 +552,13 @@ export default function BillingPage() {
 
         </section> : <Card><StateBlock variant="unavailable"
           title="The business owner manages billing"
-          body="Your membership is recognized. Ask the business owner to activate or restore TrackOja access; you do not need to create another business." /></Card>}
+          body="You're part of this business. Ask the owner to renew the subscription. You don't need to create another business." /></Card>}
 
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
           {/* ── Invoices and receipts ──────────────────────────────── */}
           <Card padded={false} className="overflow-hidden" aria-labelledby="documents-title">
             {listHead('documents-title', 'Invoices and receipts')}
-            {documents.length === 0 ? <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No commercial documents issued yet.</p> : (
+            {documents.length === 0 ? <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No invoices or receipts yet.</p> : (
               <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
                 {documents.map((document) => (
                   <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-5" key={document.invoiceId}>

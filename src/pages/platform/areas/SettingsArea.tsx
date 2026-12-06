@@ -19,6 +19,7 @@ import { useToast } from '../../../components/ui/Toast';
 import { PLATFORM_AREAS } from '../../../config/platformAreas';
 import { ENVIRONMENT_SETTING_KEY } from '../../../config/environment';
 import { formatDateTime, formatRelative } from '../../../utils/format';
+import { errorDetail } from '../../../utils/errors';
 
 const AREA = PLATFORM_AREAS.find((area) => area.id === 'settings')!;
 
@@ -336,7 +337,7 @@ export default function SettingsArea() {
       // The server's own refusal, verbatim: it names the rule that was broken.
       setRowErrors((current) => ({
         ...current,
-        [setting.key]: cause instanceof Error ? cause.message : 'The server refused this change.',
+        [setting.key]: errorDetail(cause),
       }));
     } finally {
       setSavingKey(null);
@@ -497,7 +498,7 @@ export default function SettingsArea() {
       setTemplateDraft(null);
       await load();
     } catch (cause) {
-      setTemplateFormError(cause instanceof Error ? cause.message : 'The server refused this template.');
+      setTemplateFormError(errorDetail(cause));
     } finally {
       setSavingTemplate(false);
     }

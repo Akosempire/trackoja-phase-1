@@ -32,6 +32,7 @@ import { useToast } from '../../../components/ui/Toast';
 import { PLATFORM_AREAS } from '../../../config/platformAreas';
 import { ENVIRONMENT_SETTING_KEY, type PlatformEnvironmentName } from '../../../config/environment';
 import { formatDateTime, formatNumber, formatRelative } from '../../../utils/format';
+import { errorMessage } from '../../../utils/errors';
 
 const AREA = PLATFORM_AREAS.find((area) => area.id === 'developer')!;
 
@@ -222,7 +223,7 @@ export default function DeveloperArea() {
         if (!cancelled) setAdmins(rows.filter((row) => row.isPlatformAdmin));
       })
       .catch((cause: unknown) => {
-        if (!cancelled) setAdminError(cause instanceof Error ? cause.message : 'Could not list platform admins.');
+        if (!cancelled) setAdminError(errorMessage(cause, 'list platform admins'));
       });
     return () => {
       cancelled = true;
@@ -261,7 +262,7 @@ export default function DeveloperArea() {
       toast.success('Developer session started');
       await reload();
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : 'Could not start the developer session.');
+      setActionError(errorMessage(cause, 'start the developer session'));
     } finally {
       setBusy(null);
     }
@@ -275,7 +276,7 @@ export default function DeveloperArea() {
       toast.success('Developer session ended');
       await reload();
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : 'Could not end the developer session.');
+      setActionError(errorMessage(cause, 'end the developer session'));
     } finally {
       setBusy(null);
     }
@@ -329,7 +330,7 @@ export default function DeveloperArea() {
       toast.success('Support session ended');
       await reload();
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : 'Could not end the support session.');
+      setActionError(errorMessage(cause, 'end the support session'));
     } finally {
       setBusy(null);
     }
@@ -352,7 +353,7 @@ export default function DeveloperArea() {
       setSandboxAcknowledged(false);
       await reload();
     } catch (cause) {
-      setSandboxError(cause instanceof Error ? cause.message : 'Could not create the sandbox business.');
+      setSandboxError(errorMessage(cause, 'create the sandbox business'));
     } finally {
       setBusy(null);
     }
@@ -366,7 +367,7 @@ export default function DeveloperArea() {
       setDiagnostics(await PlatformAdminService.getDiagnostics(diagnosticsOrgId));
     } catch (cause) {
       setDiagnostics(null);
-      setDiagnosticsError(cause instanceof Error ? cause.message : 'Could not load diagnostics.');
+      setDiagnosticsError(errorMessage(cause, 'load diagnostics'));
     } finally {
       setDiagnosticsLoading(false);
     }

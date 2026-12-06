@@ -28,6 +28,7 @@ import { StateBlock } from '../../../components/ui/StateBlock';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { PLATFORM_AREAS } from '../../../config/platformAreas';
 import { formatDateTime, formatRelative, humaniseToken } from '../../../utils/format';
+import { errorMessage } from '../../../utils/errors';
 
 const AREA = PLATFORM_AREAS.find((area) => area.id === 'audit')!;
 
@@ -164,7 +165,7 @@ export default function AuditArea() {
     } catch (cause) {
       setEntries([]);
       setTotal(null);
-      setError(cause instanceof Error ? cause.message : 'Could not load the audit trail.');
+      setError(errorMessage(cause, 'load the audit trail'));
     } finally {
       setLoading(false);
     }
@@ -261,7 +262,7 @@ export default function AuditArea() {
       next.delete('page');
       setSearchParams(next, { replace: true });
     } catch (cause) {
-      setResolveError(cause instanceof Error ? cause.message : 'That filter could not be applied.');
+      setResolveError(errorMessage(cause, 'apply that filter'));
     } finally {
       setResolving(false);
     }

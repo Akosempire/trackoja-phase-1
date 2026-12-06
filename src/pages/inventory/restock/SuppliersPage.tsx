@@ -9,6 +9,7 @@ import { Card, Empty, Page, PageHeader, Pill, cn } from '../../../components/kit
 import { formatDate, formatMoney } from '../../../utils/format';
 import { RestockNav } from './RestockNav';
 import { SupplierForm } from './SupplierForm';
+import { errorMessage } from '../../../utils/errors';
 
 /** /inventory/suppliers: who you buy from and what you owe, plus every delivery. */
 export default function SuppliersPage() {
@@ -26,7 +27,7 @@ export default function SuppliersPage() {
 
   const load = useCallback(() => {
     if (!storeId) return;
-    RestockService.suppliers(storeId, showInactive).then(setSuppliers).catch((e) => setError(e.message));
+    RestockService.suppliers(storeId, showInactive).then(setSuppliers).catch((e) => setError(errorMessage(e, 'load suppliers')));
     if (money) RestockService.purchases(storeId).then(setDeliveries).catch(() => setDeliveries([]));
   }, [storeId, showInactive, money]);
   useEffect(load, [load]);

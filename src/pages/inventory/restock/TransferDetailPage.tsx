@@ -11,6 +11,7 @@ import { Card, Page, PageHeader, Pill, btn, cn } from '../../../components/kit';
 import { formatDateTime } from '../../../utils/format';
 import { NumberBox } from './shared';
 import { stockQuantity } from '../../../utils/business-activity';
+import { errorDetail, errorMessage } from '../../../utils/errors';
 
 /** /inventory/transfers/:transferId: the receiving branch confirms what arrived; the sender can cancel while it's on the way. */
 export default function TransferDetailPage() {
@@ -24,7 +25,7 @@ export default function TransferDetailPage() {
   const [got, setGot] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
-    RestockService.transfer(transferId).then((x) => { setD(x); setGot(Object.fromEntries(x.lines.map((l) => [l.id, String(Number(l.quantity_received ?? l.quantity_sent))]))); }).catch((e) => setError(e.message));
+    RestockService.transfer(transferId).then((x) => { setD(x); setGot(Object.fromEntries(x.lines.map((l) => [l.id, String(Number(l.quantity_received ?? l.quantity_sent))]))); }).catch((e) => setError(errorMessage(e, 'load this transfer')));
   }, [transferId]);
   useEffect(load, [load]);
   if (error) return <Page width="form"><Card><StateBlock variant="error" title="Transfer not found" body={error} actions={<Link className={btn('outline')} to="/inventory/transfers">All transfers</Link>} /></Card></Page>;
@@ -39,7 +40,7 @@ export default function TransferDetailPage() {
       else await RestockService.cancelTransfer(t.id);
       toast.success(kind === 'receive' ? 'Stock added to this branch' : 'Transfer cancelled', { description: kind === 'cancel' ? 'The stock is back in this branch.' : undefined });
       load();
-    } catch (e) { toast.error('That did not work', { description: e instanceof Error ? e.message : '' }); } finally { setBusy(false); }
+    } catch (e) { toast.error("That didn't work", { description: errorDetail(e) }); } finally { setBusy(false); }
   }
   const invalid = d.lines.some((l) => { const v = Number(got[l.id]); return Number.isNaN(v) || v < 0 || v > Number(l.quantity_sent); });
   return (

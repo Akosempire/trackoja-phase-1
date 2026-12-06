@@ -12,6 +12,7 @@ import { getBusinessExperience } from '../../config/businessExperience';
 import { formatMoney } from '../../utils/format';
 import { recordSaleAction } from '../../utils/business-language';
 import type { Sale, SaleStatus } from '../../types';
+import { errorMessage } from '../../utils/errors';
 
 const STATUS_FILTERS: Array<[SaleStatus | '', string]> = [
   ['', 'All'],
@@ -78,7 +79,7 @@ export default function SalesHistoryPage() {
   const loadSales = useCallback(async () => {
     if (!storeId) {
       setLoading(false);
-      setError('Choose a business workspace to view its sales.');
+      setError('Choose a store to see its sales.');
       return;
     }
     setLoading(true);
@@ -87,7 +88,7 @@ export default function SalesHistoryPage() {
     try {
       setSales(await SaleService.getSales(storeId, { status: status || undefined }));
     } catch (err) {
-      setError((err as Error)?.message ?? 'Failed to load sales');
+      setError(errorMessage(err, 'load sales'));
     } finally {
       setLoading(false);
     }

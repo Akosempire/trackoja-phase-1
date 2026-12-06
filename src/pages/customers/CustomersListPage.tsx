@@ -11,6 +11,7 @@ import { SectionState } from '../../components/ui/StateBlock';
 import { Avatar, Card, Page, PageHeader, Stat, btn, cn, inputClass } from '../../components/kit';
 import { SearchIcon } from '../../components/icons';
 import type { Customer } from '../../types';
+import { errorMessage } from '../../utils/errors';
 
 export default function CustomersListPage() {
   const { profile } = useAuth();
@@ -32,7 +33,7 @@ export default function CustomersListPage() {
     if (!storeId) {
       setCustomers([]);
       setLoading(false);
-      setError(`Choose a business workspace to view ${customersLabel}.`);
+      setError(`Choose a store to see ${customersLabel}.`);
       return;
     }
     let active = true;
@@ -41,7 +42,7 @@ export default function CustomersListPage() {
     setCustomers([]);
     CustomerService.getCustomers(storeId, { search: search || undefined, isActive: true })
       .then((data) => { if (active) setCustomers(data); })
-      .catch((err) => { if (active) setError(err instanceof Error ? err.message : 'Failed to load customers'); })
+      .catch((err) => { if (active) setError(errorMessage(err, 'load customers')); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [storeId, search, loadAttempt, customersLabel]);

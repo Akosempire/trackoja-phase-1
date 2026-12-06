@@ -17,3 +17,8 @@
 @import "./kit.css";
 @import "./tally.css";
 @import "./print.css";
+
+/* Text size (Settings → Text size): scales the whole page, so text and tap
+   targets grow together and the layout still fits the screen. */
+html[data-text-size="large"] { zoom: 1.12; }
+html[data-text-size="larger"] { zoom: 1.25; }

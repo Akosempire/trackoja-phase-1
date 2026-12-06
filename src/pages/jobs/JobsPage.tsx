@@ -15,6 +15,8 @@ import { FormField } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { useToast } from '../../components/ui/Toast';
 import { Card, Empty, Page, PageHeader, Pill, Stat, btn, cn, inputClass } from '../../components/kit';
+import { formatDays } from '../../utils/format';
+import { errorMessage } from '../../utils/errors';
 
 function formatMoney(value: number): string {
   return `₦${value
@@ -43,10 +45,10 @@ const BOARD_FILTERS: Array<{ key: string; label: string; statuses: JobStatus[] |
 
 function dueLabel(job: TailoringJob): { text: string; tone: string } | null {
   if (!job.dueDate || job.daysUntilDue === null) return null;
-  if (job.daysUntilDue < 0) return { text: `Overdue by ${Math.abs(job.daysUntilDue)}d`, tone: 'text-danger' };
+  if (job.daysUntilDue < 0) return { text: `${formatDays(job.daysUntilDue)} late`, tone: 'text-danger' };
   if (job.daysUntilDue === 0) return { text: 'Due today', tone: 'text-warn-ink' };
   if (job.daysUntilDue === 1) return { text: 'Due tomorrow', tone: 'text-warn-ink' };
-  return { text: `Due in ${job.daysUntilDue}d`, tone: job.daysUntilDue <= 3 ? 'text-warn-ink' : 'text-ink-3' };
+  return { text: `Due in ${formatDays(job.daysUntilDue)}`, tone: job.daysUntilDue <= 3 ? 'text-warn-ink' : 'text-ink-3' };
 }
 
 const MEASUREMENT_FIELDS = ['chest', 'waist', 'hip', 'length'] as const;
@@ -99,12 +101,13 @@ export default function JobsPage() {
     }
     setLoading(true);
     setError(null);
-    Promise.all([JobService.list(storeId), JobService.summary(storeId)])
+    // the summary is secondary: if it can't load, still show the jobs
+    Promise.all([JobService.list(storeId), JobService.summary(storeId).catch(() => null)])
       .then(([rows, summaryRow]) => {
         setJobs(rows);
         setSummary(summaryRow);
       })
-      .catch((err) => setError(err?.message ?? 'Could not load jobs'))
+      .catch((err) => setError(errorMessage(err, 'load jobs')))
       .finally(() => setLoading(false));
   }, [storeId]);
 
@@ -148,7 +151,7 @@ export default function JobsPage() {
       setShowForm(false);
       load();
     } catch (err) {
-      const message = (err as Error)?.message ?? 'Could not create the job';
+      const message = errorMessage(err, 'create the job');
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Job was not created', description: message });
     } finally {
@@ -168,7 +171,7 @@ export default function JobsPage() {
       load();
     } catch (err) {
       // The database refuses illegal and unexplained moves; show its message.
-      const message = (err as Error)?.message ?? 'Could not update the job';
+      const message = errorMessage(err, 'update the job');
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Job was not updated', description: message });
     } finally {
@@ -187,7 +190,7 @@ export default function JobsPage() {
       setPayAmount('');
       load();
     } catch (err) {
-      const message = (err as Error)?.message ?? 'Could not record the payment';
+      const message = errorMessage(err, 'record the payment');
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Payment was not recorded', description: message });
     } finally {
@@ -280,13 +283,13 @@ export default function JobsPage() {
               />
               <FormField
                 id="job-price" type="number" min={0} step="0.01" inputMode="decimal"
-                label="Agreed price (NGN)"
+                label="Agreed price (₦)"
                 value={form.price}
                 onChange={(v) => setForm({ ...form, price: v })}
               />
               <FormField
                 id="job-deposit" type="number" min={0} step="0.01" inputMode="decimal"
-                label="Deposit taken (NGN)"
+                label="Deposit paid (₦)"
                 value={form.deposit}
                 onChange={(v) => setForm({ ...form, deposit: v })}
                 error={Number(form.deposit) > Number(form.price || 0) ? 'Deposit cannot be more than the price' : undefined}

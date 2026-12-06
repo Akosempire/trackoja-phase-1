@@ -18,7 +18,7 @@ export interface ProductFilters {
  * the column to everyone else, so it is fetched separately with
  * get_product_costs and merged in. A cashier's products have costPrice 0.
  */
-export const PRODUCT_COLUMNS = 'id, store_id, category_id, name, sku, barcode, description, unit, selling_price, tax_rate, track_inventory, stock_qty, reorder_level, image_url, status, created_by, created_at, updated_at, attributes, variant_options, pack_name, pack_size, pack_price, wholesale_price';
+export const PRODUCT_COLUMNS = 'id, store_id, category_id, name, sku, barcode, description, unit, selling_price, tax_rate, track_inventory, stock_qty, reorder_level, image_url, status, created_by, created_at, updated_at, attributes, variant_options, pack_name, pack_size, pack_price, wholesale_price, carton_name, carton_size, carton_price';
 
 /** Cost prices this person may see, by product id (empty when they may not). */
 async function costsFor(storeId: string): Promise<Map<string, number>> {
@@ -95,6 +95,7 @@ export class ProductService {
       attributes: request.attributes ?? {},
       ...(request.wholesalePrice != null ? { wholesale_price: request.wholesalePrice } : {}),
       ...(request.packSize ? { pack_name: request.packName || null, pack_size: request.packSize, pack_price: request.packPrice ?? null } : {}),
+      ...(request.packSize && request.cartonSize ? { carton_name: request.cartonName || null, carton_size: request.cartonSize, carton_price: request.cartonPrice ?? null } : {}),
       created_by: userId,
     };
   }
@@ -186,6 +187,12 @@ export class ProductService {
         if (!request.packSize) updates.pack_price = null;
         else if (request.packPrice !== undefined) updates.pack_price = request.packPrice;
       }
+      if (request.cartonSize !== undefined) {
+        updates.carton_size = request.cartonSize || null;
+        updates.carton_name = request.cartonSize ? request.cartonName || null : null;
+        if (!request.cartonSize) updates.carton_price = null;
+        else if (request.cartonPrice !== undefined) updates.carton_price = request.cartonPrice;
+      }
 
       const { data, error } = await supabase
         .from('products')
@@ -255,6 +262,7 @@ export class ProductService {
       variantOptions: Array.isArray(data.variant_options) ? data.variant_options : [],
       ...(data.wholesale_price != null ? { wholesalePrice: Number(data.wholesale_price) } : {}),
       ...(Number(data.pack_size) > 1 ? { packName: data.pack_name || 'Pack', packSize: Number(data.pack_size), ...(data.pack_price != null ? { packPrice: Number(data.pack_price) } : {}) } : {}),
+      ...(Number(data.pack_size) > 1 && Number(data.carton_size) > 1 ? { cartonName: data.carton_name || 'Carton', cartonSize: Number(data.carton_size), ...(data.carton_price != null ? { cartonPrice: Number(data.carton_price) } : {}) } : {}),
       isFavourite: Boolean(data.is_favourite),
       status: data.status,
       createdBy: data.created_by,

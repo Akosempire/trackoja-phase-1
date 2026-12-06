@@ -1,5 +1,6 @@
 import { PinDialog } from '../till/PinDialog';
 import { OVERRIDE_TITLES, OverrideService, type OverrideAction, type OverrideApproval } from '../../services/override.service';
+import { errorDetail } from '../../utils/errors';
 
 /**
  * "Manager PIN" for something a cashier can't do alone. The approval is
@@ -19,7 +20,7 @@ export function ManagerPinDialog({ open, storeId, action, reason, context, onClo
           onApproved(approval);
           return null;
         } catch (e) {
-          return e instanceof Error ? e.message : 'That PIN is not right';
+          return errorDetail(e);
         }
       }}
     />

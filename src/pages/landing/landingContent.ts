@@ -141,7 +141,7 @@ export interface PlanCta {
 export function ctaFor(plan: Pick<PublishedPlan, 'name' | 'key'> & PricedPlan): PlanCta {
   if (isCustomPriced(plan)) {
     return {
-      label: 'Talk to Sales',
+      label: 'Talk to our team',
       href: `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`TrackOja ${plan.name} enquiry`)}`,
     };
   }
@@ -339,7 +339,7 @@ export const CAPABILITIES: Capability[] = [
     title: "Know what's in stock",
     copy: 'Organise products and identify items running low.',
     fragment: [
-      { label: 'Golden Penny Semovita 1kg', meta: 'At or below reorder level', value: '3 left', tone: 'warn' },
+      { label: 'Golden Penny Semovita 1kg', meta: 'At or below the warning level', value: '3 left', tone: 'warn' },
       { label: 'Peak Milk Sachet', meta: 'Healthy stock', value: '18 left', tone: 'ok' },
     ],
   },
@@ -367,7 +367,7 @@ export const CAPABILITIES: Capability[] = [
 
 export const OWNER_VIEW_ROWS = [
   { label: 'Sales today', value: '₦184,500' },
-  { label: 'Transactions', value: '27' },
+  { label: 'Number of sales', value: '27' },
   { label: 'Average sale', value: '₦6,833' },
   { label: 'Low stock items', value: '3', tone: 'warn' as const },
 ];
@@ -384,7 +384,7 @@ export const TEAM_ROLES = [
   { role: 'Owner', detail: 'Sees every store, sales, stock, staff, and report.' },
   { role: 'Manager', detail: 'Runs day-to-day operations for the stores they are assigned.' },
   { role: 'Cashier', detail: 'Records sales and takes payment without seeing reports.' },
-  { role: 'Inventory Officer', detail: 'Manages products and stock adjustments.' },
+  { role: 'Inventory officer', detail: 'Manages products and stock adjustments.' },
 ];
 
 export const NAV_LINKS = [

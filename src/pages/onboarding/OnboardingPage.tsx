@@ -21,6 +21,7 @@ import {
   type TrialActivation,
 } from '../../services/subscription.service';
 import { formatDate, formatMoney, formatSeatLimit } from '../../utils/format';
+import { errorDetail, errorMessage } from '../../utils/errors';
 
 type Step = 'welcome' | 'category' | 'business' | 'plan' | 'preview' | 'payment' | 'verifying' | 'complete';
 type Cycle = 'monthly' | 'annual';
@@ -81,7 +82,7 @@ export default function OnboardingPage() {
         } else if (progress.orgId) setStep('plan');
         else if (progress.businessCategory) setStep('business');
       })
-      .catch((cause) => setError(cause instanceof Error ? cause.message : 'Onboarding could not be loaded.'))
+      .catch((cause) => setError(errorMessage(cause, 'load your setup')))
       .finally(() => setLoading(false));
     return () => { alive = false; };
   }, [callbackReference, loadAttempt]);
@@ -91,7 +92,7 @@ export default function OnboardingPage() {
     const toastId = toast.loading('Verifying your payment…', { dedupeKey: 'onboarding-verification' });
     SubscriptionService.verifyPayment(callbackReference)
       .then(async (result) => {
-        if (!result.settled) throw new Error('Payment has not been confirmed yet. Please try again shortly.');
+        if (!result.settled) throw new Error("Your payment isn't confirmed yet. Check again in a minute.");
         toast.update(toastId, {
           variant: 'success',
           message: result.testData ? 'Test payment verified' : 'Payment verified',
@@ -101,7 +102,7 @@ export default function OnboardingPage() {
         setStep('complete');
       })
       .catch((cause) => {
-        const message = cause instanceof Error ? cause.message : 'Payment could not be verified.';
+        const message = errorMessage(cause, 'check your payment');
         setError(message);
         setPendingReference(callbackReference);
         setStep('payment');
@@ -174,7 +175,7 @@ export default function OnboardingPage() {
       setPreview(value);
       setStep('preview');
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Billing preview could not be loaded.';
+      const message = errorMessage(cause, 'load the price summary');
       setError(message);
       toast.error('Billing preview unavailable', { description: message });
     } finally {
@@ -202,7 +203,7 @@ export default function OnboardingPage() {
       toast.dismiss(toastId);
       window.location.assign(result.authorizationUrl);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Checkout could not be started.';
+      const message = errorDetail(cause);
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Checkout unavailable', description: message });
       setBusy(false);
@@ -216,11 +217,11 @@ export default function OnboardingPage() {
     const toastId = toast.loading('Checking payment…', { dedupeKey: 'onboarding-payment-check' });
     try {
       const result = await SubscriptionService.verifyPayment(pendingReference);
-      if (!result.settled) throw new Error('Payment is still awaiting confirmation. Please try again shortly.');
+      if (!result.settled) throw new Error("Your payment isn't confirmed yet. Check again in a minute.");
       toast.update(toastId, { variant: 'success', message: 'Payment verified' });
       setStep('complete');
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Payment could not be verified.';
+      const message = errorMessage(cause, 'check your payment');
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Payment not verified', description: message });
     } finally { setBusy(false); }
@@ -232,7 +233,7 @@ export default function OnboardingPage() {
       await refreshProfile();
       navigate('/dashboard', { replace: true });
     } catch {
-      setError('Your access is saved. We could not open your workspace. Please try again.');
+      setError("Your plan is active, but your business didn't open. Try again.");
     } finally { setBusy(false); }
   }
 
@@ -241,9 +242,9 @@ export default function OnboardingPage() {
       <OnboardingShell>
         <div className="mx-auto max-w-[520px]">
           <Card className="text-center">
-            <h1 className="m-0 text-xl font-semibold text-ink">We could not load your setup</h1>
+            <h1 className="m-0 text-xl font-semibold text-ink">Couldn't load your setup</h1>
             <p role="alert" className="m-0 mt-2 text-sm text-danger">{error ?? 'Plan availability could not be loaded.'}</p>
-            <div className="mt-5 flex justify-center"><Button onClick={() => setLoadAttempt((value) => value + 1)}>Retry</Button></div>
+            <div className="mt-5 flex justify-center"><Button onClick={() => setLoadAttempt((value) => value + 1)}>Try again</Button></div>
           </Card>
         </div>
       </OnboardingShell>
@@ -296,7 +297,7 @@ export default function OnboardingPage() {
 
         {step === 'category' && (
           <>
-            <StepHeader title="What type of business do you run?" subtitle={`This shapes your ${APP_NAME} workspace. It does not choose or activate a paid plan.`} />
+            <StepHeader title="What type of business do you run?" subtitle={`This sets the words and tools ${APP_NAME} shows you. It doesn't choose a paid plan.`} />
             <BusinessCategoryPicker value={selectedCategory} onChange={setSelectedCategory} />
             <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
               <div className="flex items-center justify-between gap-3">
@@ -312,7 +313,7 @@ export default function OnboardingPage() {
             <BackButton onClick={() => setStep('category')}>Back</BackButton>
             <StepHeader
               title="Create your business"
-              subtitle="Your billing email will appear on checkout, invoices, and receipts."
+              subtitle="We send your TrackOja invoices and receipts to your billing email."
               badge={chosen && (
                 <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-[13px] font-medium text-ink shadow-card">
                   <span className="inline-flex size-8 items-center justify-center overflow-hidden rounded-full bg-subtle"><BusinessCategoryIllustration category={chosen.value} compact /></span>
@@ -323,8 +324,8 @@ export default function OnboardingPage() {
             <Card>
               <form onSubmit={createBusiness}>
                 <FormField id="organizationName" label="Business name" value={organizationName} onChange={setOrganizationName} autoComplete="organization" required />
-                <FormField id="storeName" label="First store or branch" value={storeName} onChange={setStoreName} required />
-                <FormField id="billingEmail" label="Billing email" type="email" value={billingEmail} onChange={setBillingEmail} autoComplete="email" required hint="Used for commercial documents and billing notices." />
+                <FormField id="storeName" label="First store name" value={storeName} onChange={setStoreName} required />
+                <FormField id="billingEmail" label="Billing email" type="email" value={billingEmail} onChange={setBillingEmail} autoComplete="email" required hint="Where we send your subscription invoices and receipts." />
                 <Button type="submit" loading={busy} className="btn-lg mt-2 w-full">Create business</Button>
               </form>
             </Card>
@@ -333,7 +334,7 @@ export default function OnboardingPage() {
 
         {step === 'plan' && (
           <>
-            <StepHeader title={`Choose your ${APP_NAME} plan`} subtitle={trialFlow ? `Online subscription payments are not available yet. ${billing?.trialEnabled ? `Start with a ${billing.trialDays}-day free trial. No payment is required.` : 'Please contact support for access.'}` : 'Choose the plan that fits your business.'} />
+            <StepHeader title={`Choose your ${APP_NAME} plan`} subtitle={trialFlow ? `You can't pay online yet. ${billing?.trialEnabled ? `Start with a ${billing.trialDays}-day free trial. You don't pay anything now.` : 'Contact support to get access.'}` : 'Choose the plan that fits your business.'} />
             <div className="mb-5 flex justify-center">
               <SegmentedControl label="Billing cycle" value={cycle} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'annual', label: 'Annual' }]} onChange={setCycle} />
             </div>
@@ -362,7 +363,7 @@ export default function OnboardingPage() {
                         </li>
                       ))}
                     </ul>
-                    <Button variant="outline" className="w-full" onClick={() => review(plan)} loading={busy && selectedPlan?.id === plan.id} disabled={busy || !versionFor(plan, cycle) || price === null || !billing || (trialFlow && !billing.trialEnabled)}>{trialFlow ? 'Start Free Trial' : 'Review billing'}</Button>
+                    <Button variant="outline" className="w-full" onClick={() => review(plan)} loading={busy && selectedPlan?.id === plan.id} disabled={busy || !versionFor(plan, cycle) || price === null || !billing || (trialFlow && !billing.trialEnabled)}>{trialFlow ? 'Start free trial' : 'Review billing'}</Button>
                   </Card>
                 );
               })}
@@ -398,11 +399,11 @@ export default function OnboardingPage() {
           <Card className="sm:p-8">
             <Pill tone="warn">Payment verification</Pill>
             <h1 className="m-0 mt-3 text-2xl font-semibold leading-8 tracking-tight text-ink">Your setup is saved</h1>
-            <p className="m-0 mt-2 text-sm leading-[22px] text-ink-2">Your business and plan progress are safe. Check the payment again, or return to the plan list to start another checkout.</p>
+            <p className="m-0 mt-2 text-sm leading-[22px] text-ink-2">Your business and choices are saved. Check the payment again, or go back to the plans.</p>
             {pendingReference && <p className="m-0 mt-4 break-all rounded-lg bg-subtle px-3.5 py-2.5 text-[13px] text-ink-2">Reference: <span className="font-mono text-ink">{pendingReference}</span></p>}
             <div className="mt-6 flex flex-col gap-2 sm:flex-row">
               <Button onClick={() => void checkPendingPayment()} loading={busy}>Check payment status</Button>
-              <Button variant="outline" onClick={() => { setError(null); setStep('plan'); }}>Return to plans</Button>
+              <Button variant="outline" onClick={() => { setError(null); setStep('plan'); }}>Back to plans</Button>
             </div>
           </Card>
         )}
@@ -416,7 +417,7 @@ export default function OnboardingPage() {
             <h1 className="m-0 mt-1 text-2xl font-semibold leading-8 tracking-tight text-ink">{trial ? 'Your free trial has started' : <>You’re ready to use {APP_NAME}</>}</h1>
             <p className="m-0 mx-auto mt-2 max-w-[400px] text-sm leading-[22px] text-ink-2">{trial ? `You now have access to ${trial.planName} for ${trial.trialDays} days.` : 'Your business is set up and your access is active.'}</p>
             {trial && <p className="m-0 mt-1 text-[13px] text-ink-3">Trial ends {formatDate(trial.trialEndsAt)}</p>}
-            <div className="mt-8 flex justify-center"><Button onClick={() => void enterTrackOja()} loading={busy} className="btn-lg w-full sm:w-auto">Go to Dashboard</Button></div>
+            <div className="mt-8 flex justify-center"><Button onClick={() => void enterTrackOja()} loading={busy} className="btn-lg w-full sm:w-auto">Go to dashboard</Button></div>
           </Card>
         )}
       </div>

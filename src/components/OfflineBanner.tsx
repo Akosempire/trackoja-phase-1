@@ -33,7 +33,8 @@ export function OfflineBanner() {
     busy.current = true;
     setSyncing(true);
     try {
-      const { synced, remaining } = await OfflineSalesService.flushPendingSales(storeId);
+      const { synced, remaining, refused } = await OfflineSalesService.flushPendingSales(storeId);
+      if (refused > 0) toastRef.current.error(`${refused} offline sale${refused === 1 ? '' : 's'} not recorded`, { description: 'Open Sales to see why and send again.' });
       if (synced > 0) toastRef.current.success(`${synced} sale${synced === 1 ? '' : 's'} synced`, remaining ? { description: `${remaining} still waiting` } : undefined);
       else if (manual && remaining > 0) toastRef.current.error('Sales not synced yet', { description: "We'll keep trying while you're online." });
     } finally {

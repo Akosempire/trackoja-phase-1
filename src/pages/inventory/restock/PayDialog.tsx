@@ -6,6 +6,7 @@ import { inputClass } from '../../../components/kit';
 import { RestockService } from '../../../services/restock.service';
 import { formatMoney } from '../../../utils/format';
 import { Labelled, NumberBox } from './shared';
+import { errorDetail } from '../../../utils/errors';
 
 /** Record money paid to a supplier: one delivery, or the oldest unpaid first. */
 export function PayDialog({ open, onClose, onDone, storeId, supplierId, purchaseId, owed, supplierName }: {
@@ -24,7 +25,7 @@ export function PayDialog({ open, onClose, onDone, storeId, supplierId, purchase
       const left = await RestockService.paySupplier(storeId, { supplierId, amount: n, purchaseId, method, reference });
       toast.success('Payment recorded', { description: left > 0 ? `You still owe ${formatMoney(left)}.` : `${supplierName} is fully paid.` });
       setAmount(''); setReference(''); onDone(); onClose();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Not saved'); } finally { setBusy(false); }
+    } catch (e) { setError(errorDetail(e)); } finally { setBusy(false); }
   }
   return (
     <Dialog open={open} onClose={onClose} title={`Pay ${supplierName}`} description={`You owe ${formatMoney(owed)}${purchaseId ? ' on this delivery' : ''}. ${purchaseId ? '' : 'Payments clear the oldest deliveries first.'}`}

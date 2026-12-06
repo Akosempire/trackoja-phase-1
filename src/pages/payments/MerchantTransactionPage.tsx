@@ -13,6 +13,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useToast } from '../../components/ui/Toast';
 import { formatDateTime, formatMoney } from '../../utils/format';
 import { Card, CardHead, Page, PageHeader, btn } from '../../components/kit';
+import { errorDetail, errorMessage } from '../../utils/errors';
 
 export default function MerchantTransactionPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
@@ -40,7 +41,7 @@ export default function MerchantTransactionPage() {
       setTerminalName(terminal.status === 'fulfilled' ? terminal.value.name : null);
       setSaleNumber(sale.status === 'fulfilled' ? sale.value.saleNumber : null);
       setCustomerName(sale.status === 'fulfilled' ? sale.value.customerName ?? null : null);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Transaction unavailable'); }
+    } catch (cause) { setError(errorMessage(cause, 'load this payment')); }
     finally { setLoading(false); }
   }, [attemptId]);
   useEffect(() => { void load(); }, [load]);
@@ -54,7 +55,7 @@ export default function MerchantTransactionPage() {
       toast.info(result.attempt.status === 'successful' ? 'Payment verified' :
         result.message ?? `Payment status: ${result.attempt.status.replaceAll('_', ' ')}`);
     } catch (cause) {
-      toast.error('Status check unavailable', { description: cause instanceof Error ? cause.message : undefined });
+      toast.error("Couldn't check the payment", { description: errorDetail(cause) });
     } finally { setChecking(false); }
   };
 
@@ -66,7 +67,7 @@ export default function MerchantTransactionPage() {
           body={error ?? 'This transaction could not be found.'}
           actions={<>
             <Button variant="outline" className="btn-sm" onClick={load}>Try again</Button>
-            <Link className={btn('ghost', 'sm')} to="/payments">Back to payments</Link>
+            <Link className={btn('ghost', 'sm')} to="/payments">Back to customer payments</Link>
           </>} />
       </Card>
     </Page>
@@ -91,7 +92,7 @@ export default function MerchantTransactionPage() {
           <StatusBadge status={attempt.status} dot />
         </div>
         {isOpen &&
-          <div className="mt-4 rounded-lg bg-warn-soft px-4 py-3 text-[13px] font-medium text-warn-ink" role="status">Do not collect another payment until this request has been verified.</div>}
+          <div className="mt-4 rounded-lg bg-warn-soft px-4 py-3 text-[13px] font-medium text-warn-ink" role="status">Don't take another payment until this one is checked.</div>}
         {attempt.failureCode && <p className="m-0 mt-4 rounded-lg bg-tray px-4 py-3 text-[13px] text-ink-2">{describeAttempt(attempt)}</p>}
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {isOpen &&
@@ -99,7 +100,7 @@ export default function MerchantTransactionPage() {
           <Link className={btn(isOpen ? 'outline' : 'primary')} to={`/sales/${attempt.saleId}`}>
             {attempt.status === 'successful' ? 'View receipt' : 'View pending sale'}
           </Link>
-          <Link className={btn('ghost')} to="/payments">Back to payments</Link>
+          <Link className={btn('ghost')} to="/payments">Back to customer payments</Link>
         </div>
       </Card>
 
@@ -123,7 +124,7 @@ export default function MerchantTransactionPage() {
             attempt.actualPaymentMethod === 'transfer' ? 'POS transfer' : 'Not verified yet', muted: !attempt.actualPaymentMethod },
           { term: 'Sale', value: saleNumber ? `#${saleNumber}` : mono(attempt.saleId) },
           { term: 'Customer', value: customerName ?? 'Walk-in customer', muted: !customerName },
-          { term: 'Branch', value: branchName ?? 'Branch unavailable', muted: !branchName },
+          { term: 'Store', value: branchName ?? 'Unknown store', muted: !branchName },
           { term: 'Terminal', value: `${terminalName ?? 'Terminal'} · ••••${attempt.terminalLastFour}` },
           { term: 'Initiated by', value: attempt.initiatedBy === user?.id ? 'You' : 'Another authorised staff member' },
           { term: 'Created', value: formatDateTime(attempt.initiatedAt) },

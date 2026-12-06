@@ -9,6 +9,7 @@ import { PageLoader } from '../../components/ui/PageLoader';
 import { StateBlock } from '../../components/ui/StateBlock';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHead, Page, PageHeader, Pill, btn, cn, inputClass } from '../../components/kit';
+import { errorMessage, errorDetail } from '../../utils/errors';
 
 export default function MoniepointSettingsPage() {
   const { profile, user } = useAuth();
@@ -21,6 +22,9 @@ export default function MoniepointSettingsPage() {
   const [registerName, setRegisterName] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // the connection comes from a server function; terminals and counters come from the database,
+  // so one failing never blanks the other
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [authMode, setAuthMode] = useState<'api_key' | 'client_credentials'>('api_key');
   const [apiKey, setApiKey] = useState('');
@@ -32,18 +36,27 @@ export default function MoniepointSettingsPage() {
     if (!storeId) { setLoading(false); return; }
     setLoading(true);
     setError(null);
+    setConnectionError(null);
     try {
-      const [nextConnection, nextTerminals, nextRegisters] = await Promise.all([
+      const [nextConnection, nextTerminals, nextRegisters] = await Promise.allSettled([
         MerchantPaymentService.connection(storeId), MerchantPaymentService.terminals(storeId),
         MerchantPaymentService.registers(storeId),
       ]);
-      setConnection(nextConnection);
-      setTerminals(nextTerminals);
-      setRegisters(nextRegisters);
-      setErpEnabled(nextConnection.erpEnabled);
-      setAuthMode(nextConnection.authMode ?? (nextConnection.environment === 'sandbox' ? 'client_credentials' : 'api_key'));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load payment settings');
+      if (nextTerminals.status === 'rejected' && nextRegisters.status === 'rejected') {
+        setError(errorMessage(nextTerminals.reason, 'load payment settings'));
+        return;
+      }
+      setTerminals(nextTerminals.status === 'fulfilled' ? nextTerminals.value : []);
+      setRegisters(nextRegisters.status === 'fulfilled' ? nextRegisters.value : []);
+      if (nextConnection.status === 'fulfilled') {
+        const value = nextConnection.value;
+        setConnection(value);
+        setErpEnabled(value.erpEnabled);
+        setAuthMode(value.authMode ?? (value.environment === 'sandbox' ? 'client_credentials' : 'api_key'));
+      } else {
+        setConnection(null);
+        setConnectionError(errorMessage(nextConnection.reason, 'check your Moniepoint connection'));
+      }
     } finally { setLoading(false); }
   }, [storeId]);
 
@@ -56,10 +69,10 @@ export default function MoniepointSettingsPage() {
     try {
       await MerchantPaymentService.saveConnection(storeId, { authMode, apiKey, clientId, clientSecret, erpEnabled });
       setApiKey(''); setClientSecret('');
-      toast.success('Moniepoint configuration saved');
+      toast.success('Moniepoint connection saved');
       await load();
     } catch (cause) {
-      toast.error('Connection was not saved', { description: cause instanceof Error ? cause.message : undefined });
+      toast.error('Connection was not saved', { description: errorDetail(cause) });
     } finally { setSaving(false); }
   };
 
@@ -71,7 +84,7 @@ export default function MoniepointSettingsPage() {
       toast.info(message);
       await load();
     } catch (cause) {
-      toast.error('Connection test failed', { description: cause instanceof Error ? cause.message : undefined });
+      toast.error('Connection test failed', { description: errorDetail(cause) });
     } finally { setSaving(false); }
   };
 
@@ -83,7 +96,7 @@ export default function MoniepointSettingsPage() {
       toast.success('Moniepoint disconnected');
       await load();
     } catch (cause) {
-      toast.error('Could not disconnect', { description: cause instanceof Error ? cause.message : undefined });
+      toast.error('Could not disconnect', { description: errorDetail(cause) });
     } finally { setSaving(false); }
   };
 
@@ -96,19 +109,19 @@ export default function MoniepointSettingsPage() {
       setRegisterName('');
       toast.success('Checkout register added');
       await load();
-    } catch (cause) { toast.error('Could not add register', { description: cause instanceof Error ? cause.message : undefined }); }
+    } catch (cause) { toast.error('Could not add register', { description: errorDetail(cause) }); }
     finally { setSaving(false); }
   };
 
   if (permsLoading || loading) return <PageLoader />;
-  if (!storeId) return <Page width="form"><Card><StateBlock variant="unavailable" title="Choose a workspace" body="Choose a business branch to manage payment terminals." /></Card></Page>;
+  if (!storeId) return <Page width="form"><Card><StateBlock variant="unavailable" title="Choose a store" body="Choose a store to manage its payment terminals." /></Card></Page>;
   if (error) return <Page width="form"><Card><StateBlock variant="error" title="Payment settings unavailable" body={error}
     actions={<Button variant="outline" className="btn-sm" onClick={load}>Try again</Button>} /></Card></Page>;
 
   const canManage = hasPermission('store:update');
   const canManageDevices = hasPermission('devices:manage');
   const label = 'mb-1.5 block text-[13px] font-medium text-ink-2';
-  const statusText = connection?.status === 'connected' ? 'Credentials verified' :
+  const statusText = connectionError ? 'Status unknown' : connection?.status === 'connected' ? 'Credentials verified' :
     connection?.status === 'configured' ? 'Credentials stored; terminal not verified' :
     connection?.status === 'error' ? 'Connection needs attention' : 'Not connected';
   const statusTone = connection?.status === 'connected' ? 'success' : connection?.status === 'configured' ? 'brand' : connection?.status === 'error' ? 'danger' : 'neutral';
@@ -128,13 +141,19 @@ export default function MoniepointSettingsPage() {
                 <Pill tone={connection?.environment === 'sandbox' ? 'warn' : 'neutral'}>{connection?.environment === 'sandbox' ? 'Sandbox business' : 'Live business'}</Pill>
               </div>
             </div>
+            {connectionError && (
+              <div className="mb-3 rounded-lg bg-danger-soft px-4 py-3 text-[13px] text-danger" role="alert">
+                <p className="m-0">{connectionError}</p>
+                <Button variant="outline" className="btn-sm mt-2" onClick={load}>Try again</Button>
+              </div>
+            )}
             <p className="sr-only">Status: {statusText} · {connection?.environment === 'sandbox' ? 'Sandbox business' : 'Live business'}</p>
             <p className="m-0 text-[13px] text-ink-2">Your Moniepoint terminal must have ERP integration enabled and run the supported terminal app before payment requests can reach it.</p>
-            {connection?.status === 'configured' && <p className="m-0 mt-2 text-[13px] text-ink-2">The API key is stored, but has not been verified by a live terminal request.</p>}
+            {connection?.status === 'configured' && <p className="m-0 mt-2 text-[13px] text-ink-2">Your API key is saved, but it hasn't been tested with a real payment yet.</p>}
             {connection && (!connection.amountUnitConfirmed || !connection.approvalCodesConfirmed) && (
-              <div className="mt-3 rounded-lg bg-warn-soft px-4 py-3 text-[13px] text-warn-ink" role="status">POS payment verification is not ready. TrackOja's server operator must confirm Moniepoint's amount unit and approved response codes before payments can complete.</div>
+              <div className="mt-3 rounded-lg bg-warn-soft px-4 py-3 text-[13px] text-warn-ink" role="status">POS payments aren't switched on yet. TrackOja support needs to finish setting them up. Contact support to turn them on.</div>
             )}
-            {canManage && connection?.status !== 'disconnected' && <div className="mt-4 flex flex-wrap gap-2">
+            {canManage && connection && connection.status !== 'disconnected' && <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="outline" disabled={saving} onClick={test}>Test connection</Button>
               <Button variant="ghost" disabled={saving} onClick={disconnect}>Disconnect</Button>
             </div>}
@@ -143,8 +162,8 @@ export default function MoniepointSettingsPage() {
           <Card padded={false} className="overflow-hidden" aria-labelledby="terminals-title">
             <div className="flex flex-col gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:pt-5">
               <div className="min-w-0">
-                <h2 id="terminals-title" className="m-0 text-[15px] font-semibold leading-[22px] text-ink">Terminals in this branch</h2>
-                <p className="m-0 mt-0.5 text-[13px] text-ink-3">Only active Moniepoint terminals assigned to the current branch appear at checkout. Serial numbers are masked here.</p>
+                <h2 id="terminals-title" className="m-0 text-[15px] font-semibold leading-[22px] text-ink">Terminals in this store</h2>
+                <p className="m-0 mt-0.5 text-[13px] text-ink-3">Only active terminals in this store show on the sell screen. Serial numbers are partly hidden.</p>
               </div>
               {canManageDevices && <Link className={cn(btn('outline', 'sm'), 'shrink-0 self-start')} to="/devices">Manage terminals</Link>}
             </div>
@@ -159,7 +178,7 @@ export default function MoniepointSettingsPage() {
                     onClick={async () => {
                       setSaving(true);
                       try { await MerchantPaymentService.setDefaultTerminal(terminal.id); await load(); toast.success('Default terminal updated'); }
-                      catch (cause) { toast.error('Could not set default terminal', { description: cause instanceof Error ? cause.message : undefined }); }
+                      catch (cause) { toast.error('Could not set default terminal', { description: errorDetail(cause) }); }
                       finally { setSaving(false); }
                     }}>Set default</Button>}
                   <Link className={btn('ghost', 'sm')} to={`/devices/${terminal.id}`}>Manage</Link>
@@ -172,7 +191,7 @@ export default function MoniepointSettingsPage() {
                     setSaving(true);
                     try { await MerchantPaymentService.assignRegister(terminal.id, event.target.value || null); await load();
                       toast.success('Terminal register updated'); }
-                    catch (cause) { toast.error('Register assignment failed', { description: cause instanceof Error ? cause.message : undefined }); }
+                    catch (cause) { toast.error('Register assignment failed', { description: errorDetail(cause) }); }
                     finally { setSaving(false); }
                   }}>
                   <option value="">No register assigned</option>
@@ -180,7 +199,7 @@ export default function MoniepointSettingsPage() {
                     <option key={register.id} value={register.id}>{register.name}</option>)}
                 </select>
               </div>}
-            </li>)}</ul> : <div className="px-4 pb-4 sm:px-5"><StateBlock title="No Moniepoint terminals" body="Add and activate a Moniepoint payment terminal for this branch." /></div>}
+            </li>)}</ul> : <div className="px-4 pb-4 sm:px-5"><StateBlock title="No Moniepoint terminals" body="Add and switch on a Moniepoint terminal for this store." /></div>}
           </Card>
         </div>
 
@@ -188,7 +207,7 @@ export default function MoniepointSettingsPage() {
           {canManage && <form onSubmit={save}>
             <Card aria-labelledby="credentials-title">
               <CardHead title={<span id="credentials-title">{connection?.status === 'disconnected' ? 'Connect Moniepoint' : 'Replace credentials'}</span>}
-                hint="Only the business owner can save provider credentials. Saved secrets cannot be viewed again." />
+                hint="Only the business owner can save these keys. Once saved, they can't be seen again." />
               <div className="mb-4"><label className={label} htmlFor="moniepoint-auth-mode">Credential type</label>
                 <select id="moniepoint-auth-mode" className={inputClass} value={authMode}
                   onChange={(event) => setAuthMode(event.target.value as 'api_key' | 'client_credentials')}>
@@ -210,7 +229,7 @@ export default function MoniepointSettingsPage() {
 
           {canManageDevices && <form onSubmit={addRegister}>
             <Card aria-labelledby="registers-title">
-              <CardHead title={<span id="registers-title">Checkout registers</span>} hint="Group terminals by counter or checkout within this branch." />
+              <CardHead title={<span id="registers-title">Checkout registers</span>} hint="Group terminals by counter in this store." />
               {registers.length > 0 && <div className="mb-4 flex flex-wrap gap-1.5">
                 {registers.map((register) => <Pill key={register.id} tone={register.status === 'active' ? 'neutral' : 'warn'}>{register.name}</Pill>)}
               </div>}

@@ -10,6 +10,8 @@ import { StateBlock } from '../../components/ui/StateBlock';
 import { Card, CardHead, Page, PageHeader, Pill, cn, inputClass } from '../../components/kit';
 import { DevicesIcon } from '../../components/icons';
 import type { Device, DeviceType, DeviceStatus, DeviceConnectivity } from '../../types';
+import { errorMessage } from '../../utils/errors';
+import { useConfirm } from '../../components/ui/Confirm';
 
 const DEVICE_TYPES: { value: DeviceType; label: string }[] = [
   { value: 'payment_terminal', label: 'Payment terminal' },
@@ -33,7 +35,10 @@ const STATUS_TONES: Record<DeviceStatus, 'neutral' | 'success' | 'warn' | 'dange
 const label = 'text-[13px] font-medium text-ink-2';
 const selectClass = cn(inputClass, 'disabled:bg-subtle disabled:text-ink-3');
 
+const STATUS_LABELS: Record<string, string> = { pending: 'Not set up yet', active: 'Active', offline: 'Offline', maintenance: 'In repair', decommissioned: 'Retired' };
+
 export default function DevicesPage() {
+  const askConfirm = useConfirm();
   const { user, profile } = useAuth();
   const { hasPermission, loading: permsLoading } = usePermissions();
   const storeId = profile?.currentStoreId;
@@ -66,7 +71,7 @@ export default function DevicesPage() {
     setLoading(true);
     DeviceService.getDevices(storeId)
       .then(setDevices)
-      .catch((err) => setError(err.message ?? 'Failed to load devices'))
+      .catch((err) => setError(errorMessage(err, 'load devices')))
       .finally(() => setLoading(false));
   };
 
@@ -127,21 +132,21 @@ export default function DevicesPage() {
       resetForm();
       loadDevices();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to save device');
+      setError(errorMessage(err, 'save the device'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDecommission = async (device: Device) => {
-    if (!confirm(`Decommission "${device.name}"? It can no longer be used to start a session.`)) return;
+    if (!(await askConfirm({ title: `Retire ${device.name}?`, consequence: 'It can no longer be used to take payments or start a session. Its history stays.', confirmLabel: 'Retire device', danger: true }))) return;
     setError(null);
     try {
       await DeviceService.updateDevice(device.id, { status: 'decommissioned' });
       if (editingId === device.id) resetForm();
       loadDevices();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to decommission device');
+      setError(errorMessage(err, 'retire the device'));
     }
   };
 
@@ -164,8 +169,8 @@ export default function DevicesPage() {
         {devices.length === 0 ? (
           <Card>
             <StateBlock
-              title="No devices registered"
-              body="Register a payment terminal, scanner, printer, tablet, or mobile device to see it here."
+              title="No devices yet"
+              body="Add a payment terminal, scanner, printer, tablet or phone to see it here."
             />
           </Card>
         ) : (
@@ -190,7 +195,7 @@ export default function DevicesPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 pl-[52px] sm:shrink-0 sm:pl-0">
-                    <Pill tone={STATUS_TONES[device.status]}><span className="capitalize">{device.status}</span></Pill>
+                    <Pill tone={STATUS_TONES[device.status]}>{STATUS_LABELS[device.status] ?? device.status}</Pill>
                     {device.connectivity && <Pill><span className="capitalize">{device.connectivity}</span></Pill>}
                     {canManage && (
                       <>
@@ -199,7 +204,7 @@ export default function DevicesPage() {
                         </Button>
                         {device.status !== 'decommissioned' && (
                           <Button variant="ghost" className="btn-sm" onClick={() => handleDecommission(device)}>
-                            Decommission
+                            Retire
                           </Button>
                         )}
                       </>
@@ -215,7 +220,7 @@ export default function DevicesPage() {
           <div ref={formRef} className="min-w-0 scroll-mt-20 lg:sticky lg:top-6">
           <Card>
             <form onSubmit={handleSubmit} aria-labelledby="device-form-title">
-              <CardHead title={<span id="device-form-title">{editingId ? 'Edit device' : 'Register device'}</span>}
+              <CardHead title={<span id="device-form-title">{editingId ? 'Edit device' : 'Add device'}</span>}
                 hint={editingId ? 'Type cannot be changed after registering' : 'Add hardware used in this store'} />
               <FormField id="device-name" label="Name" value={name} onChange={setName} required />
               {field('device-type', 'Type',
@@ -250,7 +255,7 @@ export default function DevicesPage() {
                       >
                         {DEVICE_STATUSES.map((s) => (
                           <option key={s} value={s}>
-                            {s}
+                            {STATUS_LABELS[s] ?? s}
                           </option>
                         ))}
                       </select>)}
@@ -286,7 +291,7 @@ export default function DevicesPage() {
                   </Button>
                 )}
                 <Button type="submit" loading={saving}>
-                  {editingId ? 'Save changes' : 'Register device'}
+                  {editingId ? 'Save changes' : 'Add device'}
                 </Button>
               </div>
             </form>

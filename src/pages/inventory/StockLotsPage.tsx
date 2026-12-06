@@ -8,10 +8,12 @@ import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { Card, Empty, Page, PageHeader, Pill, Stat, cn, inputClass } from '../../components/kit';
-import { formatMoney } from '../../utils/format';
+import { formatMoney, formatDays } from '../../utils/format';
 import { getBusinessExperience } from '../../config/businessExperience';
 import type { Product } from '../../types';
 import { useToast } from '../../components/ui/Toast';
+import { quantityOf, unitNoun } from '../../utils/units';
+import { errorMessage } from '../../utils/errors';
 
 /**
  * How the receive form behaves for a business type's stock model. The database
@@ -38,7 +40,7 @@ function lotFormConfig(model: string): {
       };
     case 'batch':
       return {
-        title: 'Stock & batches',
+        title: 'Stock and batches',
         identifierLabel: 'Batch number',
         identifierRequired: true,
         quantityFixedToOne: false,
@@ -130,13 +132,13 @@ export default function StockLotsPage() {
     StockLotService.sweepExpired(storeId)
       .catch(() => 0)
       .then(() =>
-        Promise.all([StockLotService.listLots(storeId), ProductService.getProducts(storeId)])
+        Promise.all([StockLotService.listLots(storeId), ProductService.getProducts(storeId).catch(() => [])])
       )
       .then(([lotRows, productRows]) => {
         setLots(lotRows);
         setProducts(productRows.filter((p) => p.status === 'active'));
       })
-      .catch((err) => setError(err?.message ?? 'Could not load stock'))
+      .catch((err) => setError(errorMessage(err, 'load stock and batches')))
       .finally(() => setLoading(false));
   }, [storeId]);
 
@@ -162,13 +164,13 @@ export default function StockLotsPage() {
       });
       toast.update(toastId, {
         variant: 'success',
-        message: `Received ${lot.qtyReceived} ${lot.unitOfMeasure}`,
+        message: `Received ${quantityOf(lot.qtyReceived, lot.unitOfMeasure)}`,
         description: lot.identifier ?? undefined,
       });
       setForm({ productId: '', quantity: '1', identifier: '', expiryDate: '', costPerUnit: '' });
       load();
     } catch (err) {
-      const message = (err as Error)?.message ?? 'Could not receive stock';
+      const message = errorMessage(err, 'receive stock');
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Stock was not received', description: message });
     } finally {
@@ -187,7 +189,7 @@ export default function StockLotsPage() {
       setWriteOffReason('');
       load();
     } catch (err) {
-      const message = (err as Error)?.message ?? 'Could not update stock';
+      const message = errorMessage(err, 'update stock');
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Stock was not updated', description: message });
     } finally {
@@ -210,9 +212,9 @@ export default function StockLotsPage() {
   const expiryText = (lot: StockLot) => {
     const left = daysUntil(lot.expiryDate);
     if (!lot.expiryDate || left === null) return null;
-    if (left < 0) return { text: `expired ${Math.abs(left)}d ago`, tone: 'text-danger' };
+    if (left < 0) return { text: `expired ${formatDays(left)} ago`, tone: 'text-danger' };
     if (left === 0) return { text: 'expires today', tone: 'text-danger' };
-    return { text: `expires in ${left}d`, tone: left <= 30 ? 'text-warn-ink' : '' };
+    return { text: `expires in ${formatDays(left)}`, tone: left <= 30 ? 'text-warn-ink' : '' };
   };
 
   return (
@@ -268,7 +270,7 @@ export default function StockLotsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <FormField
                     id="lot-qty"
-                    label={`Quantity (${experience.stock.defaultUnit})`}
+                    label={`How many ${unitNoun(experience.stock.defaultUnit, 2)}`}
                     value={config.quantityFixedToOne ? '1' : form.quantity}
                     onChange={(v) => setForm({ ...form, quantity: v })}
                     disabled={config.quantityFixedToOne}
@@ -277,7 +279,7 @@ export default function StockLotsPage() {
                   />
                   <FormField
                     id="lot-cost"
-                    label="Cost per unit (optional)"
+                    label={`Cost per ${unitNoun(experience.stock.defaultUnit, 1)} (optional)`}
                     value={form.costPerUnit}
                     onChange={(v) => setForm({ ...form, costPerUnit: v })}
                     inputMode="decimal"

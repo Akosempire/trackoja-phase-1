@@ -6,6 +6,7 @@ import { useToast } from './ui/Toast';
 import { Card, CardHead, Pill, cn, inputClass } from './kit';
 import { SUPPORT_KINDS, SUPPORT_STATUS, SupportNotConfigured, SupportService, type SupportKind, type SupportThread } from '../services/support.service';
 import { formatRelative } from '../utils/format';
+import { errorMessage } from '../utils/errors';
 
 /**
  * Support → Message the team: a new message form and this person's
@@ -37,7 +38,7 @@ export function SupportMessages({ fallbackEmail }: { fallbackEmail: string }) {
       navigate(`/support/messages/${id}`);
     } catch (err) {
       if (err instanceof SupportNotConfigured) setOff(true);
-      setError(err instanceof Error ? err.message : 'Could not send. Try again.');
+      setError(errorMessage(err, 'send your message'));
     } finally { setSending(false); }
   }
 

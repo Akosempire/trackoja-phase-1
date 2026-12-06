@@ -6,6 +6,7 @@ import { APP_NAME } from '../../config/brand';
 import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
 import { AuthService } from '../../services/auth.service';
+import { errorMessage } from '../../utils/errors';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ export default function LoginPage() {
       await AuthService.login({ email, password });
       navigate('/auth/continue' + location.search, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.');
+      setError(errorMessage(err, 'sign in'));
     } finally {
       setLoading(false);
     }

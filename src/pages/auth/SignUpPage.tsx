@@ -5,6 +5,7 @@ import { APP_NAME } from '../../config/brand';
 import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
 import { AuthService } from '../../services/auth.service';
+import { errorMessage } from '../../utils/errors';
 
 export default function SignUpPage() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function SignUpPage() {
         navigate(`/verify-email?email=${encodeURIComponent(email)}`, { replace: true });
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Something went wrong. Please try again.');
+      setError(errorMessage(cause, 'create your account'));
     } finally { setLoading(false); }
   }
 

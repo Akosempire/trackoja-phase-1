@@ -17,6 +17,8 @@ import { Card, Empty, Page, PageHeader, Stat, cn, inputClass } from '../../compo
 import { useToast } from '../../components/ui/Toast';
 import { getBusinessExperience } from '../../config/businessExperience';
 import { formatMoney } from '../../utils/format';
+import { useConfirm } from '../../components/ui/Confirm';
+import { errorDetail, errorMessage } from '../../utils/errors';
 
 function startOfMonth(): string {
   const d = new Date();
@@ -71,6 +73,7 @@ function ChoiceChips({ legend, name, options, value, onChange }: { legend: strin
 }
 
 export default function ExpensesPage() {
+  const askConfirm = useConfirm();
   const { profile } = useAuth();
   const { category } = useBusinessContext();
   const { hasPermission, loading: permsLoading } = usePermissions();
@@ -102,7 +105,7 @@ export default function ExpensesPage() {
   const load = useCallback(() => {
     if (!storeId) {
       setLoading(false);
-      setError('Choose a business workspace to view its expenses.');
+      setError('Choose a store to see its expenses.');
       return;
     }
     setLoading(true);
@@ -117,7 +120,7 @@ export default function ExpensesPage() {
         setSummary(summaryRows);
         setSuppliers(supplierRows);
       })
-      .catch((err) => setError(err?.message ?? 'Could not load expenses'))
+      .catch((err) => setError(errorMessage(err, 'load expenses')))
       .finally(() => setLoading(false));
   }, [storeId, range.from, range.to]);
 
@@ -152,7 +155,7 @@ export default function ExpensesPage() {
       toast.update(pending, {
         variant: 'error',
         message: 'Could not record the expense',
-        description: (err as Error)?.message ?? undefined,
+        description: errorDetail(err),
       });
     } finally {
       setSaving(false);
@@ -160,7 +163,7 @@ export default function ExpensesPage() {
   };
 
   const remove = async (expense: Expense) => {
-    if (!window.confirm(`Delete "${expense.description}"? This cannot be undone.`)) return;
+    if (!(await askConfirm({ title: 'Delete this expense?', consequence: `"${expense.description}" comes off your expenses and profit reports. This can't be undone.`, confirmLabel: 'Delete expense', danger: true }))) return;
     const pending = toast.loading('Deleting expense…', { description: expense.description });
     setSaving(true);
     try {
@@ -171,7 +174,7 @@ export default function ExpensesPage() {
       toast.update(pending, {
         variant: 'error',
         message: 'Could not delete the expense',
-        description: (err as Error)?.message ?? undefined,
+        description: errorDetail(err),
       });
     } finally {
       setSaving(false);
@@ -246,7 +249,7 @@ export default function ExpensesPage() {
               </div>
               <div className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                 <div className="mb-4">
-                  <label className={label} htmlFor="expense-amount">Amount (NGN)</label>
+                  <label className={label} htmlFor="expense-amount">Amount (₦)</label>
                   <div className="relative">
                     <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-3" aria-hidden="true">₦</span>
                     <input id="expense-amount" name="expense-amount" className={cn(inputClass, 'h-11 pl-7 text-base font-semibold tabular-nums')}
@@ -334,10 +337,10 @@ export default function ExpensesPage() {
         <section className="mb-4 grid grid-cols-2 gap-3 lg:mb-6 lg:grid-cols-4 lg:gap-4" aria-label="Expense summary">
           <div className="col-span-2 lg:col-span-1">
             <Stat label={`Total in period · ${periodLabel}`} value={formatMoney(periodTotal)}
-              hint={`${expenses.length} entr${expenses.length === 1 ? 'y' : 'ies'}`} />
+              hint={`${expenses.length} expense${expenses.length === 1 ? '' : 's'}`} />
           </div>
           <Stat label="Biggest category" value={top ? titleCase(top.category) : '—'} hint={top ? `${formatMoney(top.total)} · ${top.share}%` : 'Nothing yet'} />
-          <Stat label="Average entry" value={expenses.length ? formatMoney(Math.round(average)) : '—'} />
+          <Stat label="Average expense" value={expenses.length ? formatMoney(Math.round(average)) : '—'} />
           <div className="col-span-2 hidden lg:col-span-1 lg:block">
             <Stat label="Categories used" value={summary.length} hint={`of ${EXPENSE_CATEGORIES.length}`} />
           </div>

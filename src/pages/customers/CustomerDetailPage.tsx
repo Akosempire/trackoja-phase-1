@@ -10,18 +10,19 @@ import { StateBlock } from '../../components/ui/StateBlock';
 import { Avatar, Card, CardHead, Page, Stat, btn, cn, inputClass } from '../../components/kit';
 import { RemindButton, useStoreName } from '../../components/RemindButton';
 import type { Customer, CustomerCreditTransaction, CustomerLoyaltyTransaction } from '../../types';
+import { errorMessage } from '../../utils/errors';
 
 const CREDIT_LABELS: Record<string, string> = {
   sale_credit: 'Sale on credit',
   payment: 'Payment received',
-  adjustment: 'Manual adjustment',
+  adjustment: 'Add or take away',
   sale_void: 'Sale voided',
 };
 
 const LOYALTY_LABELS: Record<string, string> = {
   earn: 'Points earned',
   redeem: 'Points redeemed',
-  adjustment: 'Manual adjustment',
+  adjustment: 'Add or take away',
   void: 'Sale voided',
 };
 
@@ -53,15 +54,16 @@ export default function CustomerDetailPage() {
     setLoading(true);
     Promise.all([
       CustomerService.getCustomer(customerId),
-      CustomerService.getCreditTransactions(customerId),
-      CustomerService.getLoyaltyTransactions(customerId),
+      // history is secondary: if it can't load, still show the customer
+      CustomerService.getCreditTransactions(customerId).catch(() => []),
+      CustomerService.getLoyaltyTransactions(customerId).catch(() => []),
     ])
       .then(([c, credit, loyalty]) => {
         setCustomer(c);
         setCreditTxns(credit);
         setLoyaltyTxns(loyalty);
       })
-      .catch((err) => setError(err.message ?? 'Failed to load customer'))
+      .catch((err) => setError(errorMessage(err, 'load this customer')))
       .finally(() => setLoading(false));
   };
 
@@ -85,7 +87,7 @@ export default function CustomerDetailPage() {
       setPaymentNotes('');
       load();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to record payment');
+      setError(errorMessage(err, 'record the payment'));
     } finally {
       setRecordingPayment(false);
     }
@@ -95,7 +97,7 @@ export default function CustomerDetailPage() {
     if (!customerId) return;
     const points = Number(loyaltyPoints);
     if (!points) {
-      setError('Enter a non-zero points value');
+      setError('Enter a number of points, like 50 or -20.');
       return;
     }
     const signedPoints = loyaltyType === 'redeem' ? -Math.abs(points) : points;
@@ -108,7 +110,7 @@ export default function CustomerDetailPage() {
       setLoyaltyNotes('');
       load();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to adjust loyalty points');
+      setError(errorMessage(err, 'change loyalty points'));
     } finally {
       setAdjustingLoyalty(false);
     }
@@ -183,7 +185,7 @@ export default function CustomerDetailPage() {
             </Card>
 
             <Card className="order-3 lg:order-none" aria-labelledby="adjust-loyalty-title">
-              <CardHead title={<span id="adjust-loyalty-title">Adjust loyalty points</span>} />
+              <CardHead title={<span id="adjust-loyalty-title">Change loyalty points</span>} />
               <div className="mb-4">
                 <label className={label} htmlFor="loyalty-type">
                   Type
@@ -195,7 +197,7 @@ export default function CustomerDetailPage() {
                   onChange={(e) => setLoyaltyType(e.target.value as 'redeem' | 'adjustment')}
                 >
                   <option value="redeem">Redeem points</option>
-                  <option value="adjustment">Manual adjustment</option>
+                  <option value="adjustment">Add or take away</option>
                 </select>
               </div>
               <FormField
@@ -220,7 +222,7 @@ export default function CustomerDetailPage() {
               <h2 id="credit-history-title" className="m-0 text-[15px] font-semibold text-ink">Credit history</h2>
             </div>
             {creditTxns.length === 0 ? (
-              <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No credit transactions yet.</p>
+              <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No credit sales or payments yet.</p>
             ) : (
               <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
                 {creditTxns.map((t) => (
@@ -246,7 +248,7 @@ export default function CustomerDetailPage() {
               <h2 id="loyalty-history-title" className="m-0 text-[15px] font-semibold text-ink">Loyalty history</h2>
             </div>
             {loyaltyTxns.length === 0 ? (
-              <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No loyalty transactions yet.</p>
+              <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No points earned or used yet.</p>
             ) : (
               <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
                 {loyaltyTxns.map((t) => (

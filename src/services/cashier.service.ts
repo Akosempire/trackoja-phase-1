@@ -13,7 +13,7 @@ export interface ActingCashier { userId: string; name: string; role?: string | n
 type PinResult<T> = { ok: true } & T | { ok: false; error: string };
 
 function fail(error: { message?: string } | null): never {
-  throw new Error(error?.message?.replace(/^.*?ERROR:\s*/, '') || 'Something went wrong. Try again.');
+  throw new Error(error?.message?.replace(/^.*?ERROR:\s*/, '') || "That didn't work. Try again.");
 }
 
 export class NeedsManagerPin extends Error {

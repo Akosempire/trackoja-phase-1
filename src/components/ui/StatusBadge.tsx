@@ -10,7 +10,7 @@ import { Badge, type BadgeTone } from './Badge';
 const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
   // Business / subscription lifecycle
   trial: { label: 'Trial', tone: 'info' },
-  trialing: { label: 'Trialing', tone: 'info' },
+  trialing: { label: 'On trial', tone: 'info' },
   active: { label: 'Active', tone: 'success' },
   verified: { label: 'Verified', tone: 'success' },
   ok: { label: 'OK', tone: 'success' },
@@ -28,7 +28,7 @@ const STATUS: Record<string, { label: string; tone: BadgeTone }> = {
   pending_payment: { label: 'Awaiting payment', tone: 'warning' },
   sending: { label: 'Sending to POS', tone: 'warning' },
   unresolved: { label: 'Status unavailable', tone: 'warning' },
-  reconciliation_required: { label: 'Needs reconciliation', tone: 'danger' },
+  reconciliation_required: { label: 'Needs checking', tone: 'danger' },
   pending_customer: { label: 'Waiting on customer', tone: 'warning' },
   past_due: { label: 'Past due', tone: 'warning' },
   degraded: { label: 'Degraded', tone: 'warning' },

@@ -5,6 +5,7 @@ import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLa
 import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
 import { AuthService } from '../../services/auth.service';
+import { errorMessage } from '../../utils/errors';
 
 export default function VerifyEmailPage() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function VerifyEmailPage() {
       await AuthService.verifyOtp(email, code);
       navigate('/auth/continue', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid or expired code. Please try again.');
+      setError(errorMessage(err, 'check the code'));
     } finally {
       setVerifying(false);
     }
@@ -45,7 +46,7 @@ export default function VerifyEmailPage() {
       await AuthService.resendVerification(email);
       setInfo('Verification email sent. Check your inbox.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to resend email. Please try again.');
+      setError(errorMessage(err, 'send the email again'));
     } finally {
       setResending(false);
     }

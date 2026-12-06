@@ -70,7 +70,7 @@ export function useAppNav() {
   const allItems: NavItem[] = permitted.map((item) => {
     const navItem: NavItem = {
       to: item.route,
-      label: item.key === 'checkout' ? 'POS' : item.key === 'sales' && item.label === 'Sales' ? 'Sales history' : item.label,
+      label: item.key === 'checkout' ? 'Sell' : item.key === 'sales' && item.label === 'Sales' ? 'Sales history' : item.label,
       group: navigationGroup(item.route),
       icon: item.key === 'sales' ? ReportsIcon : ICONS[item.icon],
       end: item.route === '/dashboard' || item.route === '/sales',

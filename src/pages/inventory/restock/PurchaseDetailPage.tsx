@@ -9,6 +9,7 @@ import { StateBlock } from '../../../components/ui/StateBlock';
 import { Card, CardHead, Page, PageHeader, Pill, btn } from '../../../components/kit';
 import { formatDate, formatMoney } from '../../../utils/format';
 import { PayDialog } from './PayDialog';
+import { errorMessage } from '../../../utils/errors';
 
 /** /inventory/purchases/:purchaseId: one delivery, its lines and payments. */
 export default function PurchaseDetailPage() {
@@ -19,7 +20,7 @@ export default function PurchaseDetailPage() {
   const [d, setD] = useState<PurchaseDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
-  const load = useCallback(() => { RestockService.purchase(purchaseId).then(setD).catch((e) => setError(e.message)); }, [purchaseId]);
+  const load = useCallback(() => { RestockService.purchase(purchaseId).then(setD).catch((e) => setError(errorMessage(e, 'load this delivery'))); }, [purchaseId]);
   useEffect(load, [load]);
   if (error) return <Page width="form"><Card><StateBlock variant="error" title="Delivery not found" body={error} actions={<Link className={btn('outline')} to="/inventory/suppliers?tab=deliveries">All deliveries</Link>} /></Card></Page>;
   if (!d) return <PageLoader />;

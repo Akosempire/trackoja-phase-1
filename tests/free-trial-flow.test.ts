@@ -39,13 +39,13 @@ describe('trial onboarding', () => {
     mocks.availability.mockResolvedValue({ paymentSystem, trialEnabled: true, trialDays: 21 });
     await render();
     expect(host.textContent).toContain('21-day free trial');
-    await click('Start Free Trial');
+    await click('Start free trial');
     expect(host.querySelector('.billing-preview-total')?.textContent).toContain('₦0');
     await click('Confirm free trial');
     expect(mocks.trial).toHaveBeenCalledWith('monthly-version');
     expect(mocks.checkout).not.toHaveBeenCalled();
     expect(host.textContent).toContain('Your free trial has started');
-    expect(host.textContent).toContain('Go to Dashboard');
+    expect(host.textContent).toContain('Go to dashboard');
   });
   it('preserves published prices and payment review when LIVE', async () => {
     mocks.availability.mockResolvedValue({ paymentSystem: 'LIVE', trialEnabled: true, trialDays: 21 });
@@ -56,13 +56,13 @@ describe('trial onboarding', () => {
   });
   it('offers retry instead of checkout when availability cannot be loaded', async () => {
     mocks.availability.mockRejectedValueOnce(new Error('Plan availability could not be loaded.'));
-    await render(); expect(host.textContent).toContain('Retry');
-    await click('Retry'); expect(host.textContent).toContain('Start Free Trial');
+    await render(); expect(host.textContent).toContain('Try again');
+    await click('Try again'); expect(host.textContent).toContain('Start free trial');
     expect(mocks.checkout).not.toHaveBeenCalled();
   });
   it('keeps activation failures on the confirmation screen', async () => {
     mocks.trial.mockRejectedValueOnce(new Error('Your trial could not be started. Please try again or contact support.'));
-    await render(); await click('Start Free Trial'); await click('Confirm free trial');
+    await render(); await click('Start free trial'); await click('Confirm free trial');
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('Your trial could not be started');
     expect(host.textContent).not.toContain('Your free trial has started');
     expect(mocks.checkout).not.toHaveBeenCalled();

@@ -7,6 +7,7 @@ import { RemindButton, useStoreName } from '../../components/RemindButton';
 import { Avatar, Card, Empty, Page, PageHeader, Stat, btn } from '../../components/kit';
 import { formatMoney } from '../../utils/format';
 import type { Customer } from '../../types';
+import { errorMessage } from '../../utils/errors';
 
 /** /customers/owing: everyone with an unpaid credit balance, biggest first. */
 export default function WhoOwesPage() {
@@ -20,7 +21,7 @@ export default function WhoOwesPage() {
     if (!storeId) return;
     CustomerService.getCustomers(storeId)
       .then((all) => setList(all.filter((c) => c.balance > 0).sort((a, b) => b.balance - a.balance)))
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load customers'));
+      .catch((e) => setError(errorMessage(e, 'load customers')));
   }, [storeId]);
 
   if (error) return <Page><Card><p className="m-0 text-sm text-danger" role="alert">{error}</p></Card></Page>;

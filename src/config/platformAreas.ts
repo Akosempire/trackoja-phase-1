@@ -96,7 +96,7 @@ export const PLATFORM_AREAS: PlatformArea[] = [
   {
     id: 'businesses',
     path: 'businesses',
-    label: 'Businesses & users',
+    label: 'Businesses and users',
     short: 'Businesses',
     description: 'The customer directory, each business in detail, and staff accounts.',
     icon: BuildingIcon,

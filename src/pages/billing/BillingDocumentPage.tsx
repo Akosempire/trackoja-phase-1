@@ -8,6 +8,7 @@ import { DefList, type DefRow } from '../../components/ui/DefList';
 import { StateBlock } from '../../components/ui/StateBlock';
 import { Card, Page, btn, cn } from '../../components/kit';
 import { formatDate, formatMoneyMinor, humaniseToken } from '../../utils/format';
+import { errorMessage } from '../../utils/errors';
 
 /**
  * The invoice or receipt the customer was shown, drawn from the rows that were
@@ -38,7 +39,7 @@ export default function BillingDocumentPage() {
       setBillingDocument(await SubscriptionService.getBillingDocument(number));
     } catch (cause) {
       setBillingDocument(null);
-      setError(cause instanceof Error ? cause.message : 'This document could not be loaded.');
+      setError(errorMessage(cause, 'load this document'));
     } finally {
       setLoading(false);
     }
@@ -83,7 +84,7 @@ export default function BillingDocumentPage() {
           <StateBlock
             variant="empty"
             title="No document with that number"
-            body="This number is not one of this business's invoices or receipts. Open Billing to see the documents that have been issued."
+            body="There's no invoice or receipt with that number for this business.'s invoices or receipts. Open Billing to see the documents that have been issued."
             actions={<Link className={btn('outline', 'sm')} to="/billing">Back to billing</Link>}
           />
         </Card>

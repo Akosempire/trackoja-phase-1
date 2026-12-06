@@ -6,7 +6,7 @@ export function useBillingAvailability() {
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
     try { setBilling(await SubscriptionService.getBillingAvailability()); setError(null); }
-    catch { setError('Plan availability could not be loaded. Please try again.'); }
+    catch { setError("Couldn't load the plans. Check your connection and try again."); }
   }, []);
   useEffect(() => { void reload(); }, [reload]);
   return { billing, error, reload };

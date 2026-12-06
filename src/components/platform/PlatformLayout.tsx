@@ -44,7 +44,7 @@ export function PlatformLayout() {
   async function handleLogout() {
     if (loggingOut) return;
     setLoggingOut(true);
-    const toastId = toast.loading('Logging out…', { dedupeKey: 'platform-logout' });
+    const toastId = toast.loading('Signing out…', { dedupeKey: 'platform-logout' });
     try {
       await AuthService.logout();
       toast.dismiss(toastId);
@@ -52,8 +52,8 @@ export function PlatformLayout() {
     } catch (cause) {
       toast.update(toastId, {
         variant: 'error',
-        message: 'Could not log out',
-        description: cause instanceof Error ? cause.message : 'Please try again.',
+        message: "Couldn't sign out",
+        description: 'Check your connection and try again.',
       });
       setLoggingOut(false);
     }
@@ -108,7 +108,7 @@ export function PlatformLayout() {
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <EnvironmentBadge environment={environment} />
             <ThemeToggle />
-            <Button variant="ghost" className="btn-sm" onClick={handleLogout} disabled={loggingOut}>{loggingOut ? 'Logging out…' : 'Log out'}</Button>
+            <Button variant="ghost" className="btn-sm" onClick={handleLogout} disabled={loggingOut}>{loggingOut ? 'Signing out…' : 'Sign out'}</Button>
           </div>
         </div>
         <DeveloperModeBanner />

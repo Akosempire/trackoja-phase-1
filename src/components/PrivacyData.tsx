@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Disclosure } from './ui/Disclosure';
 import { Link } from 'react-router-dom';
 import { Button } from './ui/Button';
 import { useToast } from './ui/Toast';
@@ -7,6 +8,7 @@ import { AccountService, type BusinessDeletion } from '../services/account.servi
 import { AuthService } from '../services/auth.service';
 import { exportFileName, exportSheets } from '../utils/exportSheets';
 import { formatDateTime } from '../utils/format';
+import { errorDetail } from '../utils/errors';
 
 /** Settings → Daily email: yesterday's sales and low stock, each morning. */
 export function DailyEmailCard({ storeId, canUpdate }: { storeId: string; canUpdate: boolean }) {
@@ -18,7 +20,7 @@ export function DailyEmailCard({ storeId, canUpdate }: { storeId: string; canUpd
   const toggle = async () => {
     setSaving(true);
     try { const v = await AccountService.setDailyEmail(storeId, !on); setOn(v); toast.success(v ? 'Daily email on' : 'Daily email off'); }
-    catch (e) { toast.error('Not changed', { description: e instanceof Error ? e.message : 'Try again.' }); }
+    catch (e) { toast.error('Not changed', { description: errorDetail(e) }); }
     finally { setSaving(false); }
   };
   return (
@@ -56,7 +58,7 @@ export function PrivacyDataCard({ storeId, storeName, orgId, canExport }: { stor
       XLSX.writeFile(book, exportFileName(storeName));
       toast.success('Downloaded', { description: 'An Excel file with a sheet for each kind of record.' });
     } catch (e) {
-      toast.error('Download failed', { description: e instanceof Error ? e.message : 'Try again.' });
+      toast.error('Download failed', { description: errorDetail(e) });
     } finally { setBusy(null); }
   }
 
@@ -64,40 +66,28 @@ export function PrivacyDataCard({ storeId, storeName, orgId, canExport }: { stor
     if (!orgId || confirmBiz === null) return;
     setBusy('delete');
     try { await AccountService.requestDeletion(orgId, confirmBiz); setConfirmBiz(null); load(); toast.warning('Business will be deleted in 30 days', { description: 'You can cancel until then.' }); }
-    catch (e) { toast.error('Not scheduled', { description: e instanceof Error ? e.message : 'Try again.' }); }
+    catch (e) { toast.error('Not scheduled', { description: errorDetail(e) }); }
     finally { setBusy(null); }
   }
   async function cancelDelete() {
     if (!orgId) return;
     setBusy('cancel');
     try { await AccountService.cancelDeletion(orgId); load(); toast.success('Deletion cancelled', { description: 'Nothing will be deleted.' }); }
-    catch (e) { toast.error('Not cancelled', { description: e instanceof Error ? e.message : 'Try again.' }); }
+    catch (e) { toast.error('Not cancelled', { description: errorDetail(e) }); }
     finally { setBusy(null); }
   }
   async function deleteMe() {
     setBusy('account');
     try { await AccountService.deleteAccount(); await AuthService.logout().catch(() => undefined); window.location.assign('/'); }
-    catch (e) { toast.error('Account not deleted', { description: e instanceof Error ? e.message : 'Try again.' }); setBusy(null); }
+    catch (e) { toast.error('Account not deleted', { description: errorDetail(e) }); setBusy(null); }
   }
 
   const owner = Boolean(deletion?.owner);
   const bizName = deletion?.name ?? '';
-  return (
-    <Card aria-labelledby="privacy-title">
-      <CardHead title={<span id="privacy-title">Privacy &amp; data</span>} hint={<>Your data, your choice. See our <Link className="text-brand-ink" to="/privacy">privacy policy</Link>.</>} />
-      <div className="flex flex-col divide-y divide-line">
-        {canExport && (
-          <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="m-0 text-sm font-semibold text-ink">Download this store's data</p>
-              <p className="m-0 mt-0.5 text-[13px] text-ink-3">Products, sales, customers, expenses and stock history, as an Excel file.</p>
-            </div>
-            <Button variant="outline" onClick={download} loading={busy === 'export'} disabled={busy !== null} className="shrink-0 self-start sm:self-auto">Download</Button>
-          </div>
-        )}
-
+  const deleteSections = (
+    <>
         {owner && (
-          <div className="flex flex-col gap-3 py-4">
+          <div className="flex flex-col gap-3 pb-4">
             <div>
               <p className="m-0 text-sm font-semibold text-ink">Delete business</p>
               {deletion?.due_at ? (
@@ -143,6 +133,35 @@ export function PrivacyDataCard({ storeId, storeName, orgId, canExport }: { stor
             </div>
           ))}
         </div>
+    </>
+  );
+  return (
+    <Card aria-labelledby="privacy-title">
+      <CardHead title={<span id="privacy-title">Privacy &amp; data</span>} hint={<>Your data, your choice. See our <Link className="text-brand-ink" to="/privacy">privacy policy</Link>.</>} />
+      <div className="flex flex-col divide-y divide-line">
+        {canExport && (
+          <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="m-0 text-sm font-semibold text-ink">Download this store's data</p>
+              <p className="m-0 mt-0.5 text-[13px] text-ink-3">Products, sales, customers, expenses and stock history, as an Excel file.</p>
+            </div>
+            <Button variant="outline" onClick={download} loading={busy === 'export'} disabled={busy !== null} className="shrink-0 self-start sm:self-auto">Download</Button>
+          </div>
+        )}
+
+        {deletion?.due_at ? (
+          <div className="flex flex-col divide-y divide-line pt-4">
+                {deleteSections}
+          </div>
+        ) : (
+          <div className={canExport ? 'pt-4' : undefined}>
+            <Disclosure summary={owner ? 'Delete this business or your account' : 'Delete your account'}>
+              <div className="flex flex-col divide-y divide-line">
+                {deleteSections}
+              </div>
+            </Disclosure>
+          </div>
+        )}
       </div>
     </Card>
   );

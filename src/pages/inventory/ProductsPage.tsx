@@ -17,6 +17,7 @@ import { formatMoney } from '../../utils/format';
 import { lineItemPlural } from '../../utils/business-language';
 import { BarcodeScanner } from '../../components/BarcodeScanner';
 import type { Product, ProductCategory } from '../../types';
+import { errorMessage } from '../../utils/errors';
 
 export default function ProductsPage() {
   const { profile } = useAuth();
@@ -55,7 +56,7 @@ export default function ProductsPage() {
   const loadProducts = useCallback(async () => {
     if (!storeId) {
       setLoading(false);
-      setError('Choose a business workspace to view its inventory.');
+      setError('Choose a store to see its products.');
       return;
     }
     setLoading(true);
@@ -68,7 +69,7 @@ export default function ProductsPage() {
         lowStockOnly,
       }));
     } catch (err) {
-      setError((err as Error)?.message ?? 'Failed to load products');
+      setError(errorMessage(err, 'load products'));
     } finally {
       setLoading(false);
     }
@@ -109,11 +110,11 @@ export default function ProductsPage() {
     <Page>
       <PageHeader
         title={title}
-        subtitle={loading ? 'Loading inventory…' : `${products.length} ${products.length === 1 ? 'item' : 'items'}`}
+        subtitle={loading ? 'Loading products…' : 'Everything you sell, with its price and stock'}
         actions={<>
           {canAdjust && <Link className={btn('outline')} to="/inventory/restock">Restock</Link>}
           <button type="button" className={btn(picking ? 'soft' : 'outline')} aria-pressed={picking} onClick={() => { setPicking(!picking); setPicked([]); }}>{picking ? 'Cancel labels' : 'Print labels'}</button>
-          {canAdjust && <Link className={btn('outline')} to="/inventory/stock">Adjust stock</Link>}
+          {canAdjust && <Link className={btn('outline')} to="/inventory/stock">Change stock</Link>}
           {canCreate && <Link className={btn('outline')} to="/inventory/products/bulk-import">Import</Link>}
           {canCreate && <Link className={btn('primary')} to="/inventory/products/new">Add {experience.terminology.lineItem.toLowerCase()}</Link>}
         </>}
@@ -121,7 +122,7 @@ export default function ProductsPage() {
 
       {!loading && !error && products.length > 0 && !filtered && (
         <section className={cn('mb-6 grid grid-cols-2 gap-3', canSeeCost ? 'lg:grid-cols-4' : 'lg:grid-cols-3')} aria-label="Inventory summary">
-          <Stat label="Items" value={products.length.toLocaleString('en-NG')} />
+          <Stat label={title} value={products.length.toLocaleString('en-NG')} />
           {canSeeCost && <Stat label="Stock value (cost)" value={formatMoney(stockValue)} />}
           <Stat label="Running low" value={lowCount} tone={lowCount ? 'warn' : undefined} />
           <Stat label="Out of stock" value={outCount} tone={outCount ? 'danger' : undefined} />

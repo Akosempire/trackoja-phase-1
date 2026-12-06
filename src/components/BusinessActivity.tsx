@@ -10,7 +10,7 @@ export function BusinessActivity({ logs, actorId, actorName }: { logs: AuditLog[
     const route = activityRoute(log);
     const details = log.details && typeof log.details === 'object' && !Array.isArray(log.details) ? log.details : {};
     const amount = log.resourceType === 'sale' ? details.total : log.resourceType.includes('payment') ? details.amount : undefined;
-    const who = log.actorId === actorId && actorName ? actorName : 'Team member';
+    const who = log.actorId === actorId && actorName ? actorName : 'Staff member';
     const when = new Date(log.createdAt).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     return <li className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0" key={log.id}>
       <div className="min-w-0">

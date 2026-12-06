@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { useToast } from '../ui/Toast';
 import { Card, btn, cn, inputClass } from '../kit';
 import { StoreRulesService, parseDiscountLimit } from '../../services/storeRules.service';
+import { errorDetail } from '../../utils/errors';
 
 /** Settings → Discount limit. Above it, a cashier needs a manager's PIN. */
 export function DiscountLimitCard({ storeId, canUpdate }: { storeId: string; canUpdate: boolean }) {
@@ -27,7 +28,7 @@ export function DiscountLimitCard({ storeId, canUpdate }: { storeId: string; can
       const v = await StoreRulesService.setDiscountLimit(storeId, parsed);
       setSaved(v); setText(v === null ? '' : String(v));
       toast.success(v === null ? 'No discount limit' : `Discounts above ${v}% now need a manager's PIN`);
-    } catch (e) { toast.error('Not saved', { description: e instanceof Error ? e.message : 'Try again.' }); }
+    } catch (e) { toast.error('Not saved', { description: errorDetail(e) }); }
     finally { setSaving(false); }
   };
 

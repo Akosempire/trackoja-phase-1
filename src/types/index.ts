@@ -261,6 +261,10 @@ export interface Product {
   packPrice?: number;
   /** Wholesale price per piece; absent = the pack price shared out per piece */
   wholesalePrice?: number;
+  /** A carton above the pack: its name, how many PACKS it holds, and its own price (absent = packs × pack price) */
+  cartonName?: string;
+  cartonSize?: number;
+  cartonPrice?: number;
   /** Sizes/colours (up to two options); empty when the product has no variants. */
   variantOptions?: { name: string; values: string[] }[];
   /** Pinned to the register's Favourites tab */
@@ -329,6 +333,9 @@ export interface CreateProductRequest {
   packSize?: number | null;
   packPrice?: number | null;
   wholesalePrice?: number | null;
+  cartonName?: string | null;
+  cartonSize?: number | null;
+  cartonPrice?: number | null;
 }
 
 export interface UpdateProductRequest {
@@ -350,6 +357,9 @@ export interface UpdateProductRequest {
   packSize?: number | null;
   packPrice?: number | null;
   wholesalePrice?: number | null;
+  cartonName?: string | null;
+  cartonSize?: number | null;
+  cartonPrice?: number | null;
 }
 
 export interface AdjustStockRequest {
@@ -447,11 +457,11 @@ export interface CreateSaleItemRequest {
   discountAmount?: number;
   /** A size/colour of the product (product_variants.id) */
   variantId?: string;
-  /** 'pack': quantity is how many packs (cartons); stock goes down by quantity × pack size */
-  unit?: 'pack';
+  /** 'pack' / 'carton': quantity is how many packs or cartons; stock goes down by quantity × its pieces */
+  unit?: 'pack' | 'carton';
   /** 'wholesale': charge the wholesale price per piece */
   price?: 'wholesale';
-  /** Pieces in one pack (sent nowhere: lets the app update its cached stock) */
+  /** Pieces in one pack or carton (sent nowhere: lets the app update its cached stock) */
   packSize?: number;
 }
 
@@ -475,6 +485,8 @@ export interface ProductVariant {
 }
 
 export interface CreateSaleRequest {
+  /** ID the register gives the sale when the cashier completes it; the server records it once even if sent twice */
+  clientSaleId?: string;
   items: CreateSaleItemRequest[];
   payments: CreateSalePaymentRequest[];
   customerId?: string;

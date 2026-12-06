@@ -292,7 +292,7 @@ export default function OverviewArea() {
   const subSlices: Slice[] = totalSubs > 0
     ? [
         { label: 'Active', value: counts.activeSubs, tone: 'bg-success' },
-        { label: 'Trialing', value: counts.trialingSubs, tone: 'bg-brand' },
+        { label: 'On trial', value: counts.trialingSubs, tone: 'bg-brand' },
         { label: 'Past due', value: counts.pastDueSubs, tone: 'bg-danger' },
       ]
     : [];

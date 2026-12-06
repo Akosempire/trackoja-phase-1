@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useToast } from '../ui/Toast';
 import { CashierService } from '../../services/cashier.service';
 import { PinDialog } from './PinDialog';
+import { errorDetail } from '../../utils/errors';
 
 /**
  * Staff → "Set PIN" for one member. The PIN lets them switch to themselves on a
@@ -21,7 +22,7 @@ export function StaffPinButton({ storeId, userId, name, hasPin, onChange }: {
       <PinDialog open={open} onClose={() => setOpen(false)} title={`Till PIN for ${name}`} submitLabel="Save PIN"
         description="4 to 6 digits. On a shared phone or tablet, this PIN shows who is selling. Tell them their PIN in person."
         onSubmit={async (pin) => {
-          try { await CashierService.setPin(storeId, userId, pin); } catch (e) { return e instanceof Error ? e.message : 'Not saved'; }
+          try { await CashierService.setPin(storeId, userId, pin); } catch (e) { return errorDetail(e); }
           onChange(true); setOpen(false); toast.success(`PIN saved for ${name}`);
           return null;
         }}>
@@ -29,7 +30,7 @@ export function StaffPinButton({ storeId, userId, name, hasPin, onChange }: {
           <button type="button" className="self-start text-[13px] font-medium text-danger underline"
             onClick={async () => {
               try { await CashierService.clearPin(storeId, userId); onChange(false); setOpen(false); toast.success(`PIN removed for ${name}`); }
-              catch (e) { toast.error('Not removed', { description: e instanceof Error ? e.message : undefined }); }
+              catch (e) { toast.error('Not removed', { description: errorDetail(e) }); }
             }}>Remove {name}'s PIN</button>
         )}
       </PinDialog>

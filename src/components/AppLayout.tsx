@@ -44,7 +44,7 @@ export function AppLayout() {
   const handleLogout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
-    const toastId = toast.loading('Logging out…', { dedupeKey: 'merchant-logout' });
+    const toastId = toast.loading('Signing out…', { dedupeKey: 'merchant-logout' });
     try {
       await AuthService.logout();
       toast.dismiss(toastId);
@@ -52,8 +52,8 @@ export function AppLayout() {
     } catch (cause) {
       toast.update(toastId, {
         variant: 'error',
-        message: 'Could not log out',
-        description: cause instanceof Error ? cause.message : 'Please try again.',
+        message: "Couldn't sign out",
+        description: 'Check your connection and try again.',
       });
       setLoggingOut(false);
     }
@@ -107,7 +107,7 @@ export function AppLayout() {
             <ThemeToggle />
             <NavLink to="/more" className="tl-account inline-flex size-9 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white no-underline" aria-label="Account and tools" title="Account and tools">{profile?.firstName?.[0]?.toUpperCase() ?? APP_MARK}</NavLink>
             <Button variant="ghost" className="btn-sm" onClick={handleLogout} disabled={loggingOut}>
-              {loggingOut ? 'Logging out…' : 'Log out'}
+              {loggingOut ? 'Signing out…' : 'Sign out'}
             </Button>
           </div>
         </div>

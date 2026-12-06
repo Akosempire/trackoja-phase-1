@@ -12,14 +12,19 @@ import { useToast } from '../../../components/ui/Toast';
 import { Card, CardHead, Empty, Page, PageHeader, cn, inputClass } from '../../../components/kit';
 import { amountPaidNow, deliveryProblems, deliveryTotal, weightedCost } from '../../../utils/restock';
 import { formatMoney } from '../../../utils/format';
-import { hasPack, stockText, toPieces } from '../../../utils/packs';
+import { cartonPieces, cartonWord, hasCarton, hasPack, packWord, stockText, toPieces } from '../../../utils/packs';
+import { quantityOf, unitNoun } from '../../../utils/units';
 import type { Product } from '../../../types';
 import { Labelled, NumberBox, ProductPicker } from './shared';
 import { RestockNav } from './RestockNav';
+import { errorMessage, errorDetail } from '../../../utils/errors';
 
-/** qty: pieces (loose pieces when the product comes in cartons); packs: whole cartons; cost: per piece */
-interface Line { key: string; product: Product; qty: string; packs: string; packCost: string; cost: string; batch: string; expiry: string; showBatch: boolean }
-const piecesIn = (l: Pick<Line, 'product' | 'qty' | 'packs'>) => (hasPack(l.product) ? toPieces(Number(l.packs), Number(l.qty), l.product) : Number(l.qty));
+/** qty: pieces (loose pieces when the product comes in packs); packs: whole packs; cartons: whole cartons;
+ *  packCost: cost of the biggest size it comes in (carton, else pack); cost: per piece */
+interface Line { key: string; product: Product; qty: string; packs: string; cartons: string; packCost: string; cost: string; batch: string; expiry: string; showBatch: boolean; /** smaller sizes (packs, loose pieces) shown */ showSmaller?: boolean }
+const piecesIn = (l: Pick<Line, 'product' | 'qty' | 'packs' | 'cartons'>) => (hasPack(l.product) ? toPieces(Number(l.packs), Number(l.qty), l.product, Number(l.cartons)) : Number(l.qty));
+/** Pieces in the biggest size a product comes in: a carton, else a pack */
+const bulkPieces = (p: Product) => (hasCarton(p) ? cartonPieces(p) : hasPack(p) ? p.packSize : 1);
 const METHODS = [['cash', 'Cash'], ['transfer', 'Transfer'], ['card', 'Card'], ['credit', 'On credit (pay later)'], ['other', 'Other']] as const;
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -44,6 +49,9 @@ export default function ReceiveStockPage() {
   const [method, setMethod] = useState('transfer');
   const [paid, setPaid] = useState('');
   const [notes, setNotes] = useState('');
+  // optional fields stay behind a link until someone needs them
+  const [extraOpen, setExtraOpen] = useState(false);
+  const [partOpen, setPartOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newSupplier, setNewSupplier] = useState<string | null>(null);
@@ -63,7 +71,7 @@ export default function ReceiveStockPage() {
           setLines(r.lines.flatMap((l) => { const p = active.find((x) => x.id === l.productId); return p ? [mkLine(p, String(l.quantity), String(l.unitCost))] : []; }));
         }
       } catch { /* nothing to prefill */ }
-    }).catch((e) => setError(e.message));
+    }).catch((e) => setError(errorMessage(e, 'load products and suppliers')));
   }, [storeId]);
 
   const parsed = useMemo(() => lines.map((l) => ({ productId: l.product.id, quantity: piecesIn(l), unitCost: Number(l.cost) })), [lines]);
@@ -74,18 +82,25 @@ export default function ReceiveStockPage() {
 
   function mkLine(p: Product, qty = '1', cost = String(p.costPrice || '')): Line {
     const key = `${p.id}-${Math.random().toString(36).slice(2, 7)}`;
-    // comes in cartons: count whole cartons, with any loose pieces on the side
+    // comes in packs (and cartons): count whole cartons and packs, with any loose pieces on the side
     if (hasPack(p)) {
-      const n = Number(qty) || 0, packs = n === 1 ? 1 : Math.floor(n / p.packSize);
-      const packCost = cost === '' ? '' : String(Math.round(Number(cost) * p.packSize * 100) / 100);
-      return { key, product: p, packs: String(packs), qty: String(n === 1 ? 0 : Math.round((n - packs * p.packSize) * 1000) / 1000), packCost, cost, batch: '', expiry: '', showBatch: false };
+      const n = Number(qty) || 0;
+      const perCarton = hasCarton(p) ? cartonPieces(p) : 0;
+      // "1" means one of the biggest size it comes in
+      const cartons = perCarton ? (n === 1 ? 1 : Math.floor(n / perCarton)) : 0;
+      let rest = perCarton && n === 1 ? 0 : n - cartons * perCarton;
+      const packs = !perCarton && n === 1 ? 1 : Math.floor(rest / p.packSize);
+      rest = !perCarton && n === 1 ? 0 : Math.round((rest - packs * p.packSize) * 1000) / 1000;
+      const packCost = cost === '' ? '' : String(Math.round(Number(cost) * bulkPieces(p) * 100) / 100);
+      const smaller = perCarton ? packs > 0 || rest > 0 : rest > 0;
+      return { key, product: p, cartons: String(cartons), packs: String(packs), qty: String(rest), packCost, cost, batch: '', expiry: '', showBatch: false, showSmaller: smaller };
     }
-    return { key, product: p, qty, packs: '0', packCost: '', cost, batch: '', expiry: '', showBatch: false };
+    return { key, product: p, qty, packs: '0', cartons: '0', packCost: '', cost, batch: '', expiry: '', showBatch: false };
   }
   const add = (p: Product) => setLines((ls) => {
     const same = ls.find((l) => l.product.id === p.id && !l.showBatch);
     if (!same) return [...ls, mkLine(p)];
-    return ls.map((l) => (l === same ? (hasPack(p) ? { ...l, packs: String((Number(l.packs) || 0) + 1) } : { ...l, qty: String((Number(l.qty) || 0) + 1) }) : l));
+    return ls.map((l) => (l === same ? (hasCarton(p) ? { ...l, cartons: String((Number(l.cartons) || 0) + 1) } : hasPack(p) ? { ...l, packs: String((Number(l.packs) || 0) + 1) } : { ...l, qty: String((Number(l.qty) || 0) + 1) }) : l));
   });
   const set = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
@@ -101,7 +116,7 @@ export default function ReceiveStockPage() {
       toast.success('Stock received', { description: `${lines.length} product${lines.length === 1 ? '' : 's'} added to stock.` });
       navigate(`/inventory/purchases/${id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the delivery');
+      setError(errorMessage(e, 'save the delivery'));
     } finally { setSaving(false); }
   }
 
@@ -111,7 +126,7 @@ export default function ReceiveStockPage() {
       const id = await RestockService.saveSupplier(storeId, { name: newSupplier.trim() });
       setSuppliers(await RestockService.suppliers(storeId));
       setSupplierId(id); setNewSupplier(null);
-    } catch (e) { toast.error('Supplier not added', { description: e instanceof Error ? e.message : '' }); }
+    } catch (e) { toast.error('Supplier not added', { description: errorDetail(e) }); }
   }
 
   if (!hasPermission('purchase:create') || !hasPermission('inventory:adjust')) {
@@ -147,24 +162,30 @@ export default function ReceiveStockPage() {
                     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {pk ? (
                         <>
-                          <Labelled label={`${pk.packName || 'Carton'}s (${pk.packSize} each)`}><NumberBox label={`${pk.packName || 'Carton'}s`} value={l.packs} onChange={(v) => set(l.key, { packs: v })} /></Labelled>
-                          <Labelled label={`Loose ${l.product.unit}`}><NumberBox label={`Loose ${l.product.unit}`} value={l.qty} onChange={(v) => set(l.key, { qty: v })} /></Labelled>
-                          <Labelled label={`Cost per ${(pk.packName || 'carton').toLowerCase()}`}><NumberBox label={`Cost per ${(pk.packName || 'carton').toLowerCase()}`} value={l.packCost} onChange={(v) => set(l.key, { packCost: v, cost: v === '' ? '' : String(Number(v) / pk.packSize) })} /></Labelled>
+                          {hasCarton(pk) && <Labelled label={`${cartonWord(pk, 2)} (${pk.cartonSize} ${packWord(pk, pk.cartonSize)} each)`}><NumberBox label={cartonWord(pk, 2)} value={l.cartons} onChange={(v) => set(l.key, { cartons: v })} /></Labelled>}
+                          {(!hasCarton(pk) || l.showSmaller) && <Labelled label={`${packWord(pk, 2)} (${pk.packSize} ${unitNoun(l.product.unit, 2)} each)`}><NumberBox label={packWord(pk, 2)} value={l.packs} onChange={(v) => set(l.key, { packs: v })} /></Labelled>}
+                          {l.showSmaller && <Labelled label={`Loose ${unitNoun(l.product.unit, 2)}`}><NumberBox label={`Loose ${unitNoun(l.product.unit, 2)}`} value={l.qty} onChange={(v) => set(l.key, { qty: v })} /></Labelled>}
+                          {(() => { const big = hasCarton(pk) ? cartonWord(pk, 1) : packWord(pk, 1); return (
+                            <Labelled label={`Cost per ${big}`}><NumberBox label={`Cost per ${big}`} value={l.packCost} onChange={(v) => set(l.key, { packCost: v, cost: v === '' ? '' : String(Number(v) / bulkPieces(pk)) })} /></Labelled>
+                          ); })()}
                         </>
                       ) : (
                         <>
-                          <Labelled label={`Quantity (${l.product.unit})`}><NumberBox label="Quantity" value={l.qty} onChange={(v) => set(l.key, { qty: v })} /></Labelled>
-                          <Labelled label="Cost per unit"><NumberBox label="Cost per unit" value={l.cost} onChange={(v) => set(l.key, { cost: v })} /></Labelled>
+                          <Labelled label={`How many ${unitNoun(l.product.unit, 2)}`}><NumberBox label={`How many ${unitNoun(l.product.unit, 2)}`} value={l.qty} onChange={(v) => set(l.key, { qty: v })} /></Labelled>
+                          <Labelled label={`Cost per ${unitNoun(l.product.unit, 1)}`}><NumberBox label={`Cost per ${unitNoun(l.product.unit, 1)}`} value={l.cost} onChange={(v) => set(l.key, { cost: v })} /></Labelled>
                         </>
                       )}
                       <div className={cn('flex flex-col justify-end text-right', pk ? 'col-span-2 sm:col-span-3' : 'col-span-2 sm:col-span-1')}>
-                        <span className="text-xs text-ink-3">{pk ? `${q} ${l.product.unit} in · line total` : 'Line total'}</span>
+                        <span className="text-xs text-ink-3">{pk ? `${quantityOf(q, l.product.unit)} in · line total` : 'Line total'}</span>
                         <span className="text-sm font-semibold tabular-nums text-ink">{formatMoney(Math.round(q * c * 100) / 100)}</span>
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
                       <span>New cost price: <strong className="font-semibold text-ink-2">{formatMoney(newCost)}</strong>{newCost !== l.product.costPrice ? ` (was ${formatMoney(l.product.costPrice)})` : ''}</span>
-                      <button type="button" className="font-semibold text-brand-ink" onClick={() => set(l.key, { showBatch: !l.showBatch })}>{l.showBatch ? 'No batch' : 'Add batch & expiry'}</button>
+                      <span className="flex flex-wrap gap-x-4 gap-y-1">
+                        {pk && !l.showSmaller && <button type="button" className="font-semibold text-brand-ink" onClick={() => set(l.key, { showSmaller: true })}>+ Add {hasCarton(pk) ? `${packWord(pk, 2)} or ` : ''}loose {unitNoun(l.product.unit, 2)}</button>}
+                        <button type="button" className="font-semibold text-brand-ink" onClick={() => set(l.key, { showBatch: !l.showBatch })}>{l.showBatch ? 'No batch' : 'Add batch & expiry'}</button>
+                      </span>
                     </div>
                     {l.showBatch && (
                       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -191,23 +212,39 @@ export default function ReceiveStockPage() {
                 {hasPermission('supplier:create') && <Button variant="outline" onClick={() => setNewSupplier('')}>New</Button>}
               </div>
             </Labelled>
-            <div className="grid grid-cols-2 gap-2">
-              <Labelled label="Date"><input type="date" max={today()} className={inputClass} value={date} onChange={(e) => setDate(e.target.value)} /></Labelled>
-              <Labelled label="Invoice / ref"><input className={inputClass} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Optional" /></Labelled>
-            </div>
             <Labelled label="How you paid">
-              <select className={inputClass} value={method} onChange={(e) => { setMethod(e.target.value); setPaid(''); }}>
+              <select className={inputClass} value={method} onChange={(e) => { setMethod(e.target.value); setPaid(''); setPartOpen(false); }}>
                 {METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </Labelled>
-            <Labelled label="Paid now" hint={method === 'credit' ? 'Nothing is paid now. Record payments from the supplier page.' : 'Leave blank if you paid it all.'}>
-              <NumberBox label="Paid now" value={paid} onChange={setPaid} />
-            </Labelled>
-            <Labelled label="Notes"><input className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" /></Labelled>
+            {method === 'credit' ? (
+              <p className="m-0 text-xs text-ink-3">Nothing is paid now. Record payments from the supplier page.</p>
+            ) : partOpen || paid !== '' ? (
+              <Labelled label="Paid now" hint="Leave blank if you paid it all.">
+                <NumberBox label="Paid now" value={paid} onChange={setPaid} />
+              </Labelled>
+            ) : (
+              <button type="button" className="self-start text-[13px] font-semibold text-brand-ink" onClick={() => setPartOpen(true)}>+ Paid only part of it</button>
+            )}
+            {extraOpen || reference !== '' || notes !== '' || date !== today() ? (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <Labelled label="Date"><input type="date" max={today()} className={inputClass} value={date} onChange={(e) => setDate(e.target.value)} /></Labelled>
+                  <Labelled label="Invoice number"><input className={inputClass} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Optional" /></Labelled>
+                </div>
+                <Labelled label="Notes"><input className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" /></Labelled>
+              </>
+            ) : (
+              <button type="button" className="self-start text-[13px] font-semibold text-brand-ink" onClick={() => setExtraOpen(true)}>+ Another date, invoice number or note</button>
+            )}
             <dl className="m-0 mt-1 flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
               <div className="flex justify-between"><dt className="text-ink-2">Total</dt><dd className="m-0 font-semibold tabular-nums text-ink">{formatMoney(total)}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-2">Paid now</dt><dd className="m-0 tabular-nums text-ink">{formatMoney(paidNow)}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-2">You'll owe</dt><dd className={cn('m-0 font-semibold tabular-nums', total - paidNow > 0 ? 'text-warn-ink' : 'text-ink')}>{formatMoney(total - paidNow)}</dd></div>
+              {total - paidNow > 0 && total > 0 && (
+                <>
+                  <div className="flex justify-between"><dt className="text-ink-2">Paid now</dt><dd className="m-0 tabular-nums text-ink">{formatMoney(paidNow)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-ink-2">You'll owe</dt><dd className="m-0 font-semibold tabular-nums text-warn-ink">{formatMoney(total - paidNow)}</dd></div>
+                </>
+              )}
             </dl>
             {error && <p className="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
             {batchMissing && <p className="m-0 text-xs text-danger">Add the batch number for lines with an expiry date.</p>}

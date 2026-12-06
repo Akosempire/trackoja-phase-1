@@ -7,6 +7,7 @@ import { useToast } from '../../components/ui/Toast';
 import { Card, Page, PageHeader, Pill, btn, cn, inputClass } from '../../components/kit';
 import { SUPPORT_KINDS, SUPPORT_STATUS, SupportService, type SupportMessage, type SupportThread } from '../../services/support.service';
 import { formatDateTime } from '../../utils/format';
+import { errorMessage, errorDetail } from '../../utils/errors';
 
 /** /support/messages/:id: one conversation with the team. Opening it marks replies read. */
 export default function SupportThreadPage() {
@@ -18,7 +19,7 @@ export default function SupportThreadPage() {
   const [sending, setSending] = useState(false);
 
   const load = useCallback(() => {
-    SupportService.get(threadId).then(setData).catch((e) => setError(e instanceof Error ? e.message : 'Could not load this conversation'));
+    SupportService.get(threadId).then(setData).catch((e) => setError(errorMessage(e, 'load this conversation')));
   }, [threadId]);
   useEffect(load, [load]);
 
@@ -31,7 +32,7 @@ export default function SupportThreadPage() {
       toast.success('Sent', { description: "We'll email you when we reply." });
       load();
     } catch (err) {
-      toast.error('Not sent', { description: err instanceof Error ? err.message : 'Try again.' });
+      toast.error('Not sent', { description: errorDetail(err) });
     } finally { setSending(false); }
   }
 

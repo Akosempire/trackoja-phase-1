@@ -10,6 +10,7 @@ import { TillService, type TillNumbers } from '../../services/till.service';
 import { differenceTone } from '../../utils/cash-count';
 import { formatMoney } from '../../utils/format';
 import { APP_NAME } from '../../config/brand';
+import { errorMessage } from '../../utils/errors';
 
 type Paper = '80mm' | '58mm' | 'a4';
 const METHOD: Record<string, string> = { cash: 'Cash', transfer: 'Transfer', card: 'POS / card', credit: 'On credit', other: 'Other' };
@@ -29,7 +30,7 @@ export default function TillReportPage() {
   });
 
   useEffect(() => {
-    TillService.report(sessionId).then(setZ).catch((e) => setError(e instanceof Error ? e.message : 'Report not found'));
+    TillService.report(sessionId).then(setZ).catch((e) => setError(errorMessage(e, 'load this report')));
     if (profile?.currentStoreId) StoreService.getStore(profile.currentStoreId).then((s) => setStoreName(s.name)).catch(() => undefined);
   }, [sessionId, profile?.currentStoreId]);
 
@@ -85,7 +86,7 @@ export default function TillReportPage() {
           </Section>
         )}
         <Section title="Cash drawer">
-          <div className={row}><span>Opening float</span><span>{formatMoney(z.openingFloat)}</span></div>
+          <div className={row}><span>Cash at opening</span><span>{formatMoney(z.openingFloat)}</span></div>
           <div className={row}><span>+ Cash taken</span><span>{formatMoney(z.cashTaken)}</span></div>
           <div className={row}><span>− Change given</span><span>{formatMoney(z.changeGiven)}</span></div>
           <div className={row}><span>+ Money in</span><span>{formatMoney(z.cashIn)}</span></div>

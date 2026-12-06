@@ -28,7 +28,7 @@ export default function BusinessActivityPage() {
   }, [key, profile?.currentStoreId, types, loading]);
   return (
     <Page width="form">
-      <PageHeader title="Business activity" subtitle="Latest 100 business events in the selected branch." />
+      <PageHeader title="Business activity" subtitle="The last 100 things that happened in this store." />
       {loading || result?.key !== key ? <PageLoader /> : result.logs === null ? (
         <Card>
           <StateBlock variant="error" title="Activity could not be loaded"

@@ -21,6 +21,6 @@ describe('subscription payment availability', () => {
   });
   it('translates raw Edge Function failures', async () => {
     mocks.invoke.mockResolvedValue({ data: null, error: new Error('Edge Function returned a non-2xx status code') });
-    await expect(SubscriptionService.verifyPayment('reference')).rejects.toThrow('We could not confirm your payment yet');
+    await expect(SubscriptionService.verifyPayment('reference')).rejects.toThrow("Your payment isn't confirmed yet");
   });
 });

@@ -332,7 +332,7 @@ describe('Mapping the published catalogue onto pricing cards', () => {
     expect(one('p-standard').ctaHref).toBe('/signup?plan=standard');
 
     const custom = one('p-custom');
-    expect(custom.ctaLabel).toBe('Talk to Sales');
+    expect(custom.ctaLabel).toBe('Talk to our team');
     expect(custom.ctaHref.startsWith('mailto:')).toBe(true);
     expect(custom.ctaHref).toContain(CONTACT_EMAIL);
   });
@@ -346,7 +346,7 @@ describe('Mapping the published catalogue onto pricing cards', () => {
 
   it('builds the contact link from the published contact address', () => {
     const cta = ctaFor({ name: 'Custom', key: 'custom', monthlyPrice: null, annualPrice: null });
-    expect(cta.label).toBe('Talk to Sales');
+    expect(cta.label).toBe('Talk to our team');
     expect(cta.href).toContain(CONTACT_EMAIL);
   });
 

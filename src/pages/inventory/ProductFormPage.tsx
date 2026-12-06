@@ -14,10 +14,14 @@ import { VariantsEditor } from '../../components/VariantsEditor';
 import { Card, Page, PageHeader, btn, cn, inputClass } from '../../components/kit';
 import { ScanIcon } from '../../components/icons';
 import { formatMoney } from '../../utils/format';
-import { toPieces, unitWord } from '../../utils/packs';
+import { cartonPieces, perPiece, splitStock, toPieces } from '../../utils/packs';
+import { quantityOf, unitLabel, unitNoun } from '../../utils/units';
 import type { ProductCategory } from '../../types';
+import { errorMessage } from '../../utils/errors';
+import { useConfirm } from '../../components/ui/Confirm';
 
 export default function ProductFormPage() {
+  const askConfirm = useConfirm();
   const { productId } = useParams<{ productId: string }>();
   const isNew = !productId || productId === 'new';
   const navigate = useNavigate();
@@ -36,7 +40,9 @@ export default function ProductFormPage() {
   const [barcode, setBarcode] = useState(() => { try { return new URLSearchParams(window.location.search).get('barcode') ?? ''; } catch { return ''; } });
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [unit, setUnit] = useState('pcs');
+  const { config } = useBusinessContext();
+  // a new product starts on this business's first unit (Piece, Portion, Yard…)
+  const [unit, setUnit] = useState(() => config.unitOptions[0] ?? 'Piece');
   const [costPrice, setCostPrice] = useState('0');
   const [sellingPrice, setSellingPrice] = useState('0');
   const [taxRate, setTaxRate] = useState('0');
@@ -47,16 +53,30 @@ export default function ProductFormPage() {
   const [imageUrl, setImageUrl] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [scanning, setScanning] = useState(false);
-  // sold by the carton too: stock still counts in pieces
+  // sold by the pack and the carton too: stock still counts in pieces. A pack
+  // costs pieces × piece price and a carton packs × pack price, unless the
+  // owner types a lower price of its own (a bulk discount).
   const [packOn, setPackOn] = useState(false);
-  const [packName, setPackName] = useState('Carton');
+  const [packName, setPackName] = useState('Pack');
   const [packSize, setPackSize] = useState('');
   const [packPrice, setPackPrice] = useState('');
   const [openingPacks, setOpeningPacks] = useState('0');
+  const [cartonOn, setCartonOn] = useState(false);
+  const [cartonName, setCartonName] = useState('Carton');
+  const [cartonSize, setCartonSize] = useState('');
+  const [cartonPrice, setCartonPrice] = useState('');
+  const [openingCartons, setOpeningCartons] = useState('0');
+  // optional fields stay behind a link until someone needs them
+  const [packPriceOpen, setPackPriceOpen] = useState(false);
+  const [cartonPriceOpen, setCartonPriceOpen] = useState(false);
+  const [openingMoreOpen, setOpeningMoreOpen] = useState(false);
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
+  const [taxOpen, setTaxOpen] = useState(false);
+  // one wholesale price, per piece: what wholesalers pay for 1 piece
   const [wholesalePrice, setWholesalePrice] = useState('');
+  const [wholesaleOpen, setWholesaleOpen] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
-  const { config } = useBusinessContext();
   const [attributes, setAttributes] = useState<Record<string, string>>({});
   const [variantOptions, setVariantOptions] = useState<{ name: string; values: string[] }[] | null>(null);
 
@@ -94,13 +114,18 @@ export default function ProductFormPage() {
         setAttributes(product.attributes ?? {});
         setVariantOptions(product.variantOptions ?? []);
         setPackOn(Boolean(product.packSize));
-        setPackName(product.packName ?? 'Carton');
+        setPackName(product.packName ?? 'Pack');
         // an older "pieces per unit" note becomes the suggested pack size
         setPackSize(String(product.packSize ?? product.attributes?.pieces_per_unit ?? ''));
         setPackPrice(product.packPrice != null ? String(product.packPrice) : '');
+        setCartonOn(Boolean(product.cartonSize));
+        setCartonName(product.cartonName ?? 'Carton');
+        setCartonSize(product.cartonSize ? String(product.cartonSize) : '');
+        setCartonPrice(product.cartonPrice != null ? String(product.cartonPrice) : '');
         setWholesalePrice(product.wholesalePrice != null ? String(product.wholesalePrice) : '');
+        setWholesaleOpen(product.wholesalePrice != null);
       })
-      .catch((err) => setError(err.message ?? 'Failed to load product'))
+      .catch((err) => setError(errorMessage(err, 'load this product')))
       .finally(() => setLoading(false));
   }, [isNew, productId]);
 
@@ -112,12 +137,21 @@ export default function ProductFormPage() {
     setError(null);
     const { pieces_per_unit: _oldNote, ...formAttributes } = attributes;
     const size = Number(packSize);
-    if (packOn && !(size > 1)) { setSaving(false); setError(`Enter how many ${unitWord(unit, 2)} are in one ${packName.toLowerCase() || 'pack'} (2 or more).`); return; }
+    const packs = Number(cartonSize);
+    const withCarton = packOn && cartonOn;
+    if (packOn && !(size > 1)) { setSaving(false); setError(`Enter how many ${unitNoun(unit, 2)} are in 1 ${packName.trim().toLowerCase() || 'pack'} (2 or more).`); return; }
+    if (withCarton && !(packs > 1)) { setSaving(false); setError(`Enter how many ${unitNoun(packName.trim() || 'pack', 2)} are in 1 ${cartonName.trim().toLowerCase() || 'carton'} (2 or more).`); return; }
+    const bulk = wholesalePrice.trim() === '' ? null : Number(wholesalePrice);
+    const ownPrice = (v: string) => (v.trim() === '' ? null : Math.round(Number(v) * 100) / 100);
+    // a pack or carton price left empty is worked out from the piece price
     const pack = packOn
-      ? { packName: packName.trim() || 'Carton', packSize: size, packPrice: packPrice.trim() === '' ? null : Number(packPrice) }
+      ? { packName: packName.trim() || 'Pack', packSize: size, packPrice: ownPrice(packPrice) }
       : { packSize: null, packName: null, packPrice: null };
-    const wholesale = { wholesalePrice: wholesalePrice.trim() === '' ? null : Number(wholesalePrice) };
-    const opening = packOn ? toPieces(Number(openingPacks), Number(stockQty), { packSize: size }) : Number(stockQty) || 0;
+    const carton = withCarton
+      ? { cartonName: cartonName.trim() || 'Carton', cartonSize: packs, cartonPrice: ownPrice(cartonPrice) }
+      : { cartonSize: null, cartonName: null, cartonPrice: null };
+    const wholesale = { wholesalePrice: bulk };
+    const opening = packOn ? toPieces(Number(openingPacks), Number(stockQty), { packSize: size, cartonSize: withCarton ? packs : undefined }, withCarton ? Number(openingCartons) : 0) : Number(stockQty) || 0;
     try {
       if (isNew) {
         const product = await ProductService.createProduct(storeId, user.id, {
@@ -136,6 +170,7 @@ export default function ProductFormPage() {
           imageUrl: imageUrl || undefined,
           attributes: formAttributes,
           ...pack,
+          ...carton,
           ...wholesale,
         });
         navigate(`/inventory/products/${product.id}`, { replace: true });
@@ -154,12 +189,15 @@ export default function ProductFormPage() {
           status,
           imageUrl: imageUrl || undefined,
           attributes: formAttributes,
-          ...(canEditPrice ? { ...pack, ...wholesale } : { packSize: packOn ? size : null, packName: packOn ? pack.packName : null }),
+          ...(canEditPrice ? { ...pack, ...carton, ...wholesale } : {
+            packSize: packOn ? size : null, packName: packOn ? pack.packName : null,
+            cartonSize: withCarton ? packs : null, cartonName: withCarton ? carton.cartonName : null,
+          }),
         });
         navigate('/inventory/products');
       }
     } catch (err: any) {
-      setError(err.message ?? 'Failed to save product');
+      setError(errorMessage(err, 'save the product'));
     } finally {
       setSaving(false);
     }
@@ -170,7 +208,7 @@ export default function ProductFormPage() {
     if (!file || !storeId) return;
 
     if (file.size > PRODUCT_IMAGE_MAX_BYTES) {
-      setError('Image is too large. Maximum size is 5MB.');
+      setError('This photo is too big. Use one under 5 MB.');
       return;
     }
 
@@ -180,7 +218,7 @@ export default function ProductFormPage() {
       const url = await StorageService.uploadProductImage(storeId, file);
       setImageUrl(url);
     } catch (err: any) {
-      setError(err.message ?? 'Failed to upload image');
+      setError(errorMessage(err, 'upload the photo'));
     } finally {
       setUploadingImage(false);
       if (imageInputRef.current) imageInputRef.current.value = '';
@@ -189,13 +227,13 @@ export default function ProductFormPage() {
 
   const handleDelete = async () => {
     if (!productId || isNew) return;
-    if (!confirm('Permanently delete this product? This cannot be undone.')) return;
+    if (!(await askConfirm({ title: 'Delete this product?', consequence: 'It comes off your product list and the sell screen. Past sales stay in your reports. This can\'t be undone. To hide it for now, set its status to Inactive instead.', confirmLabel: 'Delete product', danger: true }))) return;
     setError(null);
     try {
       await ProductService.deleteProduct(productId);
       navigate('/inventory/products');
     } catch (err: any) {
-      setError(err.message ?? 'Failed to delete product');
+      setError(errorMessage(err, 'delete the product'));
     }
   };
 
@@ -207,6 +245,8 @@ export default function ProductFormPage() {
   const profit = price - cost;
   const marginPct = price > 0 && cost > 0 ? Math.round((profit / price) * 100) : null;
   const label = 'mb-1.5 block text-[13px] font-medium text-ink-2';
+  const linkBtn = 'text-[13px] font-semibold text-brand';
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
   const hint = 'mt-1 block text-xs text-ink-3';
   const section = (id: string, title: string, sub?: string) => (
     <div className="mb-4">
@@ -215,10 +255,40 @@ export default function ProductFormPage() {
     </div>
   );
   const priceLocked = readOnly || (!isNew && !canEditPrice);
-  const money = (id: string, value: string, set: (v: string) => void, required?: boolean) => (
+  // the unit in words: "per piece", "how many pieces"
+  const one = unitNoun(unit, 1);
+  const many = unitNoun(unit, 2);
+  const size = Number(packSize) || 0;
+  const packWordOne = unitNoun(packName.trim() || 'pack', 1);
+  const packWordMany = unitNoun(packName.trim() || 'pack', 2);
+  const bulk = wholesalePrice.trim() === '' ? null : Number(wholesalePrice);
+  const showBulk = wholesaleOpen || wholesalePrice.trim() !== '';
+  const bulkHint = `What a wholesaler pays for 1 ${one}. Leave empty if you don't give one.`;
+  // pack: pieces × piece price, unless it has its own (lower) price
+  const packWorked = Math.round(size * price * 100) / 100;
+  const packOwn = packPrice.trim() === '' ? null : Number(packPrice);
+  const packEach = packOwn ?? packWorked;
+  // carton: packs × pack price, unless it has its own (lower) price
+  const packsIn = Number(cartonSize) || 0;
+  const cartonOne = unitNoun(cartonName.trim() || 'carton', 1);
+  const cartonMany = unitNoun(cartonName.trim() || 'carton', 2);
+  const cartonWorked = Math.round(packsIn * packEach * 100) / 100;
+  const cartonOwn = cartonPrice.trim() === '' ? null : Number(cartonPrice);
+  const withCarton = packOn && cartonOn && size > 1;
+  const piecesInCarton = cartonPieces({ packSize: size, cartonSize: packsIn });
+  const shape = { unit, packName: packName.trim() || 'Pack', packSize: size, cartonName: cartonName.trim() || 'Carton', cartonSize: withCarton ? packsIn : undefined };
+  const openingTotal = toPieces(Number(openingPacks), Number(stockQty), shape, withCarton ? Number(openingCartons) : 0);
+  const money = (id: string, value: string, set: (v: string) => void, required?: boolean, suffix?: string, placeholder = '0') => (
     <div className="relative">
       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-3">₦</span>
-      <input id={id} className={cn(inputClass, 'pl-7 tabular-nums')} type="number" inputMode="decimal" min={0} step="any" value={value} onChange={(e) => set(e.target.value)} required={required} placeholder="0" disabled={priceLocked} />
+      <input id={id} className={cn(inputClass, 'pl-7 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none', suffix && 'pr-24')} type="number" inputMode="decimal" min={0} step="any" value={value} onChange={(e) => set(e.target.value)} required={required} placeholder={placeholder} disabled={priceLocked} />
+      {suffix && <span className="pointer-events-none absolute right-3 top-1/2 max-w-[45%] -translate-y-1/2 truncate text-[13px] text-ink-3">{suffix}</span>}
+    </div>
+  );
+  const countInput = (id: string, value: string, set: (v: string) => void, suffix: string, step = 'any', ownLabel = false) => (
+    <div className="relative">
+      <input id={id} aria-label={ownLabel ? suffix : undefined} className={cn(inputClass, 'pr-[52%] tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none')} type="number" inputMode="decimal" min={0} step={step} value={value} onChange={(e) => set(e.target.value)} placeholder="0" />
+      <span className="pointer-events-none absolute right-3 top-1/2 max-w-[48%] -translate-y-1/2 truncate text-[13px] text-ink-3">{suffix}</span>
     </div>
   );
 
@@ -242,49 +312,160 @@ export default function ProductFormPage() {
             <FormField id="product-name" label="Product name" value={name} onChange={setName} required placeholder="e.g. Indomie Chicken 70g" />
             <div className="grid gap-x-4 sm:grid-cols-2">
               <div className="mb-4">
+                <label className={label} htmlFor="product-unit">You sell it by the</label>
+                <select id="product-unit" className={inputClass} value={unit} onChange={(e) => setUnit(e.target.value)} aria-describedby="product-unit-hint">
+                  {config.unitOptions.map((u) => <option key={u} value={u}>{unitLabel(u)}</option>)}
+                  {!config.unitOptions.includes(unit) && unit && <option value={unit}>{unitLabel(unit)}</option>}
+                </select>
+                <span className={hint} id="product-unit-hint">All prices and stock on this page are per {one}.</span>
+              </div>
+              <div className="mb-4">
                 <label className={label} htmlFor="product-category">Category</label>
                 <select id="product-category" className={inputClass} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                   <option value="">Uncategorised</option>
                   {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
-              <FormField id="product-description" label="Description (optional)" value={description} onChange={setDescription} placeholder="Shown on receipts and reports" />
             </div>
+            {descriptionOpen || description.trim() !== '' ? (
+              <FormField id="product-description" label="Description (optional)" value={description} onChange={setDescription} placeholder="Shown on receipts and reports" />
+            ) : (
+              !readOnly && <button type="button" className={linkBtn} onClick={() => setDescriptionOpen(true)}>+ Add a description</button>
+            )}
           </Card>
 
           <Card aria-labelledby="pricing-title">
-            {section('pricing-title', 'Pricing', canSeeCost ? 'Cost price lets us show your real profit on every sale.' : 'What customers pay for one.')}
+            {section('pricing-title', 'Prices', `Every price here is for 1 ${one}.`)}
             {!isNew && !canEditPrice && !readOnly && <p className="m-0 mb-3 text-[13px] text-ink-3">Only an owner or manager can change prices.</p>}
             <div className="grid gap-4 sm:grid-cols-2">
               {canSeeCost && (
                 <div>
                   <label className={label} htmlFor="product-cost-price">Cost price</label>
-                  {money('product-cost-price', costPrice, setCostPrice)}
-                  <span className={hint}>What you paid for one</span>
+                  {money('product-cost-price', costPrice, setCostPrice, false, `per ${one}`)}
+                  <span className={hint}>What you paid for 1 {one}</span>
                 </div>
               )}
               <div>
                 <label className={label} htmlFor="product-selling-price">Selling price <span className="text-danger">*</span></label>
-                {money('product-selling-price', sellingPrice, setSellingPrice, true)}
-                <span className={hint}>What customers pay</span>
-              </div>
-              <div>
-                <label className={label} htmlFor="product-wholesale-price">Wholesale price <span className="font-normal text-ink-3">(optional)</span></label>
-                {money('product-wholesale-price', wholesalePrice, setWholesalePrice)}
-                <span className={hint}>{packOn && Number(packSize) > 1 && wholesalePrice.trim() === ''
-                  ? `For wholesalers buying loose ${unitWord(unit, 2)}. Empty = carton price ÷ ${packSize}`
-                  : `Per one, for wholesalers buying loose ${unitWord(unit, 2)}`}</span>
+                {money('product-selling-price', sellingPrice, setSellingPrice, true, `per ${one}`)}
+                <span className={hint}>What a customer pays for 1 {one}</span>
               </div>
             </div>
             {canSeeCost && price > 0 && (
               <div className={cn('mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm', profit >= 0 ? 'bg-success-soft text-success-ink' : 'bg-danger-soft text-danger')} role="status">
-                <span>{profit >= 0 ? 'You make' : 'You lose'} <strong className="tabular-nums">{formatMoney(Math.abs(profit))}</strong> on each one</span>
+                <span>{profit >= 0 ? 'You make' : 'You lose'} <strong className="tabular-nums">{formatMoney(Math.abs(profit))}</strong> on each {one}</span>
                 {marginPct !== null && <span className="font-semibold tabular-nums">{marginPct}% margin</span>}
               </div>
             )}
-            <div className="mt-4 max-w-48">
-              <FormField id="product-tax-rate" label="Tax rate (%)" type="number" max={100} min={0} step="any" value={taxRate} onChange={setTaxRate} hint="Leave at 0 if no tax applies" />
+
+            <div className="mt-4 border-t border-line pt-4">
+              {showBulk ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <label className={label} htmlFor="product-wholesale-price">Wholesale price <span className="font-normal text-ink-3">(optional)</span></label>
+                      {!priceLocked && <button type="button" className="text-xs font-semibold text-ink-3 hover:text-ink" onClick={() => { setWholesalePrice(''); setWholesaleOpen(false); }}>Remove</button>}
+                    </div>
+                    {money('product-wholesale-price', wholesalePrice, setWholesalePrice, false, `per ${one}`)}
+                    <span className={hint}>{bulkHint}</span>
+                  </div>
+                  {canSeeCost && bulk != null && bulk > 0 && cost > 0 && (
+                    <p className={cn('m-0 self-center text-[13px]', bulk >= cost ? 'text-ink-3' : 'text-danger')}>
+                      {bulk >= cost ? <>You make <strong className="tabular-nums text-ink">{formatMoney(bulk - cost)}</strong> on each {one} sold wholesale</> : <>Below your cost: you lose {formatMoney(cost - bulk)} on each {one}</>}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                !priceLocked && <button type="button" className={linkBtn} onClick={() => setWholesaleOpen(true)}>+ Add a wholesale price</button>
+              )}
             </div>
+
+            {taxOpen || Number(taxRate) > 0 ? (
+              <div className="mt-4 max-w-48">
+                <FormField id="product-tax-rate" label="Tax (%)" type="number" max={100} min={0} step="any" value={taxRate} onChange={setTaxRate} hint="Added on top of the selling price" />
+              </div>
+            ) : (
+              !priceLocked && <button type="button" className={cn(linkBtn, 'mt-3 block')} onClick={() => setTaxOpen(true)}>+ Add tax</button>
+            )}
+          </Card>
+
+          <Card aria-labelledby="pack-title">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={packOn} onChange={(e) => setPackOn(e.target.checked)} />
+              <span>
+                <span className="block text-[15px] font-semibold text-ink" id="pack-title">Also sell by the pack</span>
+                {!packOn && <span className="block text-[13px] text-ink-3">For when customers can buy a whole pack, crate or dozen.</span>}
+              </span>
+            </label>
+            {packOn && (
+              <div className="mt-4">
+                <div className="grid grid-cols-2 gap-x-3">
+                  <FormField id="product-pack-name" label="Called" value={packName} onChange={setPackName} maxLength={30} placeholder="Pack" />
+                  <FormField id="product-pack-size" label={`${cap(many)} in 1 ${packWordOne}`} type="number" min={2} step="any" value={packSize} onChange={setPackSize} required placeholder="12" />
+                </div>
+                {size > 1 ? (
+                  <>
+                    <p className="m-0 text-[13px] text-ink-2" role="status">
+                      1 {packWordOne} = {quantityOf(size, unit)} = <strong className="tabular-nums">{formatMoney(packEach)}</strong>
+                      {packOwn != null && packOwn < packWorked ? <span className="text-ink-3"> ({formatMoney(perPiece(packOwn, size))} per {one})</span> : null}
+                    </p>
+                    {packOwn != null && packOwn > packWorked && <p className="m-0 mt-1 text-[13px] text-danger">That's more than {size} single {many} ({formatMoney(packWorked)}).</p>}
+                    {packPriceOpen || packPrice.trim() !== '' ? (
+                      <div className="mt-3 max-w-72">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <label className={label} htmlFor="product-pack-price">Price for 1 {packWordOne}</label>
+                          {!priceLocked && <button type="button" className="text-xs font-semibold text-ink-3 hover:text-ink" onClick={() => { setPackPrice(''); setPackPriceOpen(false); }}>Remove</button>}
+                        </div>
+                        {money('product-pack-price', packPrice, setPackPrice, false, `per ${packWordOne}`, String(packWorked))}
+                        <span className={hint}>A lower price than {formatMoney(packWorked)} is a discount for buying the whole {packWordOne}.</span>
+                      </div>
+                    ) : (
+                      !priceLocked && <button type="button" className={cn(linkBtn, 'mt-2 block')} onClick={() => setPackPriceOpen(true)}>+ Give a lower price for a whole {packWordOne}</button>
+                    )}
+
+                    <div className="mt-4 border-t border-line pt-4">
+                      {cartonOn ? (
+                        <>
+                          <div className="mb-3 flex items-baseline justify-between gap-2">
+                            <span className="text-[15px] font-semibold text-ink">Also sell by the {cartonOne}</span>
+                            {!readOnly && <button type="button" className="text-xs font-semibold text-ink-3 hover:text-ink" onClick={() => setCartonOn(false)}>Remove</button>}
+                          </div>
+                          <div className="grid grid-cols-2 gap-x-3">
+                            <FormField id="product-carton-name" label="Called" value={cartonName} onChange={setCartonName} maxLength={30} placeholder="Carton" />
+                            <FormField id="product-carton-size" label={`${cap(packWordMany)} in 1 ${cartonOne}`} type="number" min={2} step="any" value={cartonSize} onChange={setCartonSize} required placeholder="4" />
+                          </div>
+                          {packsIn > 1 && (
+                            <>
+                              <p className="m-0 text-[13px] text-ink-2" role="status">
+                                1 {cartonOne} = {packsIn} {unitNoun(packName.trim() || 'pack', packsIn)} = {quantityOf(piecesInCarton, unit)} = <strong className="tabular-nums">{formatMoney(cartonOwn ?? cartonWorked)}</strong>
+                                {cartonOwn != null && cartonOwn < cartonWorked ? <span className="text-ink-3"> ({formatMoney(perPiece(cartonOwn, piecesInCarton))} per {one})</span> : null}
+                              </p>
+                              {cartonOwn != null && cartonOwn > cartonWorked && <p className="m-0 mt-1 text-[13px] text-danger">That's more than {packsIn} single {packWordMany} ({formatMoney(cartonWorked)}).</p>}
+                              {cartonPriceOpen || cartonPrice.trim() !== '' ? (
+                                <div className="mt-3 max-w-72">
+                                  <div className="flex items-baseline justify-between gap-2">
+                                    <label className={label} htmlFor="product-carton-price">Price for 1 {cartonOne}</label>
+                                    {!priceLocked && <button type="button" className="text-xs font-semibold text-ink-3 hover:text-ink" onClick={() => { setCartonPrice(''); setCartonPriceOpen(false); }}>Remove</button>}
+                                  </div>
+                                  {money('product-carton-price', cartonPrice, setCartonPrice, false, `per ${cartonOne}`, String(cartonWorked))}
+                                  <span className={hint}>A lower price than {formatMoney(cartonWorked)} is a discount for buying the whole {cartonOne}.</span>
+                                </div>
+                              ) : (
+                                !priceLocked && <button type="button" className={cn(linkBtn, 'mt-2 block')} onClick={() => setCartonPriceOpen(true)}>+ Give a lower price for a whole {cartonOne}</button>
+                              )}
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        !readOnly && <button type="button" className={linkBtn} onClick={() => setCartonOn(true)}>+ Also sell by the carton</button>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <p className="m-0 text-[13px] text-ink-3">Enter how many {many} are in 1 {packWordOne}.</p>
+                )}
+              </div>
+            )}
           </Card>
 
           <Card aria-labelledby="inventory-title">
@@ -296,45 +477,39 @@ export default function ProductFormPage() {
               </label>
             </div>
             {trackInventory ? (
-              <div className="grid gap-x-4 sm:grid-cols-2">
-                <div className="mb-4">
-                  <label className={label} htmlFor="product-unit">Sold by</label>
-                  <select id="product-unit" className={inputClass} value={unit} onChange={(e) => setUnit(e.target.value)}>
-                    {config.unitOptions.map((u) => <option key={u} value={u}>{u}</option>)}
-                    {!config.unitOptions.includes(unit) && unit && <option value={unit}>{unit}</option>}
-                  </select>
+              <>
+                {isNew ? (
+                  <div className="mb-4">
+                    {packOn && size > 1 ? <span className={label} id="opening-label">How many do you have now?</span> : <label className={label} htmlFor="product-stock-qty">How many do you have now?</label>}
+                    {packOn && size > 1 ? (
+                      <>
+                        <div className="grid grid-cols-2 gap-3" role="group" aria-labelledby="opening-label">
+                          {withCarton && packsIn > 1 && countInput('product-opening-cartons', openingCartons, setOpeningCartons, cartonMany, '1', true)}
+                          {(!(withCarton && packsIn > 1) || openingMoreOpen) && countInput('product-opening-packs', openingPacks, setOpeningPacks, packWordMany, '1', true)}
+                          {openingMoreOpen && <div className={withCarton && packsIn > 1 ? 'col-span-2' : undefined}>{countInput('product-stock-qty', stockQty, setStockQty, `loose ${many}`, 'any', true)}</div>}
+                        </div>
+                        {!openingMoreOpen && <button type="button" className={cn(linkBtn, 'mt-2 block')} onClick={() => setOpeningMoreOpen(true)}>+ Add {withCarton && packsIn > 1 ? `${packWordMany} or ` : ''}loose {many}</button>}
+                        {openingTotal > 0 && <span className={hint}>That's {quantityOf(openingTotal, unit)} in total.</span>}
+                      </>
+                    ) : (
+                      <div className="max-w-60">{countInput('product-stock-qty', stockQty, setStockQty, many)}</div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tray px-3 py-2.5 text-sm">
+                    <span>In stock now: <strong className="tabular-nums">{quantityOf(Number(stockQty) || 0, unit)}</strong>{packOn && size > 1 && splitStock(Number(stockQty) || 0, shape) ? <span className="text-ink-3"> ({splitStock(Number(stockQty) || 0, shape)})</span> : null}</span>
+                    {productId && <Link className="text-[13px] font-semibold text-brand" to={`/inventory/stock?productId=${productId}`}>Change stock</Link>}
+                  </div>
+                )}
+                <div className="max-w-60">
+                  <label className={label} htmlFor="product-reorder-level">Warn me when it falls to</label>
+                  {countInput('product-reorder-level', reorderLevel, setReorderLevel, many)}
                 </div>
-                {isNew && !packOn && <FormField id="product-stock-qty" label="How many you have now" type="number" min={0} step="any" value={stockQty} onChange={setStockQty} />}
-                <FormField id="product-reorder-level" label="Warn me when it drops to" type="number" min={0} step="any" value={reorderLevel} onChange={setReorderLevel} />
-              </div>
+                <span className={hint}>Leave at 0 to be warned only when it runs out.</span>
+              </>
             ) : (
-              <p className="m-0 text-[13px] text-ink-3">Stock isn't tracked for this product (good for services or made-to-order items).</p>
+              <p className="m-0 text-[13px] text-ink-3">Stock isn't counted for this product. Good for services or made-to-order items.</p>
             )}
-
-            <div className="mt-2 rounded-xl border border-line p-4">
-              <label className="flex cursor-pointer items-start gap-3">
-                <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={packOn} onChange={(e) => setPackOn(e.target.checked)} />
-                <span>
-                  <span className="block text-sm font-semibold text-ink">Also sell by the carton</span>
-                  <span className="block text-[13px] text-ink-3">Buy in bulk and sell either way. Stock stays in {unitWord(unit, 2)}: selling a carton takes all its {unitWord(unit, 2)} off.</span>
-                </span>
-              </label>
-              {packOn && (
-                <div className="mt-4 grid gap-x-4 sm:grid-cols-3">
-                  <FormField id="product-pack-name" label="Called" value={packName} onChange={setPackName} maxLength={30} hint="Carton, pack, crate, bag…" />
-                  <FormField id="product-pack-size" label={`${unitWord(unit, 2)[0].toUpperCase()}${unitWord(unit, 2).slice(1)} in one`} type="number" min={2} step="any" value={packSize} onChange={setPackSize} required hint="e.g. 24" />
-                  <FormField id="product-pack-price" label={`Price per ${packName.toLowerCase() || 'carton'}`} type="number" min={0} step="any" value={packPrice} onChange={setPackPrice} disabled={!isNew && !canEditPrice}
-                    hint={Number(packSize) > 1 && Number(sellingPrice) > 0 ? `Empty = ${formatMoney(Number(packSize) * Number(sellingPrice))} (${packSize} × ${formatMoney(Number(sellingPrice))})` : 'Your wholesale price'} />
-                  {isNew && trackInventory && (
-                    <>
-                      <FormField id="product-opening-packs" label={`${packName || 'Cartons'} you have now`} type="number" min={0} step="1" value={openingPacks} onChange={setOpeningPacks} />
-                      <FormField id="product-stock-qty" label={`Plus loose ${unitWord(unit, 2)}`} type="number" min={0} step="any" value={stockQty} onChange={setStockQty}
-                        hint={Number(packSize) > 1 ? `= ${toPieces(Number(openingPacks), Number(stockQty), { packSize: Number(packSize) })} ${unitWord(unit, 2)} in stock` : undefined} />
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
           </Card>
 
           {config.attributeFields.length > 0 && (
@@ -402,9 +577,9 @@ export default function ProductFormPage() {
               {section('status-title', 'Status')}
               <label className="sr-only" htmlFor="product-status">Status</label>
               <select id="product-status" className={inputClass} value={status} onChange={(e) => setStatus(e.target.value as 'active' | 'inactive' | 'archived')}>
-                <option value="active">Active: shows at checkout</option>
-                <option value="inactive">Inactive: hidden from checkout</option>
-                <option value="archived">Archived</option>
+                <option value="active">Active: shows on the sell screen</option>
+                <option value="inactive">Inactive: hidden from the sell screen</option>
+                <option value="archived">Archived: kept for your records only</option>
               </select>
               {canDelete && !readOnly && (
                 <button type="button" className="mt-4 text-[13px] font-semibold text-danger" onClick={handleDelete}>Delete product</button>

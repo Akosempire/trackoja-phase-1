@@ -89,6 +89,8 @@ async function invoke<T>(body: Record<string, unknown>): Promise<T> {
       try {
         const payload = await context.json();
         if (typeof payload?.error === 'string') throw new Error(payload.error);
+        // e.g. Supabase's "Requested function was not found" when the function isn't deployed
+        if (typeof payload?.message === 'string') throw new Error(payload.message);
       } catch (cause) {
         if (cause instanceof Error && cause.message !== 'Unexpected end of JSON input') throw cause;
       }

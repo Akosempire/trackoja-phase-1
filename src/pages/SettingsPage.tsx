@@ -12,11 +12,13 @@ import { StateBlock } from '../components/ui/StateBlock';
 import { BUSINESS_CATEGORIES, type BusinessCategory } from '../config/businessModules';
 import type { Store } from '../types';
 import { ThemeSelect } from '../components/ThemeSelect';
+import { TextSizeSelect } from '../components/TextSizeSelect';
 import { UsetallyConnection } from '../components/UsetallyConnection';
 import { DailyEmailCard, PrivacyDataCard } from '../components/PrivacyData';
 import { DiscountLimitCard } from '../components/settings/DiscountLimitCard';
 import { useToast } from '../components/ui/Toast';
 import { Card, CardHead, Page, PageHeader, btn, cn } from '../components/kit';
+import { errorMessage } from '../utils/errors';
 
 export default function SettingsPage() {
   const toast = useToast();
@@ -38,6 +40,8 @@ export default function SettingsPage() {
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [store, setStore] = useState<Store | null>(null);
+  // the details show as a summary; the form opens on Edit
+  const [editingDetails, setEditingDetails] = useState(false);
 
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [pendingCategory, setPendingCategory] = useState<BusinessCategory | ''>(currentCategory);
@@ -62,7 +66,7 @@ export default function SettingsPage() {
         setCity(s.city ?? '');
         setState(s.state ?? '');
       })
-      .catch((err) => setError(err.message ?? 'Failed to load store'))
+      .catch((err) => setError(errorMessage(err, 'load your store')))
       .finally(() => setLoading(false));
   }, [storeId]);
 
@@ -83,11 +87,12 @@ export default function SettingsPage() {
         state: state || undefined,
       });
       setStore(updated);
+      setEditingDetails(false);
       toast.update(toastId, { variant: 'success', message: 'Settings saved', description: 'Your store details are up to date.' });
     } catch (err: any) {
-      const message = err.message ?? 'Failed to save settings';
+      const message = errorMessage(err, 'save settings');
       setError(message);
-      toast.update(toastId, { variant: 'error', message: 'Settings were not saved', description: message });
+      toast.update(toastId, { variant: 'error', message: 'Settings not saved', description: message });
     } finally {
       setSaving(false);
     }
@@ -107,7 +112,7 @@ export default function SettingsPage() {
       setShowCategoryPicker(false);
       toast.update(toastId, { variant: 'success', message: 'Business type updated' });
     } catch (err: any) {
-      const message = err.message ?? 'Failed to update business type';
+      const message = errorMessage(err, 'change the business type');
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Business type was not updated', description: message });
     } finally {
@@ -126,36 +131,44 @@ export default function SettingsPage() {
       <div className="flex flex-col gap-4 lg:gap-6">
         {!store ? (
           <Card>
-            <StateBlock variant="unavailable" title="No store selected" body="Choose a workspace before changing store settings." />
+            <StateBlock variant="unavailable" title="No store selected" body="Choose a store first." />
           </Card>
         ) : (
           <Card>
-            <form onSubmit={handleSubmit} aria-labelledby="store-details-title">
-              <CardHead title={<span id="store-details-title">Store details</span>}
-                hint={canUpdate ? 'Shown on receipts and invoices' : 'Only managers with store access can change these details'} />
-              <FormField id="store-name" label="Store name" value={name} onChange={setName} required disabled={!canUpdate} />
-              <div className="grid gap-x-4 sm:grid-cols-2">
-                <FormField id="store-phone" label="Phone" value={phone} onChange={setPhone} placeholder="Optional" disabled={!canUpdate} />
-                <FormField id="store-email" label="Email" type="email" value={email} onChange={setEmail} placeholder="Optional" disabled={!canUpdate} />
-              </div>
-              <FormField id="store-address" label="Address" value={address} onChange={setAddress} placeholder="Optional" disabled={!canUpdate} />
-              <div className="grid gap-x-4 sm:grid-cols-2">
-                <FormField id="store-city" label="City" value={city} onChange={setCity} placeholder="Optional" disabled={!canUpdate} />
-                <FormField id="store-state" label="State" value={state} onChange={setState} placeholder="Optional" disabled={!canUpdate} />
-              </div>
-              <div className="grid gap-x-4 sm:grid-cols-2">
-                <FormField id="store-currency" label="Currency" value={store.currency} onChange={() => {}} disabled />
-                <FormField id="store-timezone" label="Timezone" value={store.timezone} onChange={() => {}} disabled />
-              </div>
-
-              {canUpdate && (
-                <div className="mt-2 flex justify-end border-t border-line pt-4">
-                  <Button type="submit" loading={saving} className="w-full sm:w-auto">
-                    Save changes
-                  </Button>
+            {editingDetails ? (
+              <form onSubmit={handleSubmit} aria-labelledby="store-details-title">
+                <CardHead title={<span id="store-details-title">Store details</span>} hint="Shown on receipts and invoices" />
+                <FormField id="store-name" label="Store name" value={name} onChange={setName} required />
+                <div className="grid gap-x-4 sm:grid-cols-2">
+                  <FormField id="store-phone" label="Phone" value={phone} onChange={setPhone} placeholder="Optional" />
+                  <FormField id="store-email" label="Email" type="email" value={email} onChange={setEmail} placeholder="Optional" />
                 </div>
-              )}
-            </form>
+                <FormField id="store-address" label="Address" value={address} onChange={setAddress} placeholder="Optional" />
+                <div className="grid gap-x-4 sm:grid-cols-2">
+                  <FormField id="store-city" label="City" value={city} onChange={setCity} placeholder="Optional" />
+                  <FormField id="store-state" label="State" value={state} onChange={setState} placeholder="Optional" />
+                </div>
+                <div className="mt-2 flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+                  <Button type="button" variant="ghost" onClick={() => setEditingDetails(false)}>Cancel</Button>
+                  <Button type="submit" loading={saving} className="w-full sm:w-auto">Save changes</Button>
+                </div>
+              </form>
+            ) : (
+              <section aria-labelledby="store-details-title">
+                <div className="flex items-start justify-between gap-3">
+                  <CardHead title={<span id="store-details-title">Store details</span>}
+                    hint={canUpdate ? 'Shown on receipts and invoices' : 'Only managers with store access can change these details'} />
+                  {canUpdate && <Button variant="outline" onClick={() => setEditingDetails(true)} className="shrink-0">Edit</Button>}
+                </div>
+                <div className="text-sm text-ink-2">
+                  <p className="m-0 font-semibold text-ink">{store.name}</p>
+                  {[store.phone, store.email].filter(Boolean).length > 0 && <p className="m-0 mt-0.5">{[store.phone, store.email].filter(Boolean).join(' · ')}</p>}
+                  {[store.address, store.city, store.state].filter(Boolean).length > 0 && <p className="m-0 mt-0.5">{[store.address, store.city, store.state].filter(Boolean).join(', ')}</p>}
+                  {canUpdate && !store.phone && !store.address && <button type="button" className="mt-2 text-[13px] font-semibold text-brand" onClick={() => setEditingDetails(true)}>+ Add phone and address for receipts</button>}
+                  <p className="m-0 mt-2 text-xs text-ink-3">{store.currency} · {store.timezone}</p>
+                </div>
+              </section>
+            )}
           </Card>
         )}
 
@@ -223,6 +236,7 @@ export default function SettingsPage() {
 
         <Card aria-label="Appearance" className="[&_.tl-theme]:text-[15px] [&_.tl-theme]:font-semibold [&_.tl-theme]:text-ink [&_select]:h-9 [&_select]:font-normal">
           <ThemeSelect />
+          <div className="mt-4 border-t border-line pt-4"><TextSizeSelect /></div>
         </Card>
       </div>
     </Page>

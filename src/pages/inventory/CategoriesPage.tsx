@@ -7,8 +7,11 @@ import { FormField } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { Card, CardHead, Empty, Page, PageHeader, cn, inputClass } from '../../components/kit';
 import type { ProductCategory } from '../../types';
+import { errorMessage } from '../../utils/errors';
+import { useConfirm } from '../../components/ui/Confirm';
 
 export default function CategoriesPage() {
+  const askConfirm = useConfirm();
   const { user, profile } = useAuth();
   const { hasPermission, loading: permsLoading } = usePermissions();
   const storeId = profile?.currentStoreId;
@@ -32,7 +35,7 @@ export default function CategoriesPage() {
     setLoading(true);
     CategoryService.getCategories(storeId)
       .then(setCategories)
-      .catch((err) => setError(err.message ?? 'Failed to load categories'))
+      .catch((err) => setError(errorMessage(err, 'load categories')))
       .finally(() => setLoading(false));
   };
 
@@ -77,21 +80,21 @@ export default function CategoriesPage() {
       resetForm();
       loadCategories();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to save category');
+      setError(errorMessage(err, 'save the category'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (categoryId: string) => {
-    if (!confirm('Delete this category? Products in it will become uncategorized.')) return;
+    if (!(await askConfirm({ title: 'Delete this category?', consequence: 'Its products stay, but they won\'t have a category until you give them one.', confirmLabel: 'Delete category', danger: true }))) return;
     setError(null);
     try {
       await CategoryService.deleteCategory(categoryId);
       if (editingId === categoryId) resetForm();
       loadCategories();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to delete category');
+      setError(errorMessage(err, 'delete the category'));
     }
   };
 
@@ -105,7 +108,7 @@ export default function CategoriesPage() {
     <Page>
       <PageHeader
         title="Categories"
-        subtitle="Organize your products for browsing and filtering."
+        subtitle="Group your products so they're quicker to find."
       />
 
       {error && <div className="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</div>}

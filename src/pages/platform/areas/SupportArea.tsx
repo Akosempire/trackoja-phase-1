@@ -23,6 +23,7 @@ import { Timeline, type TimelineEntry } from '../../../components/ui/Timeline';
 import { useToast } from '../../../components/ui/Toast';
 import { PLATFORM_AREAS } from '../../../config/platformAreas';
 import { formatDateTime, formatNumber, formatRelative, humaniseToken } from '../../../utils/format';
+import { errorMessage } from '../../../utils/errors';
 
 const AREA = PLATFORM_AREAS.find((area) => area.id === 'support')!;
 
@@ -77,7 +78,7 @@ function useSupportData(search: string, allowed: boolean) {
     } catch (cause) {
       setBusinesses([]);
       setSelected(null);
-      setDirectoryError(cause instanceof Error ? cause.message : 'Could not list businesses.');
+      setDirectoryError(errorMessage(cause, 'list businesses'));
     } finally {
       setDirectoryLoading(false);
     }
@@ -105,7 +106,7 @@ function useSupportData(search: string, allowed: boolean) {
       setNotes(await PlatformAdminService.listSupportNotes(orgId, 100));
     } catch (cause) {
       setNotes([]);
-      setNotesError(cause instanceof Error ? cause.message : 'Could not load support notes.');
+      setNotesError(errorMessage(cause, 'load support notes'));
     } finally {
       setNotesLoading(false);
     }
@@ -214,7 +215,7 @@ export default function SupportArea() {
     } catch (cause) {
       // The server's own message: a permission refusal or a rejected note type
       // has to reach the operator unchanged.
-      setNoteError(cause instanceof Error ? cause.message : 'Could not record the note.');
+      setNoteError(errorMessage(cause, 'record the note'));
     } finally {
       setSaving(false);
     }

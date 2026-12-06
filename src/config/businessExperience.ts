@@ -244,7 +244,7 @@ function retailLike(overrides: Partial<BusinessExperience> = {}): BusinessExperi
       { label: 'Sales summary', implemented: true },
       { label: 'Payment methods', implemented: true },
       { label: 'Top products', implemented: true },
-      { label: 'Inventory valuation', implemented: true },
+      { label: 'Stock value', implemented: true },
       { label: 'Profit summary', implemented: true },
       { label: 'Expenses', implemented: false, gap: 'No expense records yet.' },
     ],
@@ -281,7 +281,7 @@ const RAW_EXPERIENCES: Record<BusinessCategory, BusinessExperience> = {
     primaryAction: { label: 'New order', route: '/sales/checkout', implemented: true },
     secondaryActions: [
       { label: 'Add menu item', route: '/inventory/products/new', implemented: true },
-      { label: 'Open kitchen queue', route: '/kitchen', implemented: true },
+      { label: 'Open kitchen', route: '/kitchen', implemented: true },
     ],
     terminology: {
       record: 'Order',
@@ -678,7 +678,7 @@ const RAW_EXPERIENCES: Record<BusinessCategory, BusinessExperience> = {
       { label: 'Length sold', implemented: false, gap: 'Needs unit-aware sales reporting.' },
       { label: 'Revenue by fabric', implemented: true },
       { label: 'Remaining quantity by roll', implemented: false, gap: 'list_remaining_rolls exists; no report screen.' },
-      { label: 'Stock adjustments', implemented: false, gap: 'Needs a lot movement report.' },
+      { label: 'Stock changes', implemented: false, gap: 'Needs a lot movement report.' },
     ],
     emptyStates: {
       dashboard: 'No fabric yet. Add a fabric and receive your first roll.',
@@ -790,7 +790,7 @@ const RAW_EXPERIENCES: Record<BusinessCategory, BusinessExperience> = {
       OVERVIEW(),
       live('sales', 'Sales', '/sales/history', 'sales', 'sales:view'),
       live('products', 'Products', '/inventory/products', 'products', 'inventory:view'),
-      live('batches', 'Stock & Batches', '/inventory/lots', 'expiry', 'inventory:view'),
+      live('batches', 'Stock and batches', '/inventory/lots', 'expiry', 'inventory:view'),
       live('expiry', 'Expiry', '/pharmacy/expiry', 'expiry', 'inventory:view'),
       wanted('purchases', 'Purchases', '/purchases', 'payments', 'No purchase records exist yet.'),
       wanted('suppliers', 'Suppliers', '/suppliers', 'customers', 'No supplier records exist yet.'),
@@ -878,8 +878,8 @@ const RAW_EXPERIENCES: Record<BusinessCategory, BusinessExperience> = {
     reports: [
       { label: 'Sales summary', implemented: true },
       { label: 'Top products', implemented: true },
-      { label: 'Batch movement', implemented: false, gap: 'Lot movements are recorded; no report screen.' },
-      { label: 'Expiry exposure', implemented: false, gap: 'list_expiring_stock exists; no report screen.' },
+      { label: 'Batch history', implemented: false, gap: 'Lot movements are recorded; no report screen.' },
+      { label: 'Stock near expiry', implemented: false, gap: 'list_expiring_stock exists; no report screen.' },
       { label: 'Purchases', implemented: false, gap: 'No purchase records yet.' },
     ],
     emptyStates: {
@@ -913,7 +913,7 @@ const RAW_EXPERIENCES: Record<BusinessCategory, BusinessExperience> = {
       record: 'Sale',
       recordPlural: 'Sales',
       lineItem: 'Unit',
-      stock: 'Serialized stock',
+      stock: 'Items with serial numbers',
       customer: 'Customer',
     },
     stock: {
@@ -958,7 +958,7 @@ const RAW_EXPERIENCES: Record<BusinessCategory, BusinessExperience> = {
     ],
     reports: [
       { label: 'Sales by product', implemented: true },
-      { label: 'Serialized stock', implemented: false, gap: 'Needs a unit register report.' },
+      { label: 'Items with serial numbers', implemented: false, gap: 'Needs a unit register report.' },
       { label: 'Margin', implemented: true },
       { label: 'Returns', implemented: true },
       { label: 'Warranty activity', implemented: false, gap: 'No warranty record exists.' },
@@ -1158,10 +1158,10 @@ const RAW_EXPERIENCES: Record<BusinessCategory, BusinessExperience> = {
       },
     ],
     reports: [
-      { label: 'Quote conversion', implemented: false, gap: 'Needs the quote record.' },
+      { label: 'Quotes that became orders', implemented: false, gap: 'Needs the quote record.' },
       { label: 'Sales by product', implemented: true },
       { label: 'Outstanding orders', implemented: false, gap: 'Needs the order record.' },
-      { label: 'Receivables', implemented: true },
+      { label: 'Owed to you', implemented: true },
     ],
     emptyStates: {
       dashboard: 'No quotes yet. Add your materials, then create your first quote.',

@@ -7,6 +7,7 @@ import { PageLoader } from '../../../components/ui/PageLoader';
 import { RestockService, type PurchaseRow } from '../../../services/restock.service';
 import { formatDate, formatMoney } from '../../../utils/format';
 import { RestockNav } from './RestockNav';
+import { errorMessage } from '../../../utils/errors';
 
 /** /inventory/restock: what needs attention in stock, and recent deliveries. */
 export default function RestockHubPage() {
@@ -30,19 +31,19 @@ export default function RestockHubPage() {
       low: low.length, out: low.filter((l) => l.stockQty <= 0).length,
       owed: money ? sup.reduce((a, x) => a + (x.owed ?? 0), 0) : null, suppliers: sup.length,
       inbound: tr.filter((t) => t.direction === 'in' && t.status === 'in_transit').length, counting: Boolean(count), recent: recent.slice(0, 6),
-    })).catch((e) => setError(e.message));
+    })).catch((e) => setError(errorMessage(e, 'load restock')));
   }, [storeId, money]);
 
   if (!s && !error) return <PageLoader />;
   const tiles = s ? [
-    { to: '/inventory/low-stock', label: 'Running low', value: String(s.low), hint: s.out ? `${s.out} out of stock` : 'At or below reorder level', tone: s.low ? 'warn' : undefined },
+    { to: '/inventory/low-stock', label: 'Running low', value: String(s.low), hint: s.out ? `${s.out} out of stock` : 'At or below the warning level', tone: s.low ? 'warn' : undefined },
     { to: '/inventory/suppliers', label: 'You owe suppliers', value: s.owed === null ? '—' : formatMoney(s.owed), hint: `${s.suppliers} supplier${s.suppliers === 1 ? '' : 's'}`, tone: s.owed ? 'danger' : undefined },
-    { to: '/inventory/transfers', label: 'Arriving from branches', value: String(s.inbound), hint: s.inbound ? 'Confirm what arrived' : 'Nothing on the way' },
+    { to: '/inventory/transfers', label: 'Arriving from your other stores', value: String(s.inbound), hint: s.inbound ? 'Confirm what arrived' : 'Nothing on the way' },
     { to: '/inventory/count', label: 'Stock count', value: s.counting ? 'In progress' : 'None open', hint: s.counting ? 'Continue counting' : 'Count the shelf and fix the numbers' },
   ] : [];
   return (
     <Page>
-      <PageHeader title="Restock" subtitle="Deliveries, suppliers, counts and branch transfers"
+      <PageHeader title="Restock" subtitle="Deliveries, suppliers, stock counts and transfers between stores"
         actions={hasPermission('purchase:create') ? <Link className={btn('primary')} to="/inventory/receive">Receive stock</Link> : undefined} />
       <RestockNav />
       {error && <p className="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</p>}

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { containDialogFocus } from '../../utils/dialog-focus';
 import { Button } from './Button';
 import { FormField } from './FormField';
+import { errorMessage } from '../../utils/errors';
 
 interface DialogProps {
   open: boolean;
@@ -67,7 +68,7 @@ export function Dialog({ open, onClose, title, description, children, footer, wi
               <p className="dialog-sub" id={descriptionId}>{description}</p>
             )}
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close dialog">
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
             ×
           </button>
         </div>
@@ -132,7 +133,7 @@ export function ConfirmDialog({
       await onConfirm(reason.trim());
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The action failed.');
+      setError(errorMessage(cause, 'finish this'));
     } finally {
       setBusy(false);
     }

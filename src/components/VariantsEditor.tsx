@@ -5,6 +5,7 @@ import { Card, cn, inputClass } from './kit';
 import { VariantService } from '../services/variant.service';
 import { combine, parseValues, variantLabel, variantProblems, type VariantDraft, type VariantOption } from '../utils/variants';
 import { formatMoney } from '../utils/format';
+import { errorDetail } from '../utils/errors';
 
 /**
  * Product → Sizes and colours. Up to two options (e.g. Size, Colour); every
@@ -47,7 +48,7 @@ export function VariantsEditor({ productId, baseSku, basePrice, initialOptions, 
       toast.success(n ? `${n} size/colour combination${n === 1 ? '' : 's'} saved` : 'Sizes and colours removed', trackInventory && n ? { description: `Stock is now ${total} in total.` } : undefined);
       onSaved?.(total);
     } catch (e) {
-      toast.error('Not saved', { description: e instanceof Error ? e.message : 'Try again.' });
+      toast.error('Not saved', { description: errorDetail(e) });
     } finally { setSaving(false); }
   }
 

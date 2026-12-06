@@ -13,14 +13,15 @@ import type { InventoryMovement, Product } from '../../types';
 import { movementLabel } from '../../utils/movement-labels';
 import { countCorrection, countSummary } from '../../utils/stock-count';
 import { useToast } from '../../components/ui/Toast';
+import { errorMessage } from '../../utils/errors';
 
 type AdjustmentMovementType = 'replenishment' | 'transfer_in' | 'transfer_out' | 'adjustment';
 
 /** The reason choices, written the way a shop owner would say them. */
 const MOVEMENT_CHOICES: Array<{ value: AdjustmentMovementType; title: string; hint: string; sign: '+' | '−' | '±' }> = [
   { value: 'replenishment', title: 'New stock arrived', hint: 'Delivery or purchase from a supplier', sign: '+' },
-  { value: 'transfer_in', title: 'Transfer in', hint: 'Received from another branch', sign: '+' },
-  { value: 'transfer_out', title: 'Transfer out', hint: 'Sent to another branch', sign: '−' },
+  { value: 'transfer_in', title: 'Transfer in', hint: 'Received from another store', sign: '+' },
+  { value: 'transfer_out', title: 'Transfer out', hint: 'Sent to another store', sign: '−' },
   { value: 'adjustment', title: 'Count correction', hint: 'Enter what you counted; we work out the difference', sign: '±' },
 ];
 
@@ -65,7 +66,7 @@ export default function StockAdjustmentPage() {
           setProductId(tracked[0].id);
         }
       })
-      .catch((err) => setError(err.message ?? 'Failed to load products'))
+      .catch((err) => setError(errorMessage(err, 'load products')))
       .finally(() => setLoading(false));
   }, [storeId]);
 
@@ -95,7 +96,7 @@ export default function StockAdjustmentPage() {
 
     setSaving(true);
     setError(null);
-    const toastId = toast.loading('Recording stock movement…', { dedupeKey: 'stock-adjustment' });
+    const toastId = toast.loading('Updating stock…', { dedupeKey: 'stock-adjustment' });
     try {
       await InventoryService.adjustStock(storeId, {
         productId,
@@ -111,7 +112,7 @@ export default function StockAdjustmentPage() {
       setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
       loadMovements(productId);
     } catch (err: any) {
-      const message = err.message ?? 'Failed to record stock movement';
+      const message = errorMessage(err, 'change the stock');
       setError(message);
       toast.update(toastId, { variant: 'error', message: 'Stock was not updated', description: message });
     } finally {
@@ -135,21 +136,21 @@ export default function StockAdjustmentPage() {
   return (
     <Page>
       <PageHeader
-        title="Adjust stock"
-        subtitle="Quick one-off corrections. For deliveries, counts and branch transfers use Restock."
-        actions={<Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/inventory/restock">Open Restock</Link>}
+        title="Change stock"
+        subtitle="Quick one-off fixes. For deliveries, stock counts and transfers between stores, use Restock."
+        actions={<Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/inventory/restock">Go to Restock</Link>}
       />
 
       {error && <div className="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</div>}
 
       {products.length === 0 ? (
         <Empty
-          title="No tracked inventory yet"
-          body="Turn on inventory tracking for a product before recording stock movements."
+          title="No products have stock counting on"
+          body="Turn on Track stock for a product first, then change its stock here."
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-5 lg:gap-6">
-          <form onSubmit={handleSubmit} className="min-w-0 lg:col-span-3" aria-label="Record a stock movement">
+          <form onSubmit={handleSubmit} className="min-w-0 lg:col-span-3" aria-label="Change stock">
             <Card>
               <div className="mb-5">
                 <label className={label} htmlFor="stock-product">
@@ -163,14 +164,14 @@ export default function StockAdjustmentPage() {
                 >
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} ({p.stockQty} {p.unit})
+                      {p.name} ({stockQuantity(p.stockQty, p.unit)})
                     </option>
                   ))}
                 </select>
               </div>
 
               <fieldset className="m-0 mb-5 min-w-0 border-0 p-0">
-                <legend className={cn(label, "p-0")}>Movement type</legend>
+                <legend className={cn(label, "p-0")}>What happened?</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {MOVEMENT_CHOICES.map((choice) => {
                     const active = movementType === choice.value;
@@ -243,18 +244,18 @@ export default function StockAdjustmentPage() {
               />
 
               <Button type="submit" loading={saving} className="w-full">
-                Record movement
+                Update stock
               </Button>
             </Card>
           </form>
 
           <Card padded={false} className="min-w-0 self-start overflow-hidden lg:col-span-2" aria-labelledby="recent-movements-title">
             <div className="px-4 pb-3 pt-4 sm:px-5">
-              <h2 id="recent-movements-title" className="m-0 text-[15px] font-semibold text-ink">Recent movements</h2>
+              <h2 id="recent-movements-title" className="m-0 text-[15px] font-semibold text-ink">Recent stock changes</h2>
               {selectedProduct && <p className="m-0 mt-0.5 truncate text-[13px] text-ink-3">{selectedProduct.name}</p>}
             </div>
             {movements.length === 0 ? (
-              <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No movements recorded yet.</p>
+              <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No stock changes yet.</p>
             ) : (
               <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
                 {movements.map((m) => (

@@ -16,7 +16,7 @@ function destination(pathname: string): BackDestination | null {
     return { to: '/inventory/products', label: 'Back to products' };
   }
   if (['/inventory/categories', '/inventory/stock', '/inventory/lots'].includes(pathname)) {
-    return { to: '/inventory/products', label: 'Back to inventory' };
+    return { to: '/inventory/products', label: 'Back to products' };
   }
 
   if (['/inventory/receive', '/inventory/suppliers', '/inventory/count', '/inventory/transfers', '/inventory/low-stock'].includes(pathname)) {

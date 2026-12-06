@@ -9,6 +9,7 @@ import { Card, Page, PageHeader, btn, cn, inputClass } from '../../components/ki
 import { code128Svg, isCode128B } from '../../utils/code128';
 import { variantLabel } from '../../utils/variants';
 import { formatMoney } from '../../utils/format';
+import { errorMessage } from '../../utils/errors';
 
 /**
  * /inventory/labels?ids=a,b: barcode labels (name, price, Code 128) for a
@@ -55,7 +56,7 @@ export default function LabelsPage() {
         }
         if (alive) setLines(out);
       } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : 'Could not load these products');
+        if (alive) setError(errorMessage(e, 'load these products'));
       }
     })();
     return () => { alive = false; };

@@ -12,6 +12,7 @@ import { CashierSwitch } from '../../components/till/CashierSwitch';
 import { TillService, type TillNumbers } from '../../services/till.service';
 import { NGN_DENOMINATIONS, countTotal, differenceTone } from '../../utils/cash-count';
 import { formatMoney } from '../../utils/format';
+import { errorMessage, errorDetail } from '../../utils/errors';
 
 /**
  * /till: open the till with a float, see what should be in the drawer, record
@@ -33,16 +34,17 @@ export default function TillPage() {
 
   const load = useCallback(() => {
     if (!storeId) { setLoading(false); return; }
-    Promise.all([TillService.current(storeId), TillService.isRequired(storeId)])
+    // the "till required" setting is secondary: if it can't load, treat it as off
+    Promise.all([TillService.current(storeId), TillService.isRequired(storeId).catch(() => false)])
       .then(([t, r]) => { setTill(t); setRequired(r); setError(null); })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load the till'))
+      .catch((e) => setError(errorMessage(e, 'load the till')))
       .finally(() => setLoading(false));
   }, [storeId]);
   useEffect(load, [load]);
 
   if (permsLoading || loading) return <PageLoader />;
   if (!storeId || !canSell) {
-    return <Page width="form"><Card><StateBlock variant="unavailable" title="Till not available" body="You need permission to sell in this branch to use the till." /></Card></Page>;
+    return <Page width="form"><Card><StateBlock variant="unavailable" title="Till not available" body="You need permission to sell in this store to use the till." /></Card></Page>;
   }
 
   return (
@@ -56,14 +58,14 @@ export default function TillPage() {
         <Card className="mt-4 flex items-center justify-between gap-3 lg:mt-6">
           <div className="min-w-0">
             <h2 className="m-0 text-[15px] font-semibold text-ink">Require an open till to sell</h2>
-            <p className="m-0 mt-0.5 text-[13px] text-ink-3">When on, checkout is blocked until someone opens the till.</p>
+            <p className="m-0 mt-0.5 text-[13px] text-ink-3">When on, nobody can sell until the till is open.</p>
           </div>
           <label className="relative inline-flex shrink-0 cursor-pointer items-center">
             <input type="checkbox" className="peer sr-only" checked={required} aria-label="Require an open till to sell"
               onChange={async (e) => {
                 const next = e.target.checked; setRequired(next);
                 try { await TillService.setRequired(storeId, next); toast.success(next ? 'Open till required' : 'Open till not required'); }
-                catch (err) { setRequired(!next); toast.error('Not changed', { description: err instanceof Error ? err.message : undefined }); }
+                catch (err) { setRequired(!next); toast.error('Not changed', { description: errorDetail(err) }); }
               }} />
             <span className="h-6 w-11 rounded-full bg-line-strong transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-brand peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-brand/20" />
           </label>
@@ -83,7 +85,7 @@ function OpenForm({ storeId, onOpened }: { storeId: string; onOpened: (t: TillNu
       <form className="flex flex-col gap-4" onSubmit={async (e) => {
         e.preventDefault(); setBusy(true); setError(null);
         try { onOpened(await TillService.open(storeId, Number(float) || 0)); }
-        catch (err) { setError(err instanceof Error ? err.message : 'Could not open the till'); }
+        catch (err) { setError(errorMessage(err, 'open the till')); }
         finally { setBusy(false); }
       }}>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Cash in the drawer (₦)
@@ -104,7 +106,7 @@ function OpenTill({ till, onChange, onClosed, toast }: {
   const [closing, setClosing] = useState(false);
   const cards = (
     <div className="grid grid-cols-2 gap-3 lg:gap-4">
-      <Stat label="Should be in the drawer" value={formatMoney(till.expectedCash)} hint={`Float ${formatMoney(till.openingFloat)}`} />
+      <Stat label="Should be in the drawer" value={formatMoney(till.expectedCash)} hint={`Started with ${formatMoney(till.openingFloat)}`} />
       <Stat label="Sales" value={formatMoney(till.salesTotal)} hint={`${till.salesCount} sale${till.salesCount === 1 ? '' : 's'}`} />
     </div>
   );
@@ -115,7 +117,7 @@ function OpenTill({ till, onChange, onClosed, toast }: {
         <h2 className="m-0 px-4 pb-2 pt-4 text-[15px] font-semibold text-ink sm:px-5">Cash so far</h2>
         <dl className="m-0 divide-y divide-line border-t border-line text-sm">
           {[
-            ['Opening float', till.openingFloat, ''],
+            ['Cash at opening', till.openingFloat, ''],
             ['Cash taken', till.cashTaken, '+'],
             ['Change given', till.changeGiven, '−'],
             ['Money in', till.cashIn, '+'],
@@ -170,7 +172,7 @@ function MoveDialog({ kind, onClose, onSave }: { kind: 'in' | 'out' | null; onCl
       description={kind === 'in' ? 'For example, extra change from the bank.' : 'For example, paying a supplier or taking cash to the bank.'}
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} onClick={async () => {
         setBusy(true); setError(null);
-        try { await onSave(Number(amount), reason); } catch (e) { setError(e instanceof Error ? e.message : 'Not saved'); } finally { setBusy(false); }
+        try { await onSave(Number(amount), reason); } catch (e) { setError(errorDetail(e)); } finally { setBusy(false); }
       }}>Save</Button></>}>
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Amount (₦)
@@ -204,7 +206,7 @@ function CloseDialog({ open, till, onClose, onClosed }: { open: boolean; till: T
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={!hasValue} onClick={async () => {
         setBusy(true); setError(null);
         try { onClosed(await TillService.close(till.sessionId, countedValue, notes)); }
-        catch (e) { setError(e instanceof Error ? e.message : 'Could not close the till'); } finally { setBusy(false); }
+        catch (e) { setError(errorMessage(e, 'close the till')); } finally { setBusy(false); }
       }}>Close till</Button></>}>
       <div className="flex flex-col gap-3">
         <div className="flex gap-1 rounded-lg bg-tray p-1 text-[13px] font-medium" role="group" aria-label="How to count">

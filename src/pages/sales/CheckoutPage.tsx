@@ -16,9 +16,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { formatMoney } from '../../utils/format';
-import { hasPack, lineName, lineQty, packPriceOf, splitStock, wholesalePriceOf } from '../../utils/packs';
+import { stockQuantity } from '../../utils/business-activity';
+import { cartonPieces, cartonPriceOf, hasCarton, hasPack, lineName, lineQty, packPriceOf, splitStock, wholesalePriceOf } from '../../utils/packs';
 
-type SellMode = 'retail' | 'wholesale' | 'pack';
+type SellMode = 'retail' | 'wholesale' | 'pack' | 'carton';
+/** "wholesale, pack or carton" */
+const orList = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}`);
 import { useAuth } from '../../contexts/AuthContext';
 import { useBusinessContext } from '../../contexts/BusinessContext';
 import { ProductService } from '../../services/product.service';
@@ -31,7 +34,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { StateBlock } from '../../components/ui/StateBlock';
 import { BarcodeScanner } from '../../components/BarcodeScanner';
-import { OfflineSalesService, isNetworkError } from '../../services/offlineSales.service';
+import { OfflineSalesService, isNetworkError, newClientSaleId } from '../../services/offlineSales.service';
 import { setCartCount } from '../../utils/cart-count';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useToast } from '../../components/ui/Toast';
@@ -57,6 +60,8 @@ import {
   shortcutFor, sortForRegister, writePref, type PaymentLine, type RegisterMethod,
 } from '../../utils/register';
 import type { Customer, CreateSaleRequest, Product, ProductCategory, ProductVariant, Sale, Store, StoreSettings, OrderType } from '../../types';
+import { errorMessage, errorDetail } from '../../utils/errors';
+import { useConfirm } from '../../components/ui/Confirm';
 
 interface CartLine {
   /** productId, or productId:variantId for a size/colour */
@@ -71,12 +76,12 @@ interface CartLine {
   quantity: number;
   trackInventory: boolean;
   stockQty: number;
-  /** Sold by the carton: quantity counts cartons, unitPrice is the carton price, stockQty is whole cartons */
-  pack?: { name: string; size: number };
+  /** Sold by the pack or carton: quantity counts packs/cartons, unitPrice is their price, stockQty is whole ones, size is pieces in one */
+  pack?: { name: string; size: number; unit?: 'carton' };
   /** Sold by the piece at the wholesale price */
   tier?: 'wholesale';
-  /** How else this product sells, so the line can switch: retail, wholesale (per piece) or by the carton */
-  sellAs?: { retail: number; wholesale: number | null; pack: { name: string; size: number; price: number } | null; pieceStock: number };
+  /** How else this product sells, so the line can switch: retail, wholesale (per piece), by the pack or by the carton */
+  sellAs?: { retail: number; wholesale: number | null; pack: { name: string; size: number; price: number } | null; carton?: { name: string; size: number; price: number } | null; pieceStock: number };
 }
 
 type Method = RegisterMethod | 'moniepoint_pos';
@@ -118,6 +123,7 @@ function setFieldValue(el: HTMLInputElement | HTMLTextAreaElement, value: string
 }
 
 export default function CheckoutPage() {
+  const askConfirm = useConfirm();
   const { profile, user } = useAuth();
   const { category, config } = useBusinessContext();
   const { hasPermission, roleName } = usePermissions();
@@ -151,6 +157,8 @@ export default function CheckoutPage() {
   // ---- the sale ----
   const [cart, setCart] = useState<CartLine[]>([]);
   const [lastKey, setLastKey] = useState<string | null>(null);
+  /** The cart line whose "sell as" choices are showing (hidden until the cashier asks) */
+  const [sellAsOpen, setSellAsOpen] = useState<string | null>(null);
   const [pickFor, setPickFor] = useState<Product | null>(null);
   const [customerSearch, setCustomerSearch] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -188,6 +196,8 @@ export default function CheckoutPage() {
   const [till, setTill] = useState<{ required: boolean; open: TillNumbers | null; loaded: boolean }>({ required: false, open: null, loaded: false });
   const [acting, setActing] = useState<ActingCashier | null>(null);
   const [scanning, setScanning] = useState(false);
+  /** A code the camera read that matches no product (shown under the camera) */
+  const [scanMiss, setScanMiss] = useState<string | null>(null);
   const [holdOpen, setHoldOpen] = useState(false);
   const [heldOpen, setHeldOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -229,7 +239,7 @@ export default function CheckoutPage() {
       StoreService.getStore(storeId).catch(() => null),
     ])
       .then(([p, c, cu, s, st]) => { if (!active) return; setProducts(p); setCategories(c); setCustomers(cu); setSettings(s); setStore(st); })
-      .catch((err) => { if (active) setLoadError(err instanceof Error ? err.message : 'Failed to load the register'); })
+      .catch((err) => { if (active) setLoadError(errorMessage(err, 'open the sell screen')); })
       .finally(() => { if (active) setLoading(false); });
     VariantService.forStore(storeId).then((v) => { if (active) setVariants(v); }).catch(() => undefined);
     return () => { active = false; };
@@ -362,8 +372,9 @@ export default function CheckoutPage() {
           const retail = variant?.sellingPrice ?? product.sellingPrice;
           const priced = { ...product, sellingPrice: retail };
           const wholesale = wholesalePriceOf(priced);
-          const pack = hasPack(product) ? { name: product.packName || 'Carton', size: product.packSize, price: packPriceOf(priced) } : null;
-          return wholesale != null || pack ? { sellAs: { retail, wholesale, pack, pieceStock: stock } } : {};
+          const pack = hasPack(product) ? { name: product.packName || 'Pack', size: product.packSize, price: packPriceOf(priced) } : null;
+          const carton = hasCarton(product) ? { name: product.cartonName || 'Carton', size: cartonPieces(product), price: cartonPriceOf(priced) } : null;
+          return wholesale != null || pack ? { sellAs: { retail, wholesale, pack, carton, pieceStock: stock } } : {};
         })(),
       }];
     });
@@ -411,7 +422,7 @@ export default function CheckoutPage() {
   };
 
   /** Switch a line between retail, wholesale (by the piece) and the carton (keeps the count, within stock) */
-  const lineMode = (l: CartLine): SellMode => (l.pack ? 'pack' : l.tier === 'wholesale' ? 'wholesale' : 'retail');
+  const lineMode = (l: CartLine): SellMode => (l.pack ? (l.pack.unit === 'carton' ? 'carton' : 'pack') : l.tier === 'wholesale' ? 'wholesale' : 'retail');
   /** Turn every line that has a wholesale price to wholesale (or back to retail); cartons stay cartons */
   const retier = (toWholesale: boolean) => setCart((prev) => {
     const out: CartLine[] = [];
@@ -419,7 +430,7 @@ export default function CheckoutPage() {
       const opt = l.sellAs;
       let next = l;
       if (opt && !l.pack && opt.wholesale != null && Boolean(l.tier) !== toWholesale) {
-        const base = l.key.replace(/:(pack|w)$/, '');
+        const base = l.key.replace(/:(pack|carton|w)$/, '');
         next = { ...l, key: toWholesale ? `${base}:w` : base, unitPrice: toWholesale ? opt.wholesale : opt.retail, tier: toWholesale ? 'wholesale' : undefined };
       }
       const same = out.find((o) => o.key === next.key);
@@ -459,17 +470,19 @@ export default function CheckoutPage() {
     const opt = line?.sellAs;
     if (!line || !opt || lineMode(line) === mode) return;
     if (mode === 'pack' && !opt.pack) return;
+    if (mode === 'carton' && !opt.carton) return;
     if (mode === 'wholesale' && opt.wholesale == null) return;
-    const baseKey = key.replace(/:(pack|w)$/, '');
-    const newKey = mode === 'pack' ? `${baseKey}:pack` : mode === 'wholesale' ? `${baseKey}:w` : baseKey;
-    const stock = mode === 'pack' ? Math.floor(opt.pieceStock / opt.pack!.size) : opt.pieceStock;
-    if (mode === 'pack' && line.trackInventory && !allowNegative && stock < 1) { const n = opt.pack!.name.toLowerCase(); toast.error(`Not enough for a whole ${n}`, { description: `${opt.pieceStock} left, a ${n} is ${opt.pack!.size}.` }); return; }
+    const bulk = mode === 'pack' ? opt.pack! : mode === 'carton' ? opt.carton! : null;
+    const baseKey = key.replace(/:(pack|carton|w)$/, '');
+    const newKey = bulk ? `${baseKey}:${mode}` : mode === 'wholesale' ? `${baseKey}:w` : baseKey;
+    const stock = bulk ? Math.floor(opt.pieceStock / bulk.size) : opt.pieceStock;
+    if (bulk && line.trackInventory && !allowNegative && stock < 1) { const n = bulk.name.toLowerCase(); toast.error(`Not enough for a whole ${n}`, { description: `${opt.pieceStock} left, a ${n} is ${bulk.size}.` }); return; }
     setCart((prev) => {
       const other = prev.find((l) => l.key === newKey);
       const cap = (q: number) => (line.trackInventory && !allowNegative ? Math.min(q, stock) : q);
       const switched: CartLine = { ...line, key: newKey, quantity: cap(line.quantity + (other?.quantity ?? 0)), stockQty: stock,
-        unitPrice: mode === 'pack' ? opt.pack!.price : mode === 'wholesale' ? opt.wholesale! : opt.retail,
-        pack: mode === 'pack' ? { name: opt.pack!.name, size: opt.pack!.size } : undefined,
+        unitPrice: bulk ? bulk.price : mode === 'wholesale' ? opt.wholesale! : opt.retail,
+        pack: bulk ? { name: bulk.name, size: bulk.size, ...(mode === 'carton' ? { unit: 'carton' as const } : {}) } : undefined,
         tier: mode === 'wholesale' ? 'wholesale' : undefined };
       return prev.filter((l) => l.key !== newKey).map((l) => (l.key === key ? switched : l));
     });
@@ -559,7 +572,9 @@ export default function CheckoutPage() {
     const payments = salePayments(payLines).map((p) => ({ method: p.method, amount: p.amount, reference: p.reference, pending: p.pending }));
     const notes = discountApproval && discount > 0 ? `Discount approved by ${discountApproval.by} (approval ${discountApproval.id})` : undefined;
     const request: CreateSaleRequest = {
-      items: cart.map((l) => ({ productId: l.productId, quantity: l.quantity, ...(l.variantId ? { variantId: l.variantId } : {}), ...(l.pack ? { unit: 'pack' as const, packSize: l.pack.size } : {}), ...(l.tier === 'wholesale' ? { price: 'wholesale' as const } : {}) })),
+      // one ID per sale: if the answer gets lost and the sale is sent again, it's recorded once
+      clientSaleId: newClientSaleId(),
+      items: cart.map((l) => ({ productId: l.productId, quantity: l.quantity, ...(l.variantId ? { variantId: l.variantId } : {}), ...(l.pack ? { unit: l.pack.unit === 'carton' ? 'carton' as const : 'pack' as const, packSize: l.pack.size } : {}), ...(l.tier === 'wholesale' ? { price: 'wholesale' as const } : {}) })),
       payments,
       customerId: selectedCustomer?.id,
       discountTotal: discount,
@@ -581,7 +596,7 @@ export default function CheckoutPage() {
       const sale = await SaleService.createSale(storeId, request);
       if (isRestaurant) {
         await SaleService.setOrderMeta(sale.id, orderType, 'new', orderType === 'dine_in' ? tableNumber : undefined)
-          .catch(() => toast.warning('Sale recorded, order details need attention', { description: 'Its restaurant order details could not be saved.' }));
+          .catch(() => toast.warning('Sale recorded, but not the order details', { description: "The sale is saved. The order type and table number weren't." }));
       }
       clearSale();
       setDone({ sale, total: sale.total, change: sale.changeDue ?? change, pending: anyPending });
@@ -590,7 +605,7 @@ export default function CheckoutPage() {
       setTill((t) => (t.open ? { ...t } : t));
     } catch (err) {
       if (isNetworkError(err)) { queueOffline(); return; }
-      const message = err instanceof Error ? err.message : 'Failed to complete sale';
+      const message = errorMessage(err, 'record the sale');
       // a manager's approval lasts 2 minutes: ask again rather than leave the sale stuck
       if (/wholesale customer or a manager/i.test(message) && wholesaleBy) {
         setWholesaleBy(null);
@@ -598,7 +613,7 @@ export default function CheckoutPage() {
         return;
       }
       setError(message);
-      toast.error('Sale could not be recorded', { description: message });
+      toast.error('Sale not recorded', { description: message });
     } finally {
       setSaving(false);
     }
@@ -607,9 +622,9 @@ export default function CheckoutPage() {
   const sendToPos = async () => {
     if (!storeId) return;
     if (!navigator.onLine) { setError('Connect to the internet before sending a POS payment request.'); return; }
-    if (!posTerminalId) { setError('Choose an active Moniepoint terminal in this branch.'); return; }
+    if (!posTerminalId) { setError('Choose an active Moniepoint terminal in this store.'); return; }
     if (cart.some((l) => l.variantId)) { setError("Moniepoint terminal payments don't support sizes and colours yet. Choose POS / card instead."); return; }
-    if (cart.some((l) => l.pack || l.tier)) { setError("Moniepoint terminal payments don't support carton or wholesale prices yet. Choose POS / card instead."); return; }
+    if (cart.some((l) => l.pack || l.tier)) { setError("Moniepoint terminal payments don't support pack, carton or wholesale prices yet. Choose POS / card instead."); return; }
     if (blockers.filter((b) => !b.includes('still to pay')).length) { setError(blockers[0]); return; }
     setSaving(true); setError(null);
     try {
@@ -623,12 +638,12 @@ export default function CheckoutPage() {
       setPosAttempt(attempt);
       if (attempt.status === 'failed' || attempt.status === 'cancelled') setRequestKey(crypto.randomUUID());
       if (attempt.status === 'successful' && attempt.saleId) await finishPos(attempt.saleId);
-      else if (attempt.status === 'unresolved') toast.warning('Payment status is unknown', { description: 'Do not collect another payment until the transaction is verified.' });
+      else if (attempt.status === 'unresolved') toast.warning('Payment not confirmed yet', { description: "Don't take another payment until this one is checked." });
       else toast.info('POS request sent', { description: 'Complete payment on the selected terminal.' });
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : 'Could not send the POS request';
+      const message = errorMessage(cause, 'send the POS request');
       setError(message);
-      toast.error('POS request unavailable', { description: message });
+      toast.error("Couldn't reach the POS", { description: message });
     } finally { setSaving(false); }
   };
   const finishPos = async (saleId: string) => {
@@ -648,16 +663,16 @@ export default function CheckoutPage() {
       try {
         const result = await MerchantPaymentService.check(posAttempt.id);
         setPosAttempt(result.attempt);
-        if (result.attempt.status === 'successful' && result.attempt.saleId) { toast.success('Moniepoint payment verified'); await finishPos(result.attempt.saleId); }
+        if (result.attempt.status === 'successful' && result.attempt.saleId) { toast.success('Moniepoint payment confirmed'); await finishPos(result.attempt.saleId); }
       } catch { /* a failed lookup is not a failed payment */ } finally { setPosChecking(false); }
     }, 8000);
     return () => { window.clearTimeout(timeout); window.removeEventListener('online', resume); };
   }, [posAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- exit ----
-  const exitRegister = () => {
+  const exitRegister = async () => {
     setMenuOpen(false);
-    if (cart.length > 0 && !window.confirm('Leave the register? The current sale stays here until you come back.')) return;
+    if (cart.length > 0 && !(await askConfirm({ title: 'Leave the sell screen?', consequence: 'The sale in progress stays here until you come back.', confirmLabel: 'Leave' }))) return;
     needOverride('exit_register', 'A manager or owner approves leaving the register.', () => navigate('/dashboard'));
   };
 
@@ -774,7 +789,7 @@ export default function CheckoutPage() {
   if (loadError) {
     return (
       <div className="mx-auto w-full max-w-[760px] p-4">
-        <Card><StateBlock variant="error" title="Could not load the register" body={loadError}
+        <Card><StateBlock variant="error" title="Couldn't open the sell screen" body={loadError}
           actions={<Button variant="outline" onClick={() => setLoadAttempt((a) => a + 1)}>Try again</Button>} /></Card>
       </div>
     );
@@ -804,7 +819,7 @@ export default function CheckoutPage() {
           <span aria-hidden="true" className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white sm:inline-flex">{storeName.charAt(0).toUpperCase()}</span>
           <div className="min-w-0">
             <p className="m-0 truncate text-[15px] font-semibold leading-5 text-ink" title={storeName}>{storeName}</p>
-            <p className="m-0 hidden text-[12px] leading-4 text-ink-3 sm:block">Register</p>
+            <p className="m-0 hidden text-[12px] leading-4 text-ink-3 sm:block">Sell</p>
           </div>
           <button type="button" onClick={() => (till.open ? (isManagerRole && !acting ? navigate('/till') : toast.info(`Till open since ${new Date(till.open.openedAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}`)) : setTillOpen(true))}
             className={cn('inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', till.open ? 'bg-success-soft text-success-ink' : 'bg-warn-soft text-warn-ink')}
@@ -820,14 +835,14 @@ export default function CheckoutPage() {
         </button>
         <button type="button" onClick={() => setHelpOpen(true)} className={cn(btn('ghost'), 'h-11 w-11 px-0 max-[899px]:hidden')} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
         <div className="relative">
-          <button type="button" onClick={() => setMenuOpen((o) => !o)} className={cn(btn('ghost'), 'h-11 w-11 px-0 text-lg')} aria-label="Register menu" aria-haspopup="menu" aria-expanded={menuOpen}>⋯</button>
+          <button type="button" onClick={() => setMenuOpen((o) => !o)} className={cn(btn('ghost'), 'h-11 w-11 px-0 text-lg')} aria-label="Menu" aria-haspopup="menu" aria-expanded={menuOpen}>⋯</button>
           {menuOpen && (
             <div role="menu" className="absolute right-0 top-12 z-40 w-64 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop" onClick={(e) => e.stopPropagation()}>
               <button role="menuitem" type="button" className="flex min-h-11 w-full items-center px-4 text-left text-sm text-ink hover:bg-hover" onClick={() => { setMenuOpen(false); setHelpOpen(true); }}>Keyboard shortcuts</button>
               <button role="menuitem" type="button" className="flex min-h-11 w-full items-center px-4 text-left text-sm text-ink hover:bg-hover" onClick={() => { const v = view === 'list' ? 'grid' : 'list'; setView(v); writePref(VIEW_KEY, v); setMenuOpen(false); }}>Show products as {view === 'list' ? 'tiles' : 'a list'}</button>
               {isManagerRole && !acting && storeId && (
                 <button role="menuitemcheckbox" aria-checked={settings?.autoPrintReceipt ?? false} type="button" className="flex min-h-11 w-full items-center justify-between px-4 text-left text-sm text-ink hover:bg-hover"
-                  onClick={async () => { const on = !(settings?.autoPrintReceipt ?? false); try { await StoreService.setAutoPrintReceipt(storeId, on); setSettings((s) => (s ? { ...s, autoPrintReceipt: on } : s)); toast.success(on ? 'Receipts print after each sale' : 'Auto-print is off'); } catch (x) { toast.error('Not saved', { description: x instanceof Error ? x.message : undefined }); } }}>
+                  onClick={async () => { const on = !(settings?.autoPrintReceipt ?? false); try { await StoreService.setAutoPrintReceipt(storeId, on); setSettings((s) => (s ? { ...s, autoPrintReceipt: on } : s)); toast.success(on ? 'Receipts print after each sale' : 'Auto-print is off'); } catch (x) { toast.error('Not saved', { description: errorDetail(x) }); } }}>
                   Auto-print receipts <span className="text-[13px] text-ink-3">{settings?.autoPrintReceipt ? 'On' : 'Off'}</span>
                 </button>
               )}
@@ -846,12 +861,12 @@ export default function CheckoutPage() {
               <h2 className="m-0 text-[15px] font-semibold text-ink">{posAttempt.status === 'successful' ? 'Payment verified' : posAttempt.status === 'reconciliation_required' ? 'Payment needs review' : ['failed', 'cancelled'].includes(posAttempt.status) ? 'POS payment did not complete' : 'Waiting for Moniepoint payment'}</h2>
               <p className="m-0 mt-1 text-[13px] text-ink-2">{formatMoney(Number(posAttempt.expectedAmount))} · Terminal ••••{posAttempt.terminalLastFour} · {posAttempt.merchantReference}{posChecking ? ' · Checking…' : ''}</p>
               <p className="m-0 mt-1 text-[13px] text-ink-2">{describeAttempt(posAttempt)}</p>
-              {['sending', 'pending', 'unresolved', 'reconciliation_required'].includes(posAttempt.status) && <p className="m-0 mt-2 text-[13px] font-medium text-warn-ink">Do not collect another payment until this transaction has been verified.</p>}
+              {['sending', 'pending', 'unresolved', 'reconciliation_required'].includes(posAttempt.status) && <p className="m-0 mt-2 text-[13px] font-medium text-warn-ink">Don't take another payment until this one is checked.</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {posAttempt.status !== 'successful' && <Button variant="outline" className="h-11" loading={posChecking} onClick={async () => {
                   setPosChecking(true);
                   try { const r = await MerchantPaymentService.check(posAttempt.id); setPosAttempt(r.attempt); if (r.attempt.status === 'successful' && r.attempt.saleId) await finishPos(r.attempt.saleId); }
-                  catch (c) { toast.error('Status check unavailable', { description: c instanceof Error ? c.message : undefined }); }
+                  catch (c) { toast.error("Couldn't check the payment", { description: errorDetail(c) }); }
                   finally { setPosChecking(false); }
                 }}>Check payment status</Button>}
                 {['failed', 'cancelled'].includes(posAttempt.status) && <Button variant="ghost" className="h-11" onClick={() => { setPosAttempt(null); newSale(); }}>Start a new sale</Button>}
@@ -891,7 +906,7 @@ export default function CheckoutPage() {
             {notice?.kind === 'oos' && (
               <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn-ink" role="alert">
                 <span><strong>{notice.product.name}</strong> is out of stock{canAdjust ? ' – adjust stock?' : '. Ask a manager to check the stock.'}</span>
-                {canAdjust && <Link to={`/inventory/stock?product=${notice.product.id}`} className="tap font-semibold underline">Adjust stock</Link>}
+                {canAdjust && <Link to={`/inventory/stock?product=${notice.product.id}`} className="tap font-semibold underline">Change stock</Link>}
               </p>
             )}
             {notice?.kind === 'pick' && <p className="m-0 mt-2 text-[13px] text-ink-2" role="status">{notice.count} matches. Use ↑ ↓ and Enter, or tap one.</p>}
@@ -915,7 +930,40 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {scanning && <BarcodeScanner onDetect={(code) => { setScanning(false); addByCode(code); }} onClose={() => { setScanning(false); focusSearch(); }} />}
+          {scanning && (() => {
+            const last = cart.find((l) => l.key === lastKey);
+            return (
+              <BarcodeScanner continuous
+                onDetect={(code) => { setScanMiss(addByCode(code) ? null : code); }}
+                onClose={() => { setScanning(false); setScanMiss(null); focusSearch(); }}
+                footer={
+                  <div className="mt-3 flex flex-col gap-2 text-left">
+                    {scanMiss ? (
+                      <p className="m-0 rounded-lg bg-warn-soft px-3 py-2.5 text-sm text-warn-ink" role="alert">No product with code {scanMiss}. Scan the next item, or add it after.</p>
+                    ) : last ? (
+                      <div className="flex items-center justify-between gap-3 rounded-lg bg-success-soft px-3 py-2" role="status" aria-live="polite">
+                        <span className="min-w-0">
+                          <span className="block text-xs font-semibold text-success-ink">Added</span>
+                          <span className="block truncate text-sm font-medium text-ink">{last.name}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center rounded-lg border border-line-strong bg-surface">
+                          <button type="button" className="inline-flex size-10 items-center justify-center text-xl text-ink-2" onClick={() => changeQty(last.key, last.quantity - 1)} aria-label={`One less ${last.name}`}>−</button>
+                          <span className="w-8 text-center text-[15px] font-semibold tabular-nums text-ink">{last.quantity}</span>
+                          <button type="button" className="inline-flex size-10 items-center justify-center text-xl text-ink-2" onClick={() => changeQty(last.key, last.quantity + 1)} aria-label={`One more ${last.name}`}>+</button>
+                        </span>
+                      </div>
+                    ) : null}
+                    {/* straight to payment: closing the camera and tapping Charge was two taps */}
+                    <button type="button" className={cn(btn('primary'), 'h-12 w-full justify-between px-4')}
+                      onClick={() => { setScanning(false); setScanMiss(null); if (cart.length > 0 && !wide) setSheetOpen(true); else focusSearch(); }}>
+                      <span>{itemCount > 0 ? `Charge · ${itemCount} item${itemCount === 1 ? '' : 's'}` : 'Close camera'}</span>
+                      {itemCount > 0 && <span className="tabular-nums">{formatMoney(total)}</span>}
+                    </button>
+                    {itemCount > 0 && <button type="button" className="min-h-10 text-[13px] font-semibold text-ink-2" onClick={() => { setScanning(false); setScanMiss(null); focusSearch(); }}>Close camera</button>}
+                  </div>
+                } />
+            );
+          })()}
           {pickFor && <VariantPicker product={pickFor} variants={variantsOf(pickFor.id)} onPick={(v) => { addToCart(pickFor, v); setPickFor(null); }} onClose={() => { setPickFor(null); focusSearch(); }} />}
 
           {shown.length === 0 ? (
@@ -938,9 +986,9 @@ export default function CheckoutPage() {
                     <button type="button" className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 text-left" onClick={() => addToCart(p)}
                       aria-label={`${p.name}, ${formatMoney(p.sellingPrice)}${out ? ', out of stock' : ''}${inCart ? `, ${inCart} in sale` : ''}`}>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-medium text-ink">{p.name}</span>
+                        <span className="line-clamp-2 text-[15px] font-medium leading-5 text-ink">{p.name}</span>
                         <span className={cn('block text-[12.5px]', out ? 'font-semibold text-danger' : low ? 'font-semibold text-warn-ink' : 'text-ink-3')}>
-                          {out ? 'Out of stock' : p.trackInventory ? `${p.stockQty} left${splitStock(p.stockQty, p) ? ` · ${splitStock(p.stockQty, p)}` : ''}` : p.sku}
+                          {out ? 'Out of stock' : p.trackInventory ? `${stockQuantity(p.stockQty, p.unit)} left${splitStock(p.stockQty, p) ? ` · ${splitStock(p.stockQty, p)}` : ''}` : p.sku}
                         </span>
                       </span>
                       <span className="shrink-0 text-[15px] font-semibold tabular-nums text-ink">{formatMoney(p.sellingPrice)}</span>
@@ -948,7 +996,7 @@ export default function CheckoutPage() {
                     {canPin && (
                       <button type="button" className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-lg', p.isFavourite ? 'text-warn' : 'text-ink-3 hover:text-ink')}
                         aria-pressed={Boolean(p.isFavourite)} aria-label={p.isFavourite ? `Unpin ${p.name}` : `Pin ${p.name} to Favourites`}
-                        onClick={async () => { const fav = !p.isFavourite; setProducts((all) => all.map((x) => (x.id === p.id ? { ...x, isFavourite: fav } : x))); try { await ProductService.setFavourite(p.id, fav); } catch (x) { setProducts((all) => all.map((y) => (y.id === p.id ? { ...y, isFavourite: !fav } : y))); toast.error('Not pinned', { description: x instanceof Error ? x.message : undefined }); } }}>
+                        onClick={async () => { const fav = !p.isFavourite; setProducts((all) => all.map((x) => (x.id === p.id ? { ...x, isFavourite: fav } : x))); try { await ProductService.setFavourite(p.id, fav); } catch (x) { setProducts((all) => all.map((y) => (y.id === p.id ? { ...y, isFavourite: !fav } : y))); toast.error('Not pinned', { description: errorDetail(x) }); } }}>
                         {p.isFavourite ? '★' : '☆'}
                       </button>
                     )}
@@ -1077,20 +1125,29 @@ export default function CheckoutPage() {
                             <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0">
                                 <p className="m-0 truncate text-sm font-medium text-ink">{line.name}</p>
-                                <p className="m-0 text-xs text-ink-3">{line.pack ? `${line.pack.name} of ${line.pack.size} · ${formatMoney(line.unitPrice)} each` : line.tier === 'wholesale' ? `Wholesale · ${formatMoney(line.unitPrice)} each` : `${formatMoney(line.unitPrice)} each`}</p>
+                                <p className="m-0 text-xs text-ink-3">{line.pack ? `${line.pack.name} of ${line.pack.size} · ${formatMoney(line.unitPrice)} per ${line.pack.name.toLowerCase()}` : line.tier === 'wholesale' ? `Wholesale · ${formatMoney(line.unitPrice)} each` : `${formatMoney(line.unitPrice)} each`}</p>
                               </div>
                               <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{formatMoney(round2(line.unitPrice * line.quantity))}</span>
                             </div>
-                              {line.sellAs && (
-                                <div className="mt-1.5 inline-flex rounded-lg border border-line-strong p-0.5" role="group" aria-label={`Sell ${line.name} at`}>
-                                  {([['retail', 'Retail'], ...(line.sellAs.wholesale != null ? [['wholesale', 'Wholesale']] : []), ...(line.sellAs.pack ? [['pack', line.sellAs.pack.name]] : [])] as [SellMode, string][]).map(([mode, label]) => (
-                                    <button key={mode} type="button" aria-pressed={lineMode(line) === mode} onClick={() => setLineMode(line.key, mode)}
-                                      className={cn('min-h-10 rounded-md px-2 text-[12.5px] font-semibold sm:px-2.5', lineMode(line) === mode ? 'bg-brand text-white' : 'text-ink-2 hover:text-ink')}>
-                                      {label}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
+                              {line.sellAs && (() => {
+                                const modes = ([['retail', 'Retail'], ...(line.sellAs.wholesale != null ? [['wholesale', 'Wholesale']] : []), ...(line.sellAs.pack ? [['pack', line.sellAs.pack.name]] : []), ...(line.sellAs.carton ? [['carton', line.sellAs.carton.name]] : [])] as [SellMode, string][]);
+                                return sellAsOpen === line.key ? (
+                                  <div className="mt-1.5 inline-flex max-w-full flex-wrap rounded-lg border border-line-strong p-0.5" role="group" aria-label={`Sell ${line.name} as`}>
+                                    {modes.map(([mode, label]) => (
+                                      <button key={mode} type="button" aria-pressed={lineMode(line) === mode} onClick={() => { setLineMode(line.key, mode); setSellAsOpen(null); }}
+                                        className={cn('min-h-10 rounded-md px-2 text-[12.5px] font-semibold sm:px-2.5', lineMode(line) === mode ? 'bg-brand text-white' : 'text-ink-2 hover:text-ink')}>
+                                        {label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <button type="button" className="mt-1 inline-flex min-h-8 items-center gap-1 text-[12.5px] font-semibold text-brand" aria-expanded={false}
+                                    onClick={() => setSellAsOpen(line.key)}>
+                                    Sell as {orList(modes.filter(([m]) => m !== lineMode(line)).map(([, l]) => l.toLowerCase()))}
+                                    <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 6 4 4 4-4" /></svg>
+                                  </button>
+                                );
+                              })()}
                             <div className="mt-1.5 flex items-center justify-between gap-2">
                               <div className="inline-flex items-center rounded-lg border border-line-strong">
                                 <button type="button" className={cn(tap, 'inline-flex items-center justify-center text-xl text-ink-2 hover:text-ink')} onClick={() => changeQty(line.key, line.quantity - 1)} aria-label={`One less ${line.name}`}>−</button>
@@ -1332,7 +1389,7 @@ export default function CheckoutPage() {
       )}
 
       {/* ---- phone: register tabs (Sell · Held · Till · More) ---- */}
-      <nav aria-label="Register" className={cn('fixed inset-x-0 bottom-0 z-30 grid h-16 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] min-[900px]:hidden', cashierSession && !isManagerRole ? 'grid-cols-3' : 'grid-cols-4')}>
+      <nav aria-label="Sell screen" className={cn('fixed inset-x-0 bottom-0 z-30 grid h-16 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] min-[900px]:hidden', cashierSession && !isManagerRole ? 'grid-cols-3' : 'grid-cols-4')}>
         <button type="button" className="flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-brand-ink" aria-current="page" onClick={() => { setSheetOpen(false); window.scrollTo({ top: 0 }); }}>
           <ScanIcon width={22} height={22} />Sell
         </button>

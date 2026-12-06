@@ -3,6 +3,7 @@ import { useToast } from '../ui/Toast';
 import { cn } from '../kit';
 import { CashierService, NeedsManagerPin, type ActingCashier } from '../../services/cashier.service';
 import { PinDialog } from './PinDialog';
+import { errorDetail } from '../../utils/errors';
 
 /**
  * "Cashier: Bayo ▾" on a shared device. Entering a staff PIN makes that person
@@ -46,7 +47,7 @@ export function CashierSwitch({ storeId, accountName, className, onChange, trigg
           <button type="button" className="inline-flex min-h-[44px] items-center self-start text-[13px] font-medium text-brand-ink underline"
             onClick={async () => {
               try { await CashierService.clear(storeId); done('Back to the signed-in account'); }
-              catch (e) { if (e instanceof NeedsManagerPin) setManagerStep(true); else toast.error('That did not work', { description: e instanceof Error ? e.message : 'Try again.' }); }
+              catch (e) { if (e instanceof NeedsManagerPin) setManagerStep(true); else toast.error("That didn't work", { description: errorDetail(e) }); }
             }}>
             {current.name} is done. Use the signed-in account
           </button>

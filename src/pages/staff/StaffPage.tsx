@@ -11,6 +11,8 @@ import { Avatar, Card, CardHead, Page, PageHeader, Pill, cn, inputClass } from '
 import type { Role, StoreMemberWithDetails } from '../../types';
 import { StaffPinButton } from '../../components/till/StaffPinButton';
 import { CashierService } from '../../services/cashier.service';
+import { errorMessage } from '../../utils/errors';
+import { useConfirm } from '../../components/ui/Confirm';
 
 const STATUS_TONES: Record<string, 'success' | 'warn' | 'danger' | 'neutral'> = {
   active: 'success',
@@ -21,6 +23,7 @@ const STATUS_TONES: Record<string, 'success' | 'warn' | 'danger' | 'neutral'> = 
 const roleLabel = (name?: string) => (name ?? '').replace('_', ' ');
 
 export default function StaffPage() {
+  const askConfirm = useConfirm();
   const { user, profile } = useAuth();
   const { hasPermission, loading: permsLoading } = usePermissions();
   const storeId = profile?.currentStoreId;
@@ -45,14 +48,15 @@ export default function StaffPage() {
   const load = () => {
     if (!storeId) return;
     setLoading(true);
-    Promise.all([MemberService.getStoreMembersDetailed(storeId), RbacService.getSystemRoles()])
+    // roles are only needed to invite; if they can't load, still show who's on the staff
+    Promise.all([MemberService.getStoreMembersDetailed(storeId), RbacService.getSystemRoles().catch(() => [])])
       .then(([m, r]) => {
         setMembers(m);
         const invitable = r.filter((role) => role.name !== 'owner');
         setRoles(invitable);
         setInviteRoleId((current) => current || invitable.find((role) => role.name === 'cashier')?.id || invitable[0]?.id || '');
       })
-      .catch((err) => setError(err.message ?? 'Failed to load staff'))
+      .catch((err) => setError(errorMessage(err, 'load staff')))
       .finally(() => setLoading(false));
   };
 
@@ -75,7 +79,7 @@ export default function StaffPage() {
       setShowInvite(false);
       load();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to invite staff member');
+      setError(errorMessage(err, 'invite this person'));
     } finally {
       setSaving(false);
     }
@@ -88,22 +92,23 @@ export default function StaffPage() {
       await MemberService.updateMemberRole(storeId, memberId, roleId);
       load();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to update role');
+      setError(errorMessage(err, 'change the role'));
     }
   };
 
   const handleRemove = async (member: StoreMemberWithDetails) => {
     if (!storeId) return;
     const label = member.name || member.invitedEmail || 'this member';
-    const verb = member.status === 'invited' ? 'Cancel the invitation for' : 'Remove';
-    if (!confirm(`${verb} ${label}?`)) return;
+    if (!(await askConfirm(member.status === 'invited'
+      ? { title: 'Cancel this invitation?', consequence: `${label} won't be able to join with the link they were sent.`, confirmLabel: 'Cancel invitation', danger: true }
+      : { title: `Remove ${label}?`, consequence: `${label} can no longer sign in to this store. Their past sales stay in your reports.`, confirmLabel: 'Remove from store', danger: true }))) return;
 
     setError(null);
     try {
       await MemberService.removeMember(storeId, member.id);
       load();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to remove member');
+      setError(errorMessage(err, 'remove this person'));
     }
   };
 
@@ -113,7 +118,7 @@ export default function StaffPage() {
     <Page>
       <PageHeader
         title="Staff"
-        subtitle={`${members.length} team member${members.length === 1 ? '' : 's'}`}
+        subtitle={`${members.length} staff member${members.length === 1 ? '' : 's'}`}
         actions={canInvite && (
           <Button variant={showInvite ? 'outline' : 'primary'} onClick={() => setShowInvite((v) => !v)}>
             {showInvite ? 'Cancel' : 'Invite staff'}
@@ -126,7 +131,7 @@ export default function StaffPage() {
       {showInvite && canInvite && (
         <Card className="mb-4 lg:mb-6">
           <form onSubmit={handleInvite} aria-labelledby="invite-title">
-            <CardHead title={<span id="invite-title">Invite a team member</span>}
+            <CardHead title={<span id="invite-title">Invite staff</span>}
               hint="They'll see this store as soon as they sign up or log in with this email address." />
             <div className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_200px]">
               <FormField
@@ -164,12 +169,12 @@ export default function StaffPage() {
         <Card>
           <StateBlock
             title="No staff members yet"
-            body="Invite a team member and assign the access they need."
+            body="Invite someone and choose what they can do."
           />
         </Card>
       ) : (
         <Card padded={false} className="overflow-hidden">
-          <ul className="m-0 list-none divide-y divide-line p-0" aria-label="Team members">
+          <ul className="m-0 list-none divide-y divide-line p-0" aria-label="Staff">
             {members.map((member) => {
               const isSelf = member.userId === user?.id;
               const isOwnerRow = member.roleName === 'owner';

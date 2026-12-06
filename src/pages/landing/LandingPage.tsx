@@ -473,7 +473,7 @@ export default function LandingPage() {
                         </a>
                       ) : (
                         <Link className={cn(btn(plan.featured ? 'primary' : 'outline'), 'mt-5 w-full')} to={plan.ctaHref}>
-                          {availability?.trialEnabled && availability.paymentSystem !== 'LIVE' ? 'Start Free Trial' : plan.ctaLabel}
+                          {availability?.trialEnabled && availability.paymentSystem !== 'LIVE' ? 'Start free trial' : plan.ctaLabel}
                         </Link>
                       )}
                     </article>

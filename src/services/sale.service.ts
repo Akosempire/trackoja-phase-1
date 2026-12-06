@@ -24,6 +24,10 @@ export interface SaleFilters {
   dateTo?: string;
 }
 
+/** PostgREST could not find a function with these arguments (an older database) */
+const isMissingFunction = (e: { code?: string; message?: string }) =>
+  e.code === 'PGRST202' || /could not find the function|function .* does not exist/i.test(e.message ?? '');
+
 export class SaleService {
   /**
    * Complete a checkout. The database function create_sale atomically creates
@@ -32,12 +36,12 @@ export class SaleService {
    */
   static async createSale(storeId: string, request: CreateSaleRequest): Promise<Sale> {
     try {
-      const { data, error } = await supabase.rpc('create_sale', {
+      const args = {
         p_store_id: storeId,
         p_items: request.items.map((item) => ({
           productId: item.productId,
           ...(item.variantId ? { variantId: item.variantId } : {}),
-          ...(item.unit === 'pack' ? { unit: 'pack' } : {}),
+          ...(item.unit === 'pack' || item.unit === 'carton' ? { unit: item.unit } : {}),
           ...(item.price === 'wholesale' ? { price: 'wholesale' } : {}),
           quantity: item.quantity,
           discountAmount: item.discountAmount ?? 0,
@@ -53,27 +57,23 @@ export class SaleService {
         p_discount_total: request.discountTotal ?? 0,
         p_notes: request.notes ?? null,
         p_customer_id: request.customerId ?? null,
-      });
+      };
+      // create_sale records a sale once per clientSaleId and takes lot stock in
+      // the same step. A database without that update (step 17) doesn't know
+      // p_client_sale_id: fall back to the old call and allocate lots after.
+      let { data, error } = await supabase.rpc('create_sale', { ...args, p_client_sale_id: request.clientSaleId ?? null });
+      let lotsDone = !error;
+      if (error && isMissingFunction(error)) {
+        ({ data, error } = await supabase.rpc('create_sale', args));
+        lotsDone = false;
+      }
 
       if (error) throw error;
-      if (!data) throw new Error('Failed to create sale');
+      if (!data) throw new Error('The sale was not recorded');
 
-      // Consume identified stock (fabric rolls, pharmacy batches, serialized units)
-      // and stamp the lot identity and unit of measure onto each sale line. A
-      // product with no lots is untouched, so ordinary retail is unaffected.
-      //
-      // Best effort on purpose: create_sale has already committed, so throwing here
-      // would report a failed checkout for a sale that exists and invite a
-      // duplicate retry. A failure is logged loudly instead - if allocation did not
-      // run, the lot quantities are stale and must be reconciled.
-      const { error: allocationError } = await supabase.rpc('allocate_lots_for_sale', {
-        p_sale_id: data.id,
-      });
-      if (allocationError) {
-        console.error(
-          `Stock allocation failed for sale ${data.id}; lot stock was not consumed and needs reconciling:`,
-          allocationError
-        );
+      if (!lotsDone) {
+        const { error: allocationError } = await supabase.rpc('allocate_lots_for_sale', { p_sale_id: data.id });
+        if (allocationError) console.error(`Stock allocation failed for sale ${data.id}; lot stock needs reconciling:`, allocationError);
       }
 
       // Connected to Usetally: send the sale now instead of at the next minute

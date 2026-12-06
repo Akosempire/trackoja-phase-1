@@ -5,23 +5,23 @@ import { SupportMessages } from '../components/SupportMessages';
 const FAQS = [
   {
     question: 'How do I record a sale?',
-    answer: 'Tap the Scan button on the bottom bar, or go to Sales → Record sale, add items to the cart, choose a payment method and complete checkout.',
+    answer: 'Tap Sell. Scan a barcode or tap each product, choose how the customer paid, then tap Charge.',
   },
   {
-    question: 'How do I add or update stock?',
-    answer: 'Go to More → Products, open a product, and use Adjust stock, or update Stock Qty directly when editing the product.',
+    question: 'How do I add stock or fix a count?',
+    answer: 'When a delivery arrives, go to Restock → Receive stock. To fix one product\'s count, go to Products and tap Change stock.',
   },
   {
     question: 'How do I invite a staff member?',
-    answer: 'Go to More → Staff and use Invite staff. They will receive access once they sign in with the invited email.',
+    answer: 'Go to More → Staff and tap Invite staff. They get access when they sign in with that email.',
   },
   {
-    question: 'How do I verify a pending payment?',
-    answer: 'Go to More → Payments and use Verify or Reject next to the pending transaction.',
+    question: 'How do I confirm a transfer or POS payment?',
+    answer: 'Go to More → Customer payments. Under Payments to check, tap Confirm once the money shows in your bank or POS alert, or Reject if it didn\'t arrive.',
   },
   {
     question: 'How do I change my store details or subscription?',
-    answer: 'Go to More → Settings to edit store details, or More → Subscription to manage your plan and billing.',
+    answer: 'Go to More → Settings to change your store details, or More → Subscription to change your plan.',
   },
 ];
 

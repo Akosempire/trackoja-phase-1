@@ -5,6 +5,7 @@ import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLa
 import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
 import { AuthService } from '../../services/auth.service';
+import { errorMessage } from '../../utils/errors';
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
@@ -43,7 +44,7 @@ export default function ResetPasswordPage() {
       setSuccess(true);
       setTimeout(() => navigate('/login', { replace: true }), 2000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reset password. Please try again.');
+      setError(errorMessage(err, 'reset your password'));
     } finally {
       setLoading(false);
     }
@@ -60,7 +61,7 @@ export default function ResetPasswordPage() {
       }
     >
       {error && <AuthNotice>{error}</AuthNotice>}
-      {success && <AuthNotice tone="success">Password updated. Redirecting to sign in&hellip;</AuthNotice>}
+      {success && <AuthNotice tone="success">Password changed. Taking you to sign in&hellip;</AuthNotice>}
       {!ready && !success && (
         <AuthNotice>
           This page must be opened from the password reset link in your email.

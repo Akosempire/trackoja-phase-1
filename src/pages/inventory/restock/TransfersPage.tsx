@@ -13,6 +13,7 @@ import type { Product } from '../../../types';
 import { Labelled, NumberBox, ProductPicker } from './shared';
 import { stockQuantity } from '../../../utils/business-activity';
 import { RestockNav } from './RestockNav';
+import { errorDetail } from '../../../utils/errors';
 
 const STATUS: Record<TransferRow['status'], { label: string; tone: 'warn' | 'success' | 'neutral' }> = {
   in_transit: { label: 'On the way', tone: 'warn' }, received: { label: 'Received', tone: 'success' }, cancelled: { label: 'Cancelled', tone: 'neutral' },
@@ -50,24 +51,24 @@ export default function TransfersPage() {
     setBusy(true);
     try {
       const id = await RestockService.sendTransfer(storeId, to, lines.map((l) => ({ productId: l.product.id, quantity: Number(l.qty) })), notes);
-      toast.success('Sent', { description: 'Stock left this branch. The other branch confirms when it arrives.' });
+      toast.success('Sent', { description: 'Stock left this store. The other store confirms when it arrives.' });
       navigate(`/inventory/transfers/${id}`);
-    } catch (e) { toast.error('Not sent', { description: e instanceof Error ? e.message : '' }); } finally { setBusy(false); }
+    } catch (e) { toast.error('Not sent', { description: errorDetail(e) }); } finally { setBusy(false); }
   }
 
   if (!rows) return <PageLoader />;
   const ok = to && lines.length > 0 && lines.every((l) => Number(l.qty) > 0 && Number(l.qty) <= Math.max(l.product.stockQty, 0));
   return (
     <Page>
-      <PageHeader title="Transfers" subtitle="Move stock between your branches"
+      <PageHeader title="Transfers" subtitle="Move stock between your stores"
         actions={canSend && branches.length > 0 && !composing ? <Button onClick={() => setComposing(true)}>Send stock</Button> : undefined} />
       <RestockNav />
       {composing && (
         <Card className="mb-4 lg:mb-6">
-          <CardHead title="Send stock to another branch" />
+          <CardHead title="Send stock to another store" />
           <div className="flex flex-col gap-3">
             <div className="grid gap-2 sm:grid-cols-2">
-              <Labelled label="To branch"><select className={inputClass} value={to} onChange={(e) => setTo(e.target.value)}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Labelled>
+              <Labelled label="To store"><select className={inputClass} value={to} onChange={(e) => setTo(e.target.value)}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Labelled>
               <Labelled label="Note"><input className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional, e.g. weekend stock" /></Labelled>
             </div>
             <ProductPicker products={products} exclude={lines.map((l) => l.product.id)} onPick={(p) => setLines((ls) => [...ls, { product: p, qty: '1' }])} />
@@ -89,7 +90,7 @@ export default function TransfersPage() {
           </div>
         </Card>
       )}
-      {canSend && branches.length === 0 && <p className="mb-4 text-sm text-ink-3">You have one branch. Add another branch to move stock between them.</p>}
+      {canSend && branches.length === 0 && <p className="mb-4 text-sm text-ink-3">You have one store. Add another store to move stock between them.</p>}
       <Card padded={false} className="overflow-hidden">
         {rows.length ? (
           <ul className="m-0 list-none divide-y divide-line p-0">
@@ -104,7 +105,7 @@ export default function TransfersPage() {
               </li>
             ))}
           </ul>
-        ) : <div className="p-4"><Empty title="No transfers yet" body="Stock you send to or receive from other branches shows here." /></div>}
+        ) : <div className="p-4"><Empty title="No transfers yet" body="Stock you send to or receive from your other stores shows here." /></div>}
       </Card>
     </Page>
   );

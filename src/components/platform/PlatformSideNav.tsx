@@ -178,11 +178,11 @@ export function PlatformSideNav({ mobile = false, onClose, onLogout, loggingOut 
             onLogout();
           }}
           disabled={loggingOut}
-          aria-label="Log out"
-          title={compact ? 'Log out' : undefined}
+          aria-label="Sign out"
+          title={compact ? 'Sign out' : undefined}
         >
           <LogoutIcon width={18} height={18} className="shrink-0" />
-          {!compact && <span className="truncate">{loggingOut ? 'Logging out…' : 'Log out'}</span>}
+          {!compact && <span className="truncate">{loggingOut ? 'Signing out…' : 'Sign out'}</span>}
         </button>
       </div>
     </aside>

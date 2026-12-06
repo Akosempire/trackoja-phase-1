@@ -10,6 +10,7 @@ import { lowStockState } from '../../../utils/restock';
 import { stockQuantity } from '../../../utils/business-activity';
 import { formatDate, formatMoney } from '../../../utils/format';
 import { RestockNav } from './RestockNav';
+import { errorMessage } from '../../../utils/errors';
 
 /**
  * /inventory/low-stock: products at or below their reorder level, most urgent
@@ -26,7 +27,7 @@ export default function LowStockPage() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!storeId) return;
-    RestockService.lowStock(storeId).then((r) => { setRows(r); setPicked(new Set(r.map((x) => x.productId))); }).catch((e) => { setError(e.message); setRows([]); });
+    RestockService.lowStock(storeId).then((r) => { setRows(r); setPicked(new Set(r.map((x) => x.productId))); }).catch((e) => { setError(errorMessage(e, 'load low stock')); setRows([]); });
   }, [storeId]);
   if (!rows) return <PageLoader />;
 

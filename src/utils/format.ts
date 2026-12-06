@@ -93,6 +93,12 @@ export function formatRelative(value: string | null | undefined, now = Date.now(
 }
 
 /** Days until a date; negative when it has passed. Null when there is no date. */
+/** "1 day", "3 days" */
+export function formatDays(n: number): string {
+  const d = Math.abs(n);
+  return `${d} day${d === 1 ? '' : 's'}`;
+}
+
 export function daysUntil(value: string | null | undefined, now = Date.now()): number | null {
   if (!value) return null;
   const time = new Date(value).getTime();

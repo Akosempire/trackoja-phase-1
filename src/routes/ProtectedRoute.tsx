@@ -117,5 +117,5 @@ function RememberedOutlet() {
   useEffect(() => {
     if (user && entry) rememberRoute(user.id, profile?.currentOrgId, profile?.currentStoreId, location.pathname + location.search);
   }, [user?.id, profile?.currentOrgId, profile?.currentStoreId, entry, location.pathname, location.search]);
-  return <>{entryError && entry && <div className="alert alert-warning" role="status">Connection interrupted. Your current page is preserved. <Button variant="ghost" onClick={() => void refreshEntry()}>Retry</Button></div>}<Outlet /></>;
+  return <>{entryError && entry && <div className="alert alert-warning" role="status">Connection interrupted. Your current page is preserved. <Button variant="ghost" onClick={() => void refreshEntry()}>Try again</Button></div>}<Outlet /></>;
 }

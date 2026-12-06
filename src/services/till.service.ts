@@ -61,7 +61,7 @@ export function mapTillNumbers(r: Record<string, any>): TillNumbers {
 }
 
 function fail(error: { message?: string } | null): never {
-  throw new Error(error?.message?.replace(/^.*?ERROR:\s*/, '') || 'Something went wrong. Try again.');
+  throw new Error(error?.message?.replace(/^.*?ERROR:\s*/, '') || "That didn't work. Try again.");
 }
 
 export class TillService {

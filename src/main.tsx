@@ -6,13 +6,16 @@ import { AuthProvider } from './contexts/AuthContext';
 import '@fontsource-variable/figtree';
 import './styles/index.css';
 import { ToastProvider } from './components/ui/Toast';
+import { ConfirmProvider } from './components/ui/Confirm';
 import { applyTheme, readTheme } from './components/ThemeSelect';
+import { applyTextSize, readTextSize } from './components/TextSizeSelect';
 import { registerAppWorker } from './pwa';
 import { initializeInstallApp } from './pwa-install';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { AppUpdateBanner } from './components/AppUpdateBanner';
 
 applyTheme(readTheme());
+applyTextSize(readTextSize());
 initializeInstallApp();
 registerAppWorker();
 
@@ -23,7 +26,9 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <App />
+          <ConfirmProvider>
+            <App />
+          </ConfirmProvider>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -1,3 +1,4 @@
+import { quantityOf } from './units';
 import type { AuditLog, Product } from '../types';
 export function activityTypes(can: (permission: string) => boolean): string[] {
   return [...(can('sales:view') ? ['sale', 'payment'] : []), ...(can('inventory:view') ? ['product', 'inventory_movement'] : []), ...(can('customer:view') ? ['customer', 'customer_payment'] : []), ...(can('job:view') ? ['tailoring_job'] : [])];
@@ -26,7 +27,5 @@ export function stockState(product: Pick<Product, 'stockQty' | 'reorderLevel'>):
   return null;
 }
 export function stockQuantity(quantity: number, unit: string): string {
-  const plurals: Record<string, string> = { pack: 'packs', piece: 'pieces', bag: 'bags', roll: 'rolls', yard: 'yards', metre: 'metres', meter: 'meters', carton: 'cartons', bottle: 'bottles', tablet: 'tablets', unit: 'units', length: 'lengths', tonne: 'tonnes' };
-  const normalized = unit.toLowerCase();
-  return `${quantity.toLocaleString('en-NG', { maximumFractionDigits: 6 })} ${Math.abs(quantity) === 1 ? normalized : plurals[normalized] ?? unit}`;
+  return quantityOf(quantity, unit);
 }

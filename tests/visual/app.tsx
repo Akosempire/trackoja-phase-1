@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../../src/App';
 import { ToastProvider } from '../../src/components/ui/Toast';
+import { ConfirmProvider } from '../../src/components/ui/Confirm';
 import * as F from './app-fixtures';
 import '@fontsource-variable/figtree';
 import '../../src/styles/index.css';
@@ -54,5 +55,5 @@ const params = new URLSearchParams(location.search);
 document.documentElement.dataset.theme = params.get('theme') ?? 'light';
 try { localStorage.setItem('trackoja-theme', params.get('theme') ?? 'light'); } catch { /* preview only */ }
 createRoot(document.getElementById('root')!).render(
-  <MemoryRouter initialEntries={[params.get('path') ?? '/dashboard']}><ToastProvider><App /></ToastProvider></MemoryRouter>
+  <MemoryRouter initialEntries={[params.get('path') ?? '/dashboard']}><ToastProvider><ConfirmProvider><App /></ConfirmProvider></ToastProvider></MemoryRouter>
 );

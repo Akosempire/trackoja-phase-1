@@ -10,6 +10,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useToast } from '../../components/ui/Toast';
 import { formatDateTime, formatMoney } from '../../utils/format';
 import { Card, CardHead, Page, PageHeader, btn, cn } from '../../components/kit';
+import { errorDetail, errorMessage } from '../../utils/errors';
 
 export default function ReconciliationPage() {
   const { profile } = useAuth();
@@ -25,7 +26,7 @@ export default function ReconciliationPage() {
     if (!storeId) { setLoading(false); return; }
     setLoading(true); setError(null);
     try { setAttempts(await MerchantPaymentService.reconciliationAttempts(storeId)); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Reconciliation unavailable'); }
+    catch (cause) { setError(errorMessage(cause, 'load POS payments to check')); }
     finally { setLoading(false); }
   }, [storeId]);
   useEffect(() => { if (canReview) void load(); else setLoading(false); }, [canReview, load]);
@@ -37,24 +38,24 @@ export default function ReconciliationPage() {
         result.message ?? `Status: ${result.attempt.status.replaceAll('_', ' ')}`);
       await load();
     } catch (cause) {
-      toast.error('Provider status unavailable', { description: cause instanceof Error ? cause.message : undefined });
+      toast.error("Couldn't check with Moniepoint", { description: errorDetail(cause) });
     } finally { setChecking(null); }
   };
   if (permsLoading || loading) return <PageLoader />;
-  if (!canReview) return <Page width="form"><Card><StateBlock variant="unavailable" title="Review access required"
-    body="Ask a business owner or manager to review unresolved payments." /></Card></Page>;
+  if (!canReview) return <Page width="form"><Card><StateBlock variant="unavailable" title="Only owners and managers can check these"
+    body="Ask the owner or a manager to check these payments." /></Card></Page>;
   return <Page>
-    <PageHeader eyebrow="Payments" title="POS reconciliation" subtitle="Provider results that need a status check or authorised review"
-      actions={<Link className={btn('outline')} to="/payments">Back to payments</Link>} />
+    <PageHeader eyebrow="Customer payments" title="POS payments to check" subtitle="POS payments that need checking before you take more money"
+      actions={<Link className={btn('outline')} to="/payments">Back to customer payments</Link>} />
     <Card padded={false} className="overflow-hidden" aria-labelledby="unresolved-title">
       <div className="px-4 pt-4 sm:px-5 sm:pt-5">
-        <CardHead title={<span id="unresolved-title">Unresolved requests</span>} hint="Never collect a second payment until a request's outcome is known."
+        <CardHead title={<span id="unresolved-title">Waiting to be checked</span>} hint="Don't take the money again until you know if the first payment went through."
           action={<Button variant="outline" className="btn-sm shrink-0" onClick={load}>Refresh</Button>} />
       </div>
-      {error ? <div className="px-4 pb-4 sm:px-5"><StateBlock variant="error" title="Could not load reconciliation" body={error}
+      {error ? <div className="px-4 pb-4 sm:px-5"><StateBlock variant="error" title="Couldn't load these payments" body={error}
         actions={<Button variant="outline" className="btn-sm" onClick={load}>Try again</Button>} /></div> :
-        attempts.length === 0 ? <div className="px-4 pb-4 sm:px-5"><StateBlock title="No unresolved POS requests"
-          body="Requests needing manual attention will appear here." /></div> :
+        attempts.length === 0 ? <div className="px-4 pb-4 sm:px-5"><StateBlock title="Nothing to check"
+          body="POS payments that need checking show here." /></div> :
           <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">{attempts.map((attempt) => <li className="px-4 py-4 sm:px-5" key={attempt.id}>
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <div className="min-w-0">

@@ -1,10 +1,30 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from './ui/Button';
 import { containDialogFocus } from '../utils/dialog-focus';
+import { errorMessage } from '../utils/errors';
 
 interface BarcodeScannerProps {
   onDetect: (value: string) => void;
   onClose: () => void;
+  /** Keep the camera open and keep scanning (the register): each new code calls onDetect */
+  continuous?: boolean;
+  /** Shown under the camera in continuous mode: what was just added, the cart total, Done */
+  footer?: ReactNode;
+}
+
+/** The camera reads one barcode many times a second: the same code within this window counts once */
+export const SAME_CODE_MS = 1500;
+
+/** Lets a code through unless it's the same one seen a moment ago */
+export function makeRepeatGuard(windowMs = SAME_CODE_MS, now = () => Date.now()) {
+  let last = '';
+  let at = 0;
+  return (code: string): boolean => {
+    const t = now();
+    if (code === last && t - at < windowMs) { at = t; return false; }
+    last = code; at = t;
+    return true;
+  };
 }
 
 const SHAPE_DETECTOR_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'];
@@ -24,7 +44,10 @@ const VIDEO_CONSTRAINTS: MediaStreamConstraints[] = [
   { video: true },
 ];
 
-export function BarcodeScanner({ onDetect, onClose }: BarcodeScannerProps) {
+export function BarcodeScanner({ onDetect, onClose, continuous = false, footer }: BarcodeScannerProps) {
+  // the latest handler, without restarting the camera when it changes
+  const onDetectRef = useRef(onDetect);
+  onDetectRef.current = onDetect;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const manualId = useId();
   useEffect(() => {
@@ -46,6 +69,13 @@ export function BarcodeScanner({ onDetect, onClose }: BarcodeScannerProps) {
     let stream: MediaStream | null = null;
     let frameId = 0;
     let controls: { stop: () => void } | null = null;
+    const fresh = makeRepeatGuard();
+    /** true when scanning should stop (single-scan mode) */
+    const found = (code: string): boolean => {
+      if (!continuous) { onDetectRef.current(code); return true; }
+      if (fresh(code)) onDetectRef.current(code);
+      return false;
+    };
 
     const setupTrack = (mediaStream: MediaStream) => {
       const track = mediaStream.getVideoTracks()[0];
@@ -74,10 +104,7 @@ export function BarcodeScanner({ onDetect, onClose }: BarcodeScannerProps) {
         if (stopped || !videoRef.current) return;
         try {
           const codes = await detector.detect(videoRef.current);
-          if (codes.length > 0) {
-            onDetect(codes[0].rawValue);
-            return;
-          }
+          if (codes.length > 0 && found(codes[0].rawValue)) return;
         } catch {
           // Ignore transient per-frame detection errors and keep scanning.
         }
@@ -124,10 +151,7 @@ export function BarcodeScanner({ onDetect, onClose }: BarcodeScannerProps) {
         if (stopped || !videoRef.current) return;
         try {
           const scanControls = await reader.decodeFromConstraints(constraints, videoRef.current, (result) => {
-            if (result) {
-              scanControls.stop();
-              onDetect(result.getText());
-            }
+            if (result && found(result.getText())) scanControls.stop();
           });
           if (stopped) {
             scanControls.stop();
@@ -159,7 +183,7 @@ export function BarcodeScanner({ onDetect, onClose }: BarcodeScannerProps) {
       try {
         await startZXing();
       } catch (err) {
-        if (!stopped) setError(err instanceof Error ? err.message : 'Unable to access the camera.');
+        if (!stopped) setError(errorMessage(err, 'access the camera'));
       }
     };
 
@@ -171,7 +195,7 @@ export function BarcodeScanner({ onDetect, onClose }: BarcodeScannerProps) {
       stream?.getTracks().forEach((t) => t.stop());
       controls?.stop();
     };
-  }, [onDetect]);
+  }, [continuous]);
 
   const toggleTorch = async () => {
     const track = trackRef.current;
@@ -188,6 +212,7 @@ export function BarcodeScanner({ onDetect, onClose }: BarcodeScannerProps) {
     e.preventDefault();
     const value = manualValue.trim();
     if (value) onDetect(value);
+    if (continuous) setManualValue('');
   };
 
   return (
@@ -201,17 +226,20 @@ export function BarcodeScanner({ onDetect, onClose }: BarcodeScannerProps) {
             <div className="scanner-guide" />
           </div>
         )}
-        <p className="scanner-hint">Point the camera at a barcode</p>
+        <p className="scanner-hint">{continuous ? 'Scan each item. The camera stays on.' : 'Point the camera at a barcode'}</p>
         <div className="btn-row">
           {torchSupported && (
             <Button type="button" variant="ghost" className="btn-sm" onClick={toggleTorch}>
               {torchOn ? 'Torch off' : 'Torch on'}
             </Button>
           )}
-          <Button type="button" variant="ghost" className="btn-sm" onClick={onClose}>
-            Cancel
-          </Button>
+          {!continuous && (
+            <Button type="button" variant="ghost" className="btn-sm" onClick={onClose}>
+              Cancel
+            </Button>
+          )}
         </div>
+        {continuous && footer}
         <form className="scanner-manual" onSubmit={handleManualSubmit}>
           <label className="form-label" htmlFor={manualId}>Barcode</label>
           <input

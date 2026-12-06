@@ -38,7 +38,7 @@ export interface ReceiveLine { productId: string; quantity: number; unitCost: nu
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args);
-  if (error) throw new Error(error.message || 'Something went wrong');
+  if (error) throw new Error(error.message || "That didn't work. Try again.");
   return data as T;
 }
 

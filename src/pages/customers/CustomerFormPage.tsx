@@ -7,8 +7,11 @@ import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { Card, Page, PageHeader, btn, cn, inputClass } from '../../components/kit';
+import { errorMessage } from '../../utils/errors';
+import { useConfirm } from '../../components/ui/Confirm';
 
 export default function CustomerFormPage() {
+  const askConfirm = useConfirm();
   const { customerId } = useParams<{ customerId: string }>();
   const isNew = !customerId || customerId === 'new';
   const navigate = useNavigate();
@@ -27,6 +30,11 @@ export default function CustomerFormPage() {
   const [notes, setNotes] = useState('');
   const [creditLimit, setCreditLimit] = useState('0');
   const [isWholesaler, setIsWholesaler] = useState(false);
+  // optional fields stay behind a link until someone needs them
+  const [moreContactOpen, setMoreContactOpen] = useState(false);
+  const [creditOpen, setCreditOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const linkBtn = 'text-[13px] font-semibold text-brand';
 
   const canUpdate = hasPermission('customer:update');
   // only owners and managers decide who gets wholesale prices
@@ -46,7 +54,7 @@ export default function CustomerFormPage() {
         setCreditLimit(String(customer.creditLimit));
         setIsWholesaler(Boolean(customer.isWholesaler));
       })
-      .catch((err) => setError(err.message ?? 'Failed to load customer'))
+      .catch((err) => setError(errorMessage(err, 'load this customer')))
       .finally(() => setLoading(false));
   }, [isNew, customerId]);
 
@@ -81,7 +89,7 @@ export default function CustomerFormPage() {
         navigate(`/customers/${customerId}`);
       }
     } catch (err: any) {
-      setError(err.message ?? 'Failed to save customer');
+      setError(errorMessage(err, 'save the customer'));
     } finally {
       setSaving(false);
     }
@@ -89,13 +97,13 @@ export default function CustomerFormPage() {
 
   const handleDelete = async () => {
     if (!customerId || isNew) return;
-    if (!confirm('Permanently delete this customer? This cannot be undone.')) return;
+    if (!(await askConfirm({ title: 'Delete this customer?', consequence: 'Their past sales stay in your reports, but their details, credit and points are gone. This can\'t be undone.', confirmLabel: 'Delete customer', danger: true }))) return;
     setError(null);
     try {
       await CustomerService.deleteCustomer(customerId);
       navigate('/customers');
     } catch (err: any) {
-      setError(err.message ?? 'Failed to delete customer');
+      setError(errorMessage(err, 'delete the customer'));
     }
   };
 
@@ -121,43 +129,59 @@ export default function CustomerFormPage() {
               <h2 id="customer-contact-title" className="m-0 text-[15px] font-semibold text-ink">Contact</h2>
             </div>
             <FormField id="customer-name" label="Name" value={name} onChange={setName} required placeholder="e.g. Mrs Bisi Adeyemi" autoComplete="off" />
-            <div className="grid gap-x-4 sm:grid-cols-2">
-              <FormField id="customer-phone" label="Phone" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="Optional" autoComplete="off" />
-              <FormField id="customer-email" label="Email" type="email" value={email} onChange={setEmail} placeholder="Optional" autoComplete="off" />
-            </div>
             <div className="[&>.form-group]:mb-0">
-              <FormField id="customer-address" label="Address" value={address} onChange={setAddress} placeholder="Optional" />
+              <FormField id="customer-phone" label="Phone" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="Optional" autoComplete="off" />
             </div>
+            {moreContactOpen || email !== '' || address !== '' ? (
+              <div className="mt-4 [&>.form-group:last-child]:mb-0">
+                <FormField id="customer-email" label="Email" type="email" value={email} onChange={setEmail} placeholder="Optional" autoComplete="off" />
+                <FormField id="customer-address" label="Address" value={address} onChange={setAddress} placeholder="Optional" />
+              </div>
+            ) : (
+              !readOnly && <button type="button" className={cn(linkBtn, 'mt-3 block')} onClick={() => setMoreContactOpen(true)}>+ Add email or address</button>
+            )}
           </Card>
 
-          <Card aria-labelledby="customer-wholesale-title">
+          <Card aria-labelledby="customer-options-title">
+            <h2 id="customer-options-title" className="sr-only">Wholesale, credit and notes</h2>
             <label className="flex cursor-pointer items-start gap-3">
               <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={isWholesaler} disabled={!canMarkWholesaler} onChange={(e) => setIsWholesaler(e.target.checked)} />
               <span>
-                <span id="customer-wholesale-title" className="block text-[15px] font-semibold text-ink">Wholesaler</span>
+                <span className="block text-[15px] font-semibold text-ink">Wholesaler</span>
                 <span className="block text-[13px] text-ink-3">{canMarkWholesaler
-                  ? 'Their sales use wholesale prices for any quantity. Anyone else needs a manager\'s approval for wholesale prices.'
+                  ? 'Gets wholesale prices on every sale.'
                   : 'Only an owner or manager can mark a customer as a wholesaler.'}</span>
               </span>
             </label>
-          </Card>
 
-          <Card aria-labelledby="customer-credit-title">
-            <div className="mb-4">
-              <h2 id="customer-credit-title" className="m-0 text-[15px] font-semibold text-ink">Credit and notes</h2>
-              <p className="m-0 mt-0.5 text-[13px] text-ink-3">How much this customer can buy on credit. Leave at 0 to turn credit off.</p>
+            <div className="mt-4 border-t border-line pt-4">
+              {creditOpen || Number(creditLimit) > 0 ? (
+                <div className="max-w-60">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <label className={label} htmlFor="customer-credit-limit">Credit limit</label>
+                    {!readOnly && <button type="button" className="text-xs font-semibold text-ink-3 hover:text-ink" onClick={() => { setCreditLimit('0'); setCreditOpen(false); }}>Remove</button>}
+                  </div>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-3" aria-hidden="true">₦</span>
+                    <input id="customer-credit-limit" name="customer-credit-limit" className={cn(inputClass, 'pl-7 tabular-nums')} type="number" inputMode="decimal" min={0} step="any"
+                      value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} />
+                  </div>
+                  <span className="mt-1 block text-xs text-ink-3">The most they can owe you at once.</span>
+                </div>
+              ) : (
+                !readOnly && <button type="button" className={cn(linkBtn, 'block')} onClick={() => setCreditOpen(true)}>+ Let them buy on credit</button>
+              )}
+
+              {notesOpen || notes !== '' ? (
+                <div className="mt-4">
+                  <label className={label} htmlFor="customer-notes">Notes</label>
+                  <textarea id="customer-notes" name="customer-notes" rows={3} className={cn(inputClass, 'h-auto min-h-20 py-2.5')}
+                    value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
+                </div>
+              ) : (
+                !readOnly && <button type="button" className={cn(linkBtn, 'mt-3 block')} onClick={() => setNotesOpen(true)}>+ Add a note</button>
+              )}
             </div>
-            <div className="mb-4 max-w-60">
-              <label className={label} htmlFor="customer-credit-limit">Credit limit (₦)</label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-3" aria-hidden="true">₦</span>
-                <input id="customer-credit-limit" name="customer-credit-limit" className={cn(inputClass, 'pl-7 tabular-nums')} type="number" inputMode="decimal" min={0} step="any"
-                  value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} />
-              </div>
-            </div>
-            <label className={label} htmlFor="customer-notes">Notes</label>
-            <textarea id="customer-notes" name="customer-notes" rows={3} className={cn(inputClass, 'h-auto min-h-20 py-2.5')}
-              value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
           </Card>
         </fieldset>
 

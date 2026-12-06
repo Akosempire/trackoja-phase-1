@@ -23,7 +23,7 @@ export default function MorePage() {
     if (busy) return;
     setBusy(true);
     try { await AuthService.logout(); navigate('/login', { replace: true }); }
-    catch { toast.error('Could not log out. Please try again.'); }
+    catch { toast.error("Couldn't sign out. Check your connection and try again."); }
     finally { setBusy(false); }
   }
   return (
@@ -61,7 +61,7 @@ export default function MorePage() {
                     <li>
                       <button type="button" className={`${row} border-0 bg-transparent font-medium text-danger disabled:opacity-60`} disabled={busy} onClick={() => void logout()}>
                         <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-danger-soft text-danger"><LogoutIcon width={18} height={18} /></span>
-                        {busy ? 'Logging out...' : 'Log out'}
+                        {busy ? 'Signing out…' : 'Sign out'}
                       </button>
                     </li>
                   </>}

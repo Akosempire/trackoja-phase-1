@@ -74,7 +74,7 @@ it('confirmed logout clears recovery data and retains a safe sign-in destination
 });
 it('bounds initialization and offers retry rather than an infinite loader', async () => {
   vi.useFakeTimers(); mock.session.mockImplementation(() => new Promise(() => {}));
-  await mount('/inventory/stock'); expect(host.textContent).toContain('Opening your workspace');
+  await mount('/inventory/stock'); expect(host.textContent).toContain('Opening your business');
   await act(async () => vi.advanceTimersByTimeAsync(15001)); expect(host.textContent).toContain('Try again');
 });
 it('rejects unsafe URLs and cross-user or cross-branch restore records', () => {

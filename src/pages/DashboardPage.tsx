@@ -25,6 +25,7 @@ import type { AuditLog, Product, Sale, SalesSummary, Store, TopProduct } from '.
 import { formatMoney, formatNumber } from '../utils/format';
 import { Card, CardHead, Page, PageHeader, Pill, Stat, btn } from '../components/kit';
 import { ChevronRightIcon, RefreshIcon } from '../components/icons';
+import { errorMessage } from '../utils/errors';
 
 interface HomeMetric { label: string; value: string }
 interface HomeBar { label: string; amount: string; percent: string; width: number }
@@ -169,7 +170,7 @@ export default function DashboardPage() {
     if (permissionsLoading) return;
     if (!storeId) {
       setLoading(false);
-      setError('Choose a business workspace to view its dashboard.');
+      setError('Choose a store to see its dashboard.');
       return;
     }
 
@@ -232,7 +233,7 @@ export default function DashboardPage() {
       setTopProducts(top);
       setPartialFailures(failed);
     } catch (err) {
-      if (request === dashboardRequest.current) setError((err as Error)?.message ?? 'Could not load your dashboard');
+      if (request === dashboardRequest.current) setError(errorMessage(err, 'load your dashboard'));
     } finally {
       if (request === dashboardRequest.current) setLoading(false);
     }
@@ -280,7 +281,7 @@ export default function DashboardPage() {
   const averageSale = summary && summary.transactionCount > 0 ? summary.totalRevenue / summary.transactionCount : 0;
   const homeMetrics: HomeMetric[] = [
     canReadReports && summary ? { label: 'Sales revenue today', value: formatMoney(summary.totalRevenue) } : null,
-    canReadReports && summary ? { label: 'Transactions', value: formatNumber(summary.transactionCount) } : null,
+    canReadReports && summary ? { label: 'Number of sales', value: formatNumber(summary.transactionCount) } : null,
     canReadReports && summary ? { label: 'Average sale', value: formatMoney(averageSale) } : null,
     canReadInventory && lowStock ? { label: `${experience.terminology.stock} alerts`, value: formatNumber(lowStock.length) } : null,
   ].filter((item): item is HomeMetric => item !== null);
@@ -347,7 +348,7 @@ export default function DashboardPage() {
       ) : !hasAvailableData ? (
         <Card>
           <StateBlock variant="unavailable" title="Dashboard data unavailable"
-            body="Your role has no accessible dashboard data, or the available sources did not answer."
+            body="There's nothing on the dashboard for your role, or it didn't load. Try again."
             actions={partialFailures > 0 && <Button variant="outline" className="btn-sm" onClick={loadDashboard}>Try again</Button>} />
         </Card>
       ) : (
@@ -375,12 +376,12 @@ export default function DashboardPage() {
               </div>
             )}
             <Card className={canReadReports ? '' : 'lg:col-span-3'}>
-              <CardHead title={`${experience.terminology.stock} running low`} hint="At or below reorder level"
-                action={canReadInventory ? <Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/inventory/low-stock">View all & reorder</Link> : undefined} />
+              <CardHead title={`${experience.terminology.stock} running low`} hint="At or below the warning level"
+                action={canReadInventory ? <Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/inventory/low-stock">See all and reorder</Link> : undefined} />
               {lowStock === null ? (
                 <p className="m-0 text-sm text-ink-3">Stock status is unavailable.</p>
               ) : lowStock.length === 0 ? (
-                <p className="m-0 text-sm text-ink-3">Nothing is running low. Nice.</p>
+                <p className="m-0 text-sm text-ink-3">Nothing is running low.</p>
               ) : (
                 <ul className="m-0 list-none divide-y divide-line p-0">
                   {lowStock.slice(0, 5).map((product) => (

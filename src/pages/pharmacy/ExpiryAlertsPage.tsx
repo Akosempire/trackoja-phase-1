@@ -6,6 +6,7 @@ import { PageLoader } from '../../components/ui/PageLoader';
 import { Card, Empty, Page, PageHeader, Pill, Stat, cn } from '../../components/kit';
 import { stockQuantity } from '../../utils/business-activity';
 import type { Product } from '../../types';
+import { formatDays } from '../../utils/format';
 
 type ExpiryGroup = 'expired' | 'soon30' | 'soon90' | 'ok';
 
@@ -18,8 +19,8 @@ interface GroupedProduct {
 
 const GROUP_CONFIG: Record<ExpiryGroup, { label: string; tone: 'danger' | 'warn' | 'neutral' | 'success'; description: string }> = {
   expired:  { label: 'Expired',                 tone: 'danger',  description: 'Past expiry date' },
-  soon30:   { label: 'Expiring within 30 days', tone: 'warn',    description: 'Urgent — remove or use first' },
-  soon90:   { label: 'Expiring within 90 days', tone: 'neutral', description: 'Check stock rotation' },
+  soon30:   { label: 'Expiring within 30 days', tone: 'warn',    description: 'Sell or return first' },
+  soon90:   { label: 'Expiring within 90 days', tone: 'neutral', description: 'Sell older stock first' },
   ok:       { label: 'OK',                      tone: 'success', description: 'Safe' },
 };
 
@@ -102,7 +103,7 @@ export default function ExpiryAlertsPage() {
             <span className="flex shrink-0 flex-col items-end gap-1 text-right">
               <span className="text-[13px] tabular-nums text-ink-2">{formatDate(product.attributes!.expiryDate!)}</span>
               <Pill tone={group === 'soon90' ? 'neutral' : GROUP_CONFIG[group].tone}>
-                {daysLeft < 0 ? `${Math.abs(daysLeft)}d ago` : `${daysLeft}d left`}
+                {daysLeft < 0 ? `${formatDays(daysLeft)} ago` : `${formatDays(daysLeft)} left`}
               </Pill>
             </span>
             <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="hidden shrink-0 text-ink-3 sm:block"><path d="m9 6 6 6-6 6" /></svg>
@@ -115,7 +116,7 @@ export default function ExpiryAlertsPage() {
   return (
     <Page>
       <PageHeader
-        title="Expiry Alerts"
+        title="Expiry alerts"
         subtitle={alertCount > 0
           ? `${alertCount} product${alertCount === 1 ? '' : 's'} need attention`
           : 'All products are within safe expiry dates'}
@@ -124,14 +125,14 @@ export default function ExpiryAlertsPage() {
       {tracked === 0 ? (
         <Empty
           title="No expiry dates recorded"
-          body="Add an expiry date when creating or editing a pharmacy product to monitor it here."
+          body="Add an expiry date to a product and it shows here."
         />
       ) : (
         <>
           <section className="mb-4 grid grid-cols-2 gap-3 lg:mb-6 lg:grid-cols-4 lg:gap-4" aria-label="Expiry summary">
             <Stat label="Expired" value={groups.expired.length} tone={groups.expired.length ? 'danger' : undefined} hint="Remove from shelves" />
             <Stat label="Within 30 days" value={groups.soon30.length} tone={groups.soon30.length ? 'warn' : undefined} hint="Sell or return first" />
-            <Stat label="Within 90 days" value={groups.soon90.length} hint="Watch rotation" />
+            <Stat label="Within 90 days" value={groups.soon90.length} hint="Sell older stock first" />
             <Stat label="Safe" value={groups.ok.length} tone={groups.ok.length ? 'success' : undefined} hint="More than 90 days" />
           </section>
 

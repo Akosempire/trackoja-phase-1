@@ -7,6 +7,7 @@ import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../contexts/AuthContext';
 import { EntryService, type WorkspaceChoice } from '../services/entry.service';
 import { Avatar, Card } from '../components/kit';
+import { errorDetail, errorMessage } from '../utils/errors';
 
 export default function WorkspaceSelectionPage() {
   const navigate = useNavigate();
@@ -18,7 +19,7 @@ export default function WorkspaceSelectionPage() {
   const [selecting, setSelecting] = useState<string | null>(null);
   useEffect(() => {
     EntryService.listWorkspaces().then(setWorkspaces)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : 'Businesses could not be loaded.'))
+      .catch((cause) => setError(errorMessage(cause, 'load your businesses')))
       .finally(() => setLoading(false));
   }, []);
   if (loading) return <PageLoader />;
@@ -36,7 +37,7 @@ export default function WorkspaceSelectionPage() {
       navigate(result.merchantDestination ?? result.destination, { replace: true });
     } catch (cause) {
       toast.update(toastId, { variant: 'error', message: 'Could not open business',
-        description: cause instanceof Error ? cause.message : 'Try again.' });
+        description: errorDetail(cause) });
       setSelecting(null);
     }
   }
@@ -47,7 +48,7 @@ export default function WorkspaceSelectionPage() {
         <div className="mb-6 text-center sm:mb-8">
           <p className="m-0 mb-1 text-[13px] font-semibold text-brand-ink">TrackOja</p>
           <h1 className="m-0 text-2xl font-semibold leading-8 tracking-tight text-ink lg:text-[28px] lg:leading-9">Choose a business</h1>
-          <p className="m-0 mt-1 text-sm text-ink-2">You belong to more than one workspace. Choose where you want to continue.</p>
+          <p className="m-0 mt-1 text-sm text-ink-2">You belong to more than one business. Choose one to open.</p>
         </div>
         {error ? (
           <Card><StateBlock variant="error" title="Businesses unavailable" body={error} /></Card>

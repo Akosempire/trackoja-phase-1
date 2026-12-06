@@ -125,7 +125,7 @@ export default function AuthCallbackPage() {
   }
 
   return (
-    <AuthLayout title="Verifying your email…" subtitle="Please wait while we confirm your account.">
+    <AuthLayout title="Checking your email link…" subtitle="This takes a few seconds.">
       <div role="status" aria-label="Verifying" className="flex items-center gap-3 rounded-md bg-subtle px-4 py-3 text-sm text-ink-2">
         <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-brand" />
         This usually takes a few seconds.

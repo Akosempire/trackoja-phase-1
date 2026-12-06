@@ -30,7 +30,9 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
     let payload: { error?: string; notConfigured?: boolean } | null = null;
     try { payload = context?.json ? await context.json() : null; } catch { payload = null; }
     if (payload?.notConfigured || context?.status === 404) throw new SupportNotConfigured(payload?.error || 'Messaging the team is not switched on yet.');
-    throw new Error(payload?.error || 'Something went wrong. Try again.');
+    if (payload?.error) throw new Error(payload.error);
+    // no answer from the server function: let errorMessage() say whether it's offline or not running
+    throw error;
   }
   return data as T;
 }

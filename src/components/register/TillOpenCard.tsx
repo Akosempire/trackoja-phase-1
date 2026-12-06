@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../ui/Button';
 import { Card, inputClass } from '../kit';
 import { TillService, type TillNumbers } from '../../services/till.service';
+import { errorMessage } from '../../utils/errors';
 
 /** "Open till to start selling", with the opening cash count right on the register. */
 export function TillOpenCard({ storeId, onOpened }: { storeId: string; onOpened: (till: TillNumbers) => void }) {
@@ -14,7 +15,7 @@ export function TillOpenCard({ storeId, onOpened }: { storeId: string; onOpened:
     if (!(amount >= 0) || float.trim() === '') { setError('Count the cash in the drawer and enter it (0 if empty)'); return; }
     setBusy(true); setError(null);
     try { onOpened(await TillService.open(storeId, amount)); }
-    catch (x) { setError(x instanceof Error ? x.message : 'Could not open the till'); }
+    catch (x) { setError(errorMessage(x, 'open the till')); }
     finally { setBusy(false); }
   }
   return (

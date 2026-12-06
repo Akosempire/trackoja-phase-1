@@ -5,6 +5,7 @@ import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLa
 import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
 import { AuthService } from '../../services/auth.service';
+import { errorMessage } from '../../utils/errors';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -21,7 +22,7 @@ export default function ForgotPasswordPage() {
       await AuthService.forgotPassword(email);
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send reset email. Please try again.');
+      setError(errorMessage(err, 'send the reset email'));
     } finally {
       setLoading(false);
     }

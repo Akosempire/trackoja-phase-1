@@ -69,6 +69,6 @@ describe('resumable new-user onboarding', () => {
   it('uses a concise completion transition', () => {
     // The product name comes from config/brand (APP_NAME), not a literal.
     expect(onboarding).toMatch(/ready to use \{APP_NAME\}/);
-    expect(onboarding).toMatch(/Go to Dashboard/);
+    expect(onboarding).toMatch(/Go to dashboard/);
   });
 });

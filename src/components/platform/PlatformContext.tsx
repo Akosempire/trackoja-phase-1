@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PlatformAdminService, type MyPlatformAccess, type PlatformSetting } from '../../services/platformAdmin.service';
 import { ENVIRONMENT_SETTING_KEY, resolveEnvironment, type EnvironmentInfo } from '../../config/environment';
+import { errorMessage } from '../../utils/errors';
 
 interface PlatformContextValue {
   access: MyPlatformAccess | null;
@@ -42,7 +43,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         setSettings([]);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load platform access.');
+      setError(errorMessage(cause, 'load platform access'));
     } finally {
       setLoading(false);
     }

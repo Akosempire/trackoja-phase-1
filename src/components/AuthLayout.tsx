@@ -33,7 +33,7 @@ export const authSubmitClass = 'btn-lg w-full';
 const PROMISES = [
   { title: 'Sell faster', body: 'Search or scan products and take cash, card or transfer in a few taps.' },
   { title: 'Track stock', body: 'Stock moves with every sale, and low items are flagged before you run out.' },
-  { title: 'Know your profit', body: 'See daily sales, payments and estimated profit for every branch.' },
+  { title: 'Know your profit', body: 'See daily sales, payments and estimated profit for every store.' },
 ];
 
 /**

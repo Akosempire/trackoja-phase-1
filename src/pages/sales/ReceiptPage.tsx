@@ -17,6 +17,7 @@ import { PageLoader } from '../../components/ui/PageLoader';
 import type { Customer, PaymentMethod, Sale, Store } from '../../types';
 import { CashierService } from '../../services/cashier.service';
 import { VoidSaleAction } from '../../components/till/VoidSaleAction';
+import { errorMessage } from '../../utils/errors';
 
 type Paper = '80mm' | '58mm' | 'a4';
 
@@ -90,7 +91,7 @@ export default function ReceiptPage() {
           setCustomer(null);
         }
       })
-      .catch((err) => setError(err.message ?? 'Failed to load receipt'))
+      .catch((err) => setError(errorMessage(err, 'load the receipt')))
       .finally(() => setLoading(false));
   };
 
@@ -103,7 +104,7 @@ export default function ReceiptPage() {
       await SaleService.verifySalePayment(paymentId, status);
       load();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to update payment verification');
+      setError(errorMessage(err, 'update the payment'));
     } finally {
       setVerifyingId(null);
     }
@@ -122,7 +123,7 @@ export default function ReceiptPage() {
     if (!sale) return;
     const amount = Number(refundAmount);
     if (!amount || amount <= 0) { setError('Enter a refund amount greater than zero'); return; }
-    if (!refundReason.trim()) { setError('A reason is required to process a refund'); return; }
+    if (!refundReason.trim()) { setError('Give a reason for the refund.'); return; }
     const items = Object.entries(refundItems).filter(([, qty]) => qty > 0).map(([saleItemId, quantity]) => ({ saleItemId, quantity }));
     setRefunding(true);
     setError(null);
@@ -140,7 +141,7 @@ export default function ReceiptPage() {
       setShowRefund(false);
       load();
     } catch (err: any) {
-      setError(err.message ?? 'Failed to process refund');
+      setError(errorMessage(err, 'record the refund'));
     } finally {
       setRefunding(false);
     }
@@ -349,14 +350,14 @@ export default function ReceiptPage() {
               </select></label>
           </div>
           <label className="mt-3 block"><span className="mb-1 block text-[13px] font-medium text-ink-2">Reason</span>
-            <input id="refund-reason" className={inputClass} value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="Why is this refund being issued?" /></label>
+            <input id="refund-reason" className={inputClass} value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="e.g. Item was damaged" /></label>
           {refundWithPin && (
             <label className="mt-3 block"><span className="mb-1 block text-[13px] font-medium text-ink-2">Manager's PIN</span>
               <input className={cn(inputClass, 'tracking-[.4em]')} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
                 value={managerPin} onChange={(e) => setManagerPin(e.target.value.replace(/\D/g, ''))} placeholder="Ask a manager to enter it" /></label>
           )}
           <div className="mt-4 flex gap-2">
-            <Button variant="danger" loading={refunding} disabled={refundWithPin && managerPin.length < 4} onClick={handleRefund}>Process refund</Button>
+            <Button variant="danger" loading={refunding} disabled={refundWithPin && managerPin.length < 4} onClick={handleRefund}>Record refund</Button>
             <Button variant="ghost" onClick={() => setShowRefund(false)}>Cancel</Button>
           </div>
         </Card>

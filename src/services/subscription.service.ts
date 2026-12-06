@@ -181,7 +181,7 @@ export class SubscriptionService {
     const { data, error } = await supabase.rpc('get_billing_availability');
     if (error) {
       console.error('Billing availability failed', error);
-      throw new Error('Plan availability could not be loaded. Please try again.');
+      throw new Error("Couldn't load the plans. Check your connection and try again.");
     }
     return { paymentSystem: ['DISABLED', 'TEST', 'LIVE'].includes(data?.payment_system) ? data.payment_system : 'DISABLED',
       trialEnabled: data?.trial_enabled === true, trialDays: Number(data?.trial_days ?? 0) };
@@ -192,7 +192,7 @@ export class SubscriptionService {
     if (error) {
       console.error('Trial activation failed', error);
       const message = /already used|existing subscription|payment history|Only the business owner|currently unavailable|not available for a trial/.test(error.message)
-        ? error.message : 'Your trial could not be started. Please try again or contact support.';
+        ? error.message : "Your trial didn't start. Try again, or contact support.";
       throw new Error(message);
     }
     return { planName: data.plan_name, trialEndsAt: data.trial_ends_at, trialDays: Number(data.trial_days) };
@@ -336,7 +336,7 @@ export class SubscriptionService {
       return { authorizationUrl: data.authorizationUrl, reference: txn.reference };
     } catch (error) {
       console.error('Start plan checkout error:', error);
-      throw new Error("We couldn't start your payment. No payment has been taken. Please try again.");
+      throw new Error("Couldn't start your payment. No money was taken. Try again.");
     }
   }
 
@@ -344,7 +344,7 @@ export class SubscriptionService {
     const { data, error } = await supabase.rpc('get_checkout_preview', { p_plan_version_id: planVersionId });
     if (error || !data) {
       console.error('Plan preview failed', error);
-      throw new Error('We could not load this plan. Please choose it again or try later.');
+      throw new Error("Couldn't load this plan. Choose it again, or try later.");
     }
     return {
       orgId: data.org_id,
@@ -395,7 +395,7 @@ export class SubscriptionService {
     const { data, error } = await supabase.functions.invoke('paystack-verify', { body: { reference } });
     if (error || data?.error) {
       console.error('Payment verification failed', error ?? data.error);
-      throw new Error('We could not confirm your payment yet. Please check again or contact support with your reference.');
+      throw new Error("Your payment isn't confirmed yet. Check again in a minute, or contact support with your payment reference.");
     }
     return data as { settled: boolean; status: string; testData?: boolean; detail?: string };
   }
@@ -436,7 +436,7 @@ export class SubscriptionService {
     });
     if (error) {
       console.error('Billing document failed', error);
-      throw new Error('This document could not be loaded. Please try again.');
+      throw new Error("Couldn't load this document. Try again.");
     }
     // SQL NULL, not an error: the number is unknown or belongs to another
     // business, and the server answers both the same way.
@@ -561,7 +561,7 @@ export class SubscriptionService {
       return { authorizationUrl: data.authorizationUrl, reference: txn.reference };
     } catch (error) {
       console.error('Initiate subscription checkout error:', error);
-      throw new Error("We couldn't start your payment. No payment has been taken. Please try again.");
+      throw new Error("Couldn't start your payment. No money was taken. Try again.");
     }
   }
 

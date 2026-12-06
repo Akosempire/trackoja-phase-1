@@ -146,7 +146,7 @@ export function DataTable<T,>({
           {!loading && sorted.length === 0 && (
             <tr>
               <td colSpan={columnCount} data-label="">
-                {empty ?? <span className="data-table-secondary">No records.</span>}
+                {empty ?? <span className="data-table-secondary">Nothing here yet.</span>}
               </td>
             </tr>
           )}

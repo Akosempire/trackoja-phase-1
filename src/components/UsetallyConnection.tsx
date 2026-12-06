@@ -3,6 +3,7 @@ import { Button } from './ui/Button';
 import { useToast } from './ui/Toast';
 import { Card, CardHead, Pill } from './kit';
 import { UsetallyService, type UsetallyLinkStatus } from '../services/usetally.service';
+import { errorDetail, errorMessage } from '../utils/errors';
 
 /**
  * Settings → Connected apps: link this store to a Usetally business so every
@@ -25,7 +26,7 @@ export function UsetallyConnection({ storeId, storeName }: { storeId: string; st
   const load = useCallback(() => {
     UsetallyService.getStatus(storeId)
       .then((s) => { setStatus(s); setError(null); })
-      .catch((e) => setError(/get_usetally_link_status/.test(String(e?.message)) ? 'Connecting Usetally needs a database update first.' : 'Could not load the Usetally connection.'));
+      .catch((e) => setError(/get_usetally_link_status/.test(String(e?.message)) ? 'Connecting Usetally needs a database update first.' : errorMessage(e, 'load the Usetally connection')));
   }, [storeId]);
   useEffect(load, [load]);
 
@@ -50,7 +51,7 @@ export function UsetallyConnection({ storeId, storeName }: { storeId: string; st
           r.failed ? { description: `${r.failed} could not be sent. Check them in Usetally's currency and try again.` } : undefined);
       }
     } catch (e) {
-      toast.error('That did not work', { description: e instanceof Error ? e.message : 'Try again.' });
+      toast.error("That didn't work", { description: errorDetail(e) });
     } finally {
       setBusy(null);
       load();
@@ -98,7 +99,7 @@ export function UsetallyConnection({ storeId, storeName }: { storeId: string; st
           {status.lastError && status.failed > 0 && <p className="m-0 text-[13px] text-ink-3">Last problem: {status.lastError}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={() => act('sync')} loading={busy === 'sync'} disabled={busy !== null}>Send now</Button>
-            {status.failed > 0 && <Button variant="outline" onClick={() => act('retry')} loading={busy === 'retry'} disabled={busy !== null}>Retry failed</Button>}
+            {status.failed > 0 && <Button variant="outline" onClick={() => act('retry')} loading={busy === 'retry'} disabled={busy !== null}>Send failed ones again</Button>}
             {!confirming ? (
               <Button variant="ghost" onClick={() => setConfirming(true)} disabled={busy !== null}>Disconnect</Button>
             ) : (

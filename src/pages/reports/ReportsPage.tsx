@@ -24,6 +24,7 @@ import type {
   InventoryValuation,
   CustomerBalancesSummary,
 } from '../../types';
+import { errorMessage } from '../../utils/errors';
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cash: 'Cash', card: 'Card', transfer: 'Transfer', credit: 'Credit', other: 'Other', pos: 'POS',
@@ -86,8 +87,9 @@ export default function ReportsPage() {
     try {
       const [nextSummary, payments, products, profit] = await Promise.all([
         ReportService.getSalesSummary(storeId, range.from, range.to),
-        ReportService.getSalesByPaymentMethod(storeId, range.from, range.to),
-        ReportService.getTopProducts(storeId, range.from, range.to, 10),
+        // each panel below the totals stands on its own; one failing doesn't blank the report
+        ReportService.getSalesByPaymentMethod(storeId, range.from, range.to).catch(() => []),
+        ReportService.getTopProducts(storeId, range.from, range.to, 10).catch(() => []),
         // Profit is an estimate from current cost prices; when it cannot be read the
         // rest of the report still stands, so its failure is not the page's failure.
         ReportService.getProfitSummary(storeId, range.from, range.to).catch(() => null),
@@ -98,7 +100,7 @@ export default function ReportsPage() {
       setPaymentBreakdown(payments);
       setTopProducts(products);
     } catch (error) {
-      if (request === salesRequest.current) setSalesError((error as Error)?.message ?? 'Could not load sales reports.');
+      if (request === salesRequest.current) setSalesError(errorMessage(error, 'load sales reports'));
     } finally {
       if (request === salesRequest.current) setLoadingSales(false);
     }
@@ -124,7 +126,7 @@ export default function ReportsPage() {
       setInventoryValuation(inventory);
       setCustomerBalances(customers);
     } catch (error) {
-      if (request === snapshotRequest.current) setSnapshotError((error as Error)?.message ?? 'Could not load current business snapshots.');
+      if (request === snapshotRequest.current) setSnapshotError(errorMessage(error, 'load current business snapshots'));
     } finally {
       if (request === snapshotRequest.current) setLoadingSnapshots(false);
     }
@@ -154,7 +156,7 @@ export default function ReportsPage() {
 
   return (
     <Page>
-      <PageHeader title="Reports" subtitle="Sales performance and current business snapshots" />
+      <PageHeader title="Reports" subtitle="How your sales are going, and where things stand today" />
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:mb-6">
         <SegmentedControl label="Reporting period" value={preset} options={REPORT_DATE_RANGE_PRESETS} onChange={setPreset} />
@@ -163,7 +165,7 @@ export default function ReportsPage() {
 
       <div className="flex flex-col gap-4 lg:gap-6">
         <Card aria-labelledby="sales-summary-title">
-          <CardHead title={<span id="sales-summary-title">Sales summary</span>} hint={`${rangeLabel} · Excludes cancelled and voided transactions from revenue`} />
+          <CardHead title={<span id="sales-summary-title">Sales summary</span>} hint={`${rangeLabel} · voided and cancelled sales aren't counted`} />
           <SectionState loading={loadingSales || businessLoading} error={salesError} onRetry={loadSales}>
             {summary && (
               <div className="flex flex-col gap-4">
@@ -186,11 +188,11 @@ export default function ReportsPage() {
                         <Meter value={Math.max(0, margin * 100)} tone={margin < 0 ? 'bg-danger' : 'bg-success'} label={`Profit is ${Math.round(margin * 100)}% of revenue`} />
                       </div>
                     )}
-                    <p className="m-0 mt-2 text-xs text-ink-3">Revenue less current cost prices, before expenses.</p>
+                    <p className="m-0 mt-2 text-xs text-ink-3">Sales minus what the products cost you, before expenses.</p>
                   </div>
                 </div>
                 <KpiGrid>
-                  <Stat label="Transactions" value={formatNumber(summary.transactionCount)} />
+                  <Stat label="Number of sales" value={formatNumber(summary.transactionCount)} />
                   <Stat label="Average sale" value={formatMoney(summary.averageSale)} />
                   <Stat label="Discounts" value={formatMoney(summary.discountTotal)} />
                   <Stat label="Tax collected" value={formatMoney(summary.taxTotal)} />
@@ -213,9 +215,9 @@ export default function ReportsPage() {
               emptyActions={salesAction}
             >
               <Card aria-labelledby="payment-method-title">
-                <CardHead title={<span id="payment-method-title">Sales by payment method</span>} hint="Revenue and completed transaction count" />
+                <CardHead title={<span id="payment-method-title">Sales by payment method</span>} hint="Money taken and number of sales" />
                 {paymentBreakdown.length === 0 ? (
-                  <StateBlock variant="unavailable" title="Payment split unavailable" body="Completed revenue exists, but no payment allocation was returned for this period." />
+                  <StateBlock variant="unavailable" title="Payment split unavailable" body="There were sales, but their payment methods didn't load. Try again." />
                 ) : (
                   <>
                     <div className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-tray" aria-hidden="true">
@@ -246,7 +248,7 @@ export default function ReportsPage() {
               <Card aria-labelledby="top-products-title">
                 <CardHead title={<span id="top-products-title">{`Top ${itemPlural}`}</span>} hint="Ranked by completed sales revenue" />
                 {topProducts.length === 0 ? (
-                  <StateBlock variant="unavailable" title={`${itemTitle} unavailable`} body="Completed revenue exists, but no sold item lines were returned for this period." />
+                  <StateBlock variant="unavailable" title={`${itemTitle} unavailable`} body="There were sales, but the products sold didn't load. Try again." />
                 ) : (
                   <ol className="m-0 list-none space-y-3.5 p-0">
                     {topProducts.map((product, index) => (
@@ -273,7 +275,7 @@ export default function ReportsPage() {
         <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
           <SectionState loading={loadingSnapshots || businessLoading} error={snapshotError} onRetry={loadSnapshots}>
             <Card aria-labelledby="inventory-title">
-              <CardHead title={<span id="inventory-title">{`${experience.terminology.stock} valuation`}</span>} hint="Current stock snapshot · the selected sales period does not apply" />
+              <CardHead title={<span id="inventory-title">{`${experience.terminology.stock} valuation`}</span>} hint="Stock right now. The dates above don't change this." />
               <SectionState
                 empty={inventoryValuation?.productCount === 0}
                 emptyTitle={`No ${itemPlural} are being tracked`}
@@ -319,11 +321,11 @@ export default function ReportsPage() {
             </Card>
 
             <Card aria-labelledby="balances-title">
-              <CardHead title={<span id="balances-title">{`${experience.terminology.customer} balances`}</span>} hint="Current balances · the selected sales period does not apply" />
+              <CardHead title={<span id="balances-title">{`${experience.terminology.customer} balances`}</span>} hint="Balances right now. The dates above don't change this." />
               {customerBalances && (
                 <dl className="m-0 divide-y divide-line">
                   <div className="flex items-baseline justify-between gap-3 pb-3">
-                    <dt className="text-[13px] text-ink-2">Total receivables</dt>
+                    <dt className="text-[13px] text-ink-2">Owed to you</dt>
                     <dd className={cn('m-0 text-xl font-semibold tabular-nums', customerBalances.totalReceivables > 0 ? 'text-warn-ink' : 'text-ink')}>{formatMoney(customerBalances.totalReceivables)}</dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-3 py-3">
@@ -331,7 +333,7 @@ export default function ReportsPage() {
                     <dd className="m-0 text-sm font-semibold tabular-nums text-ink">{formatNumber(customerBalances.customersWithBalance)}</dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-3 pt-3">
-                    <dt className="text-[13px] text-ink-2">Loyalty points outstanding</dt>
+                    <dt className="text-[13px] text-ink-2">Loyalty points not used yet</dt>
                     <dd className="m-0 text-sm font-semibold tabular-nums text-ink">{formatNumber(customerBalances.totalLoyaltyPoints)}</dd>
                   </div>
                 </dl>

@@ -13,7 +13,7 @@ const DOT = { neutral: 'bg-ink-3', accent: 'bg-brand', success: 'bg-success', da
 /** Activity trail for tickets, audit events and incident history. */
 export function Timeline({ items }: { items: TimelineEntry[] }) {
   if (items.length === 0) {
-    return <p className="m-0 text-[13px] text-ink-3">No activity recorded.</p>;
+    return <p className="m-0 text-[13px] text-ink-3">No activity yet.</p>;
   }
 
   return (

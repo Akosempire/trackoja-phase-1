@@ -17,6 +17,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { PLATFORM_AREAS } from '../../../config/platformAreas';
 import { CATEGORY_CONFIGS } from '../../../config/businessModules';
 import { daysUntil, formatDate, formatNumber, formatRelative, formatSeatLimit } from '../../../utils/format';
+import { errorMessage } from '../../../utils/errors';
 
 const AREA = PLATFORM_AREAS.find((area) => area.id === 'businesses')!;
 
@@ -66,7 +67,7 @@ export default function BusinessesArea() {
         }),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load businesses.');
+      setError(errorMessage(cause, 'load businesses'));
     } finally {
       setLoading(false);
     }

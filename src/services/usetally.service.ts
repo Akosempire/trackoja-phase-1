@@ -126,9 +126,11 @@ async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T
   if (error) {
     const context = (error as { context?: Response }).context;
     if (context?.json) {
-      let payload: { error?: unknown } | null = null;
+      let payload: { error?: unknown; message?: unknown } | null = null;
       try { payload = await context.json(); } catch { payload = null; }
       if (typeof payload?.error === 'string') throw new Error(payload.error);
+      // e.g. Supabase's "Requested function was not found" when the function isn't deployed
+      if (typeof payload?.message === 'string') throw new Error(payload.message);
     }
     throw error;
   }

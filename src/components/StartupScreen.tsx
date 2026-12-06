@@ -5,7 +5,7 @@ export function StartupScreen() {
     <span aria-hidden="true" className="inline-flex size-12 animate-pulse items-center justify-center rounded-xl bg-brand text-[22px] font-bold text-white">{APP_MARK}</span>
     <div>
       <strong className="block text-[17px] font-semibold text-ink">{APP_NAME}</strong>
-      <p className="m-0 mt-1 text-sm text-ink-3">Opening your workspace…</p>
+      <p className="m-0 mt-1 text-sm text-ink-3">Opening your business…</p>
     </div>
   </main>;
 }

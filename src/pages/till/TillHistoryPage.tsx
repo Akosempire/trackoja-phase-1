@@ -6,6 +6,7 @@ import { Card, Empty, Page, PageHeader, Pill, btn, cn } from '../../components/k
 import { TillService, type TillHistoryRow } from '../../services/till.service';
 import { differenceTone } from '../../utils/cash-count';
 import { formatMoney } from '../../utils/format';
+import { errorMessage } from '../../utils/errors';
 
 /** /till/history: every till session, newest first, with its over/short. */
 export default function TillHistoryPage() {
@@ -13,15 +14,15 @@ export default function TillHistoryPage() {
   const storeId = profile?.currentStoreId;
   const [rows, setRows] = useState<TillHistoryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (storeId) TillService.history(storeId).then(setRows).catch((e) => setError(e instanceof Error ? e.message : 'Could not load')); }, [storeId]);
+  useEffect(() => { if (storeId) TillService.history(storeId).then(setRows).catch((e) => setError(errorMessage(e, 'load'))); }, [storeId]);
   if (!rows && !error) return <PageLoader />;
   const date = (iso: string) => new Date(iso).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   return (
     <Page width="form">
-      <PageHeader title="Till history" subtitle="Each shift's sales and whether the cash matched" actions={<Link className={btn('outline', 'sm')} to="/till">Till</Link>} />
+      <PageHeader title="Till history" subtitle="Each time the till was opened: its sales, and whether the cash matched" actions={<Link className={btn('outline', 'sm')} to="/till">Till</Link>} />
       {error && <p className="m-0 mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</p>}
-      {rows && rows.length === 0 ? <Empty title="No tills yet" body="Open the till before your first sale of the day. Each shift shows up here." action={<Link className={btn('primary')} to="/till">Open till</Link>} /> : (
+      {rows && rows.length === 0 ? <Empty title="No tills yet" body="Open the till before your first sale of the day. Each time you open and close it shows here." action={<Link className={btn('primary')} to="/till">Open till</Link>} /> : (
         <Card padded={false} className="overflow-hidden">
           <ul className="m-0 list-none divide-y divide-line p-0">
             {(rows ?? []).map((r) => {

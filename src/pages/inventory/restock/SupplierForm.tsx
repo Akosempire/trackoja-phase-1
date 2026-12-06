@@ -5,6 +5,7 @@ import { useToast } from '../../../components/ui/Toast';
 import { inputClass } from '../../../components/kit';
 import { RestockService, type SupplierBalance } from '../../../services/restock.service';
 import { Labelled } from './shared';
+import { errorDetail } from '../../../utils/errors';
 
 /** Add or edit a supplier. */
 export function SupplierForm({ storeId, supplier, onClose, onSaved }: { storeId: string; supplier: SupplierBalance | null; onClose: () => void; onSaved: () => void }) {
@@ -22,7 +23,7 @@ export function SupplierForm({ storeId, supplier, onClose, onSaved }: { storeId:
       await RestockService.saveSupplier(storeId, { id: supplier?.id, ...f, status: f.status as 'active' | 'inactive' });
       toast.success(supplier ? 'Supplier updated' : 'Supplier added');
       onSaved(); onClose();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Not saved'); } finally { setBusy(false); }
+    } catch (e) { setError(errorDetail(e)); } finally { setBusy(false); }
   }
   return (
     <Dialog open onClose={onClose} title={supplier ? 'Edit supplier' : 'Add supplier'}

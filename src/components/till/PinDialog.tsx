@@ -3,6 +3,7 @@ import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { cn } from '../kit';
 import { isPin } from '../../services/cashier.service';
+import { errorMessage } from '../../utils/errors';
 
 /**
  * A 4–6 digit PIN entry with an on-screen keypad (big targets for a counter
@@ -22,7 +23,7 @@ export function PinDialog({ open, onClose, title, description, submitLabel = 'Co
     e?.preventDefault();
     if (!isPin(pin)) { setError('Enter the 4 to 6 digit PIN'); return; }
     setBusy(true); setError(null);
-    const err = await onSubmit(pin).catch((x) => (x instanceof Error ? x.message : 'Something went wrong'));
+    const err = await onSubmit(pin).catch((x) => errorMessage(x, 'check the PIN'));
     setBusy(false);
     if (err) { setError(err); setPin(''); }
   }
