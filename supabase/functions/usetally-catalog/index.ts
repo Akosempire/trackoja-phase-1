@@ -7,13 +7,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { authenticateLink, catalogProduct, json, likePattern, parseCatalogQuery } from '../_shared/usetally.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
 
-  const url = Deno.env.get('SUPABASE_URL');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const url = env('SUPABASE_URL');
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !serviceKey) return json({ error: 'Catalog is unavailable' }, 503);
   const admin = createClient(url, serviceKey);
 
@@ -34,4 +35,6 @@ Deno.serve(async (req) => {
   const { data, error } = await query;
   if (error) return json({ error: 'Could not load products' }, 500);
   return json({ products: (data ?? []).map(catalogProduct) });
-});
+}
+
+serveOnDeno(handler);

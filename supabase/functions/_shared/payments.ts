@@ -1,3 +1,4 @@
+import { env } from './env.ts';
 // Resolves how this deployment may take money, from Edge Function secrets only.
 //
 // WHY THIS FILE EXISTS. Until 095, `paystack-initialize` treated a missing
@@ -61,7 +62,7 @@ const TEST_PREFIX = 'sk_test_';
 
 function readEnv(...names: string[]): string | undefined {
   for (const name of names) {
-    const value = Deno.env.get(name);
+    const value = env(name);
     if (value && value.trim() !== '') return value.trim();
   }
   return undefined;

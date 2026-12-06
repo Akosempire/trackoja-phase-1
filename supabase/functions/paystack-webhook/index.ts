@@ -24,6 +24,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { candidateKeys, redactSecrets, resolvePaymentConfig } from '../_shared/payments.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
 function toHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer))
@@ -59,7 +60,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
   });
 }
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -67,8 +68,8 @@ Deno.serve(async (req) => {
   const rawBody = await req.text();
   const signature = req.headers.get('x-paystack-signature') ?? '';
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const supabaseUrl = env('SUPABASE_URL')!;
+  const serviceRoleKey = env('SUPABASE_SERVICE_ROLE_KEY')!;
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
   const record = async (fields: Record<string, unknown>) => {
@@ -270,4 +271,6 @@ Deno.serve(async (req) => {
     // the detail, which is where an operator will look.
     return json({ received: true, error: detail });
   }
-});
+}
+
+serveOnDeno(handler);

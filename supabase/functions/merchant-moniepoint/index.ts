@@ -4,6 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { approvalForStatus, providerAmount } from '../_shared/merchant-provider.ts';
 import { decryptCredentials, encryptCredentials, MoniepointProvider, type MoniepointCredentials } from '../_shared/moniepoint.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
 const json = (body: Record<string, unknown>, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -22,14 +23,14 @@ const safeAttempt = (row: Record<string, unknown>) => ({
   initiatedBy: row.initiated_by,
 });
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const authHeader = req.headers.get('Authorization');
   if (!authHeader) return json({ error: 'Sign in to continue' }, 401);
-  const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const url = env('SUPABASE_URL');
+  const anonKey = env('SUPABASE_ANON_KEY');
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !anonKey || !serviceKey) return json({ error: 'Payment service is unavailable' }, 503);
   const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
   const admin = createClient(url, serviceKey);
@@ -78,15 +79,15 @@ Deno.serve(async (req) => {
       .eq('org_id', org.id).eq('provider', 'moniepoint').eq('environment', environment).maybeSingle();
     if (connectionResult.error) throw new Error('Could not load Moniepoint configuration');
     const connection = connectionResult.data;
-    const encryptionKey = Deno.env.get('MONIEPOINT_CREDENTIAL_ENCRYPTION_KEY');
+    const encryptionKey = env('MONIEPOINT_CREDENTIAL_ENCRYPTION_KEY');
 
     if (action === 'connection') {
       return json({ connection: connection ? {
         status: connection.status, authMode: connection.auth_mode,
         environment, erpEnabled: !!connection.erp_enabled_confirmed_at,
         lastVerifiedAt: connection.last_verified_at,
-        amountUnitConfirmed: ['naira', 'kobo'].includes(Deno.env.get('MONIEPOINT_AMOUNT_UNIT') ?? ''),
-        approvalCodesConfirmed: !!Deno.env.get('MONIEPOINT_APPROVED_CODES')?.trim(),
+        amountUnitConfirmed: ['naira', 'kobo'].includes(env('MONIEPOINT_AMOUNT_UNIT') ?? ''),
+        approvalCodesConfirmed: !!env('MONIEPOINT_APPROVED_CODES')?.trim(),
       } : { status: 'disconnected', environment, erpEnabled: false } });
     }
 
@@ -157,10 +158,10 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'initiate') {
-      if (!Deno.env.get('MONIEPOINT_APPROVED_CODES')?.trim()) {
+      if (!env('MONIEPOINT_APPROVED_CODES')?.trim()) {
         return json({ error: 'Moniepoint approval codes have not been confirmed on the server' }, 503);
       }
-      if (!['naira', 'kobo'].includes(Deno.env.get('MONIEPOINT_AMOUNT_UNIT') ?? '')) {
+      if (!['naira', 'kobo'].includes(env('MONIEPOINT_AMOUNT_UNIT') ?? '')) {
         return json({ error: 'Moniepoint amount unit has not been confirmed by the provider' }, 503);
       }
       if (store.status !== 'active' || store.currency !== 'NGN' || !['configured', 'connected'].includes(connection.status)
@@ -179,7 +180,7 @@ Deno.serve(async (req) => {
       });
       if (saleResult.error || !saleResult.data) throw new Error(saleResult.error?.message ?? 'Could not prepare the sale');
       const sale = saleResult.data;
-      const amount = providerAmount(Number(sale.total), Deno.env.get('MONIEPOINT_AMOUNT_UNIT'));
+      const amount = providerAmount(Number(sale.total), env('MONIEPOINT_AMOUNT_UNIT'));
       const attemptResult = await userClient.rpc('create_pos_payment_attempt', {
         p_sale_id: sale.id, p_terminal_id: body.terminalId, p_request_key: body.requestKey,
         p_payment_method: 'any', p_environment: environment,
@@ -260,8 +261,8 @@ Deno.serve(async (req) => {
       outcome: status.processingStatus === 'PENDING' ? 'pending' : 'responded',
       latency_ms: Math.min(Date.now() - statusStarted, 120000),
     });
-    const approval = approvalForStatus(status, Deno.env.get('MONIEPOINT_APPROVED_CODES'),
-      Deno.env.get('MONIEPOINT_DECLINED_CODES'));
+    const approval = approvalForStatus(status, env('MONIEPOINT_APPROVED_CODES'),
+      env('MONIEPOINT_DECLINED_CODES'));
     const settled = await admin.rpc('settle_pos_payment_attempt', {
       p_attempt_id: attempt.id, p_merchant_reference: status.merchantReference,
       p_terminal_serial: status.terminalSerial, p_request_amount: status.requestAmount,
@@ -288,4 +289,6 @@ Deno.serve(async (req) => {
       ? message : 'Payment service unavailable. Check the transaction before trying again.';
     return json({ error: safe }, 503);
   }
-});
+}
+
+serveOnDeno(handler);

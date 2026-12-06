@@ -4,6 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { approvalForStatus } from '../_shared/merchant-provider.ts';
 import { decryptCredentials, MoniepointProvider } from '../_shared/moniepoint.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
 const json = (body: Record<string, unknown>, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -21,15 +22,15 @@ async function equalTokens(received: string, expected: string): Promise<boolean>
   return difference === 0;
 }
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-  const token = Deno.env.get('MONIEPOINT_RECONCILE_TOKEN');
+  const token = env('MONIEPOINT_RECONCILE_TOKEN');
   const received = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
   if (!token || !received || !(await equalTokens(received, token))) return json({ error: 'Unauthorized' }, 401);
-  const url = Deno.env.get('SUPABASE_URL');
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const encryptionKey = Deno.env.get('MONIEPOINT_CREDENTIAL_ENCRYPTION_KEY');
-  const approvedCodes = Deno.env.get('MONIEPOINT_APPROVED_CODES');
+  const url = env('SUPABASE_URL');
+  const key = env('SUPABASE_SERVICE_ROLE_KEY');
+  const encryptionKey = env('MONIEPOINT_CREDENTIAL_ENCRYPTION_KEY');
+  const approvedCodes = env('MONIEPOINT_APPROVED_CODES');
   if (!url || !key || !encryptionKey || !approvedCodes?.trim()) return json({ error: 'Reconciliation is not configured' }, 503);
   const admin = createClient(url, key);
   const pending = await admin.from('merchant_payment_attempts').select('*')
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
         p_actual_amount: status.actualAmount, p_processing_status: status.processingStatus,
         p_response_code: status.responseCode, p_provider_reference: status.transactionReference,
         p_actual_payment_method: status.actualPaymentMethod,
-        p_approved: approvalForStatus(status, approvedCodes, Deno.env.get('MONIEPOINT_DECLINED_CODES')),
+        p_approved: approvalForStatus(status, approvedCodes, env('MONIEPOINT_DECLINED_CODES')),
       });
       if (result.error || !result.data) {
         unavailable++;
@@ -89,4 +90,6 @@ Deno.serve(async (req) => {
     }
   }
   return json({ checked, reconciled, unavailable });
-});
+}
+
+serveOnDeno(handler);

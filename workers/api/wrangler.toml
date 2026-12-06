@@ -1,0 +1,21 @@
+# TrackOja API: all server functions on one Cloudflare Worker.
+# Deploy:  cd workers/api && npx wrangler deploy
+# Secrets: npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY   (and the rest in README.md)
+name = "trackoja-api"
+main = "index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# api.trackoja.cv, once trackoja.cv is active on this Cloudflare account
+routes = [{ pattern = "api.trackoja.cv", custom_domain = true }]
+
+# the functions import supabase-js the Deno way; on Workers it's the npm package
+[alias]
+"npm:@supabase/supabase-js@2" = "@supabase/supabase-js"
+
+[vars]
+APP_URL = "https://trackoja.cv"
+SUPABASE_URL = "https://wgcolmnlieefqvtzfvjt.supabase.co"
+
+[observability]
+enabled = true

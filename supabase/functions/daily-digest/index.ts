@@ -9,22 +9,23 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { json, safeEqual, usetallyBaseUrl } from '../_shared/usetally.ts';
 import { digestEmail, sendViaUsetally, type DigestStore } from '../_shared/notify.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-  const token = Deno.env.get('DIGEST_TOKEN') ?? '';
+  const token = env('DIGEST_TOKEN') ?? '';
   const given = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (token.length < 32 || !(await safeEqual(given, token))) return json({ error: 'Unauthorized' }, 401);
 
-  const url = Deno.env.get('SUPABASE_URL'), serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const url = env('SUPABASE_URL'), serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !serviceKey) return json({ error: 'Not configured' }, 503);
   const admin = createClient(url, serviceKey);
   const { data, error } = await admin.rpc('daily_digest_data', { p_day: null });
   if (error) return json({ error: 'Could not read the stores' }, 500);
 
-  const base = usetallyBaseUrl(Deno.env.get('USETALLY_URL'));
-  const secret = Deno.env.get('USETALLY_SUPPORT_SECRET') ?? '';
-  const appUrl = Deno.env.get('APP_URL') || 'https://trackoja.cv';
+  const base = usetallyBaseUrl(env('USETALLY_URL'));
+  const secret = env('USETALLY_SUPPORT_SECRET') ?? '';
+  const appUrl = env('APP_URL') || 'https://trackoja.cv';
   let stores = 0, emails = 0, failed = 0;
   for (const s of (data ?? []) as DigestStore[]) {
     let sent = 0;
@@ -36,4 +37,6 @@ Deno.serve(async (req) => {
     if (sent) { await admin.rpc('record_digest_sent', { p_store_id: s.store_id, p_day: s.day, p_sent: sent }); stores++; emails += sent; }
   }
   return json({ stores, emails, failed });
-});
+}
+
+serveOnDeno(handler);

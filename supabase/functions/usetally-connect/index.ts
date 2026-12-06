@@ -10,17 +10,18 @@ import {
   callbackBase, encryptLinkKey, errorMessage, fetchWithTimeout, isUuid, json, keyHint,
   parseLinkResponse, sha256Hex, usetallyBaseUrl,
 } from '../_shared/usetally.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const authHeader = req.headers.get('Authorization');
   if (!authHeader) return json({ error: 'Sign in to continue' }, 401);
 
-  const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const linkSecret = Deno.env.get('USETALLY_LINK_SECRET');
+  const url = env('SUPABASE_URL');
+  const anonKey = env('SUPABASE_ANON_KEY');
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
+  const linkSecret = env('USETALLY_LINK_SECRET');
   if (!url || !anonKey || !serviceKey) return json({ error: 'Connection service is unavailable' }, 503);
   if (!linkSecret || linkSecret.length < 32) return json({ error: 'Usetally connection is not configured on the server' }, 503);
 
@@ -49,7 +50,7 @@ Deno.serve(async (req) => {
 
   let response: Response;
   try {
-    response = await fetchWithTimeout(`${usetallyBaseUrl(Deno.env.get('USETALLY_URL'))}/api/pos/link`, {
+    response = await fetchWithTimeout(`${usetallyBaseUrl(env('USETALLY_URL'))}/api/pos/link`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ code, store_id: store.data.id, store_name: store.data.name, callback_base: callbackBase(url) }),
@@ -89,4 +90,6 @@ Deno.serve(async (req) => {
       ? `This branch sells in ${storeCurrency} but the Usetally business uses ${linked.business.currency}. Sales will not import until they match.`
       : null,
   });
-});
+}
+
+serveOnDeno(handler);

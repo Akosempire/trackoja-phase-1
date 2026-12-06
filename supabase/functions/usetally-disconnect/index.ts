@@ -8,16 +8,17 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { decryptLinkKey, fetchWithTimeout, isUuid, json, usetallyBaseUrl } from '../_shared/usetally.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const authHeader = req.headers.get('Authorization');
   if (!authHeader) return json({ error: 'Sign in to continue' }, 401);
 
-  const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const url = env('SUPABASE_URL');
+  const anonKey = env('SUPABASE_ANON_KEY');
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !anonKey || !serviceKey) return json({ error: 'Connection service is unavailable' }, 503);
 
   const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
@@ -43,11 +44,11 @@ Deno.serve(async (req) => {
   if (!link.data || link.data.status !== 'active') return json({ disconnected: true, remote: 'not_connected' });
 
   let remote: 'revoked' | 'unreachable' = 'unreachable';
-  const secret = Deno.env.get('USETALLY_LINK_SECRET');
+  const secret = env('USETALLY_LINK_SECRET');
   if (secret) {
     try {
       const key = await decryptLinkKey(link.data.key_enc, secret);
-      const response = await fetchWithTimeout(`${usetallyBaseUrl(Deno.env.get('USETALLY_URL'))}/api/pos/disconnect`, {
+      const response = await fetchWithTimeout(`${usetallyBaseUrl(env('USETALLY_URL'))}/api/pos/disconnect`, {
         method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}',
       }, 10000);
       // 401 means Usetally already considers the key revoked.
@@ -60,4 +61,6 @@ Deno.serve(async (req) => {
   });
   if (revoked.error) return json({ error: 'Could not disconnect. Try again.' }, 500);
   return json({ disconnected: true, remote });
-});
+}
+
+serveOnDeno(handler);

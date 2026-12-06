@@ -9,22 +9,23 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { checkPhoto, productPhotoUpload, r2Config } from '../_shared/r2.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const authHeader = req.headers.get('Authorization');
   if (!authHeader) return json({ error: 'Sign in to continue' }, 401);
 
-  const cfg = r2Config((n) => Deno.env.get(n));
+  const cfg = r2Config((n) => env(n));
   if (!cfg) return json({ error: 'Photo storage is not set up', fallback: true }, 503);
 
-  const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+  const url = env('SUPABASE_URL');
+  const anonKey = env('SUPABASE_ANON_KEY');
   if (!url || !anonKey) return json({ error: 'Upload service is unavailable' }, 503);
   const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
   const { data: authData, error: authError } = await userClient.auth.getUser();
@@ -44,4 +45,6 @@ Deno.serve(async (req) => {
     }
   }
   return json({ error: 'You do not have permission to change products in this branch' }, 403);
-});
+}
+
+serveOnDeno(handler);

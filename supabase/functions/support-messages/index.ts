@@ -10,17 +10,18 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { fetchWithTimeout, json, usetallyBaseUrl } from '../_shared/usetally.ts';
 import { displayName, parseSupportRequest } from '../_shared/support.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const authHeader = req.headers.get('Authorization');
   if (!authHeader) return json({ error: 'Sign in to continue' }, 401);
 
-  const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const secret = Deno.env.get('USETALLY_SUPPORT_SECRET') ?? '';
+  const url = env('SUPABASE_URL');
+  const anonKey = env('SUPABASE_ANON_KEY');
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
+  const secret = env('USETALLY_SUPPORT_SECRET') ?? '';
   if (!url || !anonKey || !serviceKey) return json({ error: 'Messages are unavailable right now' }, 503);
   if (secret.length < 32) return json({ error: "Messaging the team isn't switched on yet. Email us instead.", notConfigured: true }, 503);
 
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
   const { storeId: _ignored, ...forward } = request as Record<string, unknown>;
   let response: Response;
   try {
-    response = await fetchWithTimeout(`${usetallyBaseUrl(Deno.env.get('USETALLY_URL'))}/api/support/trackoja`, {
+    response = await fetchWithTimeout(`${usetallyBaseUrl(env('USETALLY_URL'))}/api/support/trackoja`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...forward, user, store }),
@@ -62,4 +63,6 @@ Deno.serve(async (req) => {
   try { data = await response.json(); } catch { data = {}; }
   if (response.status === 401) return json({ error: 'Messaging the team is misconfigured. Email us instead.' }, 502);
   return json(data, response.status);
-});
+}
+
+serveOnDeno(handler);

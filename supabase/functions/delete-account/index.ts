@@ -7,13 +7,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { json } from '../_shared/usetally.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const authHeader = req.headers.get('Authorization');
   if (!authHeader) return json({ error: 'Sign in to continue' }, 401);
-  const url = Deno.env.get('SUPABASE_URL'), anonKey = Deno.env.get('SUPABASE_ANON_KEY'), serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const url = env('SUPABASE_URL'), anonKey = env('SUPABASE_ANON_KEY'), serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !anonKey || !serviceKey) return json({ error: 'Unavailable' }, 503);
 
   let body: { confirm?: string } = {};
@@ -34,4 +35,6 @@ Deno.serve(async (req) => {
   if (upd) return json({ error: 'Your details were removed, but the login could not be closed. Contact support.' }, 500);
   await admin.auth.admin.signOut(authHeader.replace(/^Bearer\s+/i, ''), 'global').catch(() => undefined);
   return json({ deleted: true });
-});
+}
+
+serveOnDeno(handler);

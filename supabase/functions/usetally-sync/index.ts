@@ -18,6 +18,7 @@ import {
   bearerToken, classifyDelivery, decryptLinkKey, deliveryPath, errorMessage, fetchWithTimeout, isUuid, json,
   nextRetryAt, safeEqual, salePayloadProblems, usetallyBaseUrl, MAX_ATTEMPTS,
 } from '../_shared/usetally.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
 interface ClaimedRow {
   id: string; store_id: string; sale_id: string; kind: 'sale' | 'void';
@@ -26,20 +27,20 @@ interface ClaimedRow {
 
 const TIME_BUDGET_MS = 45_000;
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const linkSecret = Deno.env.get('USETALLY_LINK_SECRET');
+  const url = env('SUPABASE_URL');
+  const anonKey = env('SUPABASE_ANON_KEY');
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
+  const linkSecret = env('USETALLY_LINK_SECRET');
   if (!url || !anonKey || !serviceKey || !linkSecret) return json({ error: 'Usetally sync is not configured' }, 503);
   const admin = createClient(url, serviceKey);
 
   const token = bearerToken(req);
   if (!token) return json({ error: 'Unauthorized' }, 401);
-  const syncToken = Deno.env.get('USETALLY_SYNC_TOKEN');
+  const syncToken = env('USETALLY_SYNC_TOKEN');
   const isSystem = (!!syncToken && await safeEqual(token, syncToken)) || await safeEqual(token, serviceKey);
 
   let body: Record<string, unknown> = {};
@@ -79,7 +80,7 @@ Deno.serve(async (req) => {
   if (claimed.error) return json({ error: 'Could not read the outbox' }, 500);
   const rows = (claimed.data ?? []) as ClaimedRow[];
 
-  const base = usetallyBaseUrl(Deno.env.get('USETALLY_URL'));
+  const base = usetallyBaseUrl(env('USETALLY_URL'));
   const started = Date.now();
   const keys = new Map<string, string | null>();
   const stopped = new Set<string>();
@@ -161,4 +162,6 @@ Deno.serve(async (req) => {
   }
 
   return json({ processed: rows.length - counts.skipped, requeued, ...counts });
-});
+}
+
+serveOnDeno(handler);

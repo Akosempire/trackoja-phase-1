@@ -24,6 +24,7 @@ import {
   secretKeyForMode,
   PAYMENTS_UNAVAILABLE,
 } from '../_shared/payments.ts';
+import { env, serveOnDeno } from '../_shared/env.ts';
 
 function json(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -32,7 +33,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
   });
 }
 
-Deno.serve(async (req) => {
+export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -42,9 +43,9 @@ Deno.serve(async (req) => {
     return json({ error: 'Missing authorization header' }, 401);
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const supabaseUrl = env('SUPABASE_URL')!;
+  const anonKey = env('SUPABASE_ANON_KEY')!;
+  const serviceRoleKey = env('SUPABASE_SERVICE_ROLE_KEY')!;
 
   let reference: string | undefined;
   try {
@@ -228,4 +229,6 @@ Deno.serve(async (req) => {
     const detail = redactSecrets((error as Error).message);
     return json({ error: `Could not reach the payment provider: ${detail}`, code: 'GATEWAY_UNREACHABLE' }, 502);
   }
-});
+}
+
+serveOnDeno(handler);
