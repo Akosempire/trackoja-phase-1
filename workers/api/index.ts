@@ -9,7 +9,13 @@
 // The database and logins stay on Supabase; functions reach them with
 // SUPABASE_URL and the keys set as Worker secrets (see README.md here), or keys
 // set in the platform dashboard, which win over Worker secrets.
-import { loadDashboardKeys, setEnv } from '../../supabase/functions/_shared/env.ts';
+import { env as setting, loadDashboardKeys, setEnv } from '../../supabase/functions/_shared/env.ts';
+import { createAuth } from './src/auth/service.ts';
+import { handleAuth } from './src/auth/routes.ts';
+import { brevoMailer } from './src/auth/brevo.ts';
+import { json } from './src/http.ts';
+import { handleData } from './src/data/routes.ts';
+import type { D1Database } from './src/db.ts';
 import { handler as dailyDigest } from '../../supabase/functions/daily-digest/index.ts';
 import { handler as deleteAccount } from '../../supabase/functions/delete-account/index.ts';
 import { handler as logLogout } from '../../supabase/functions/log-logout/index.ts';
@@ -59,7 +65,20 @@ export function routeName(pathname: string): string {
 export default {
   async fetch(req: Request, env: Record<string, unknown>): Promise<Response> {
     setEnv(env);
-    const name = routeName(new URL(req.url).pathname);
+    const pathname = new URL(req.url).pathname;
+    // Sign-in on D1 (replaces Supabase Auth). Off until the D1 database is bound.
+    const authPath = pathname.match(/^\/auth\/v1\/([a-z]+)\/?$/);
+    const dataPath = pathname.match(/^\/rest\/v1\/(query|rpc\/[a-z0-9_]+)\/?$/);
+    if (authPath || dataPath) {
+      const db = env.DB as D1Database | undefined;
+      const jwtSecret = env.AUTH_JWT_SECRET as string | undefined;
+      const codePepper = env.AUTH_CODE_PEPPER as string | undefined;
+      if (!db || !jwtSecret || !codePepper) return json({ error: 'not_set_up', message: "TrackOja on Cloudflare isn't set up yet." }, 503);
+      await loadDashboardKeys();
+      const auth = createAuth({ db, jwtSecret, codePepper, mail: brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL')) });
+      return authPath ? handleAuth(req, authPath[1], auth) : handleData(req, dataPath![1], db, auth);
+    }
+    const name = routeName(pathname);
     const handler = ROUTES[name];
     if (!handler) {
       return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });

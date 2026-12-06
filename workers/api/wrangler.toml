@@ -17,5 +17,13 @@ routes = [{ pattern = "api.trackoja.cv", custom_domain = true }]
 APP_URL = "https://trackoja.cv"
 SUPABASE_URL = "https://wgcolmnlieefqvtzfvjt.supabase.co"
 
+# The database (Cloudflare D1, Western Europe). Tables come from migrations/,
+# applied on every deploy: npx wrangler d1 migrations apply trackoja --remote
+[[d1_databases]]
+binding = "DB"
+database_name = "trackoja"
+database_id = "51113e80-8f25-42f5-b70d-3403eee158ac"
+migrations_dir = "migrations"
+
 [observability]
 enabled = true

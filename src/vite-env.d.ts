@@ -15,6 +15,7 @@ interface ImportMetaEnv {
   readonly VITE_USETALLY_URL?: string;
   /** Cloudflare Worker that runs the server functions, e.g. https://api.trackoja.cv (empty = Supabase Edge) */
   readonly VITE_FUNCTIONS_URL?: string;
+  readonly VITE_BACKEND?: string;
 }
 
 interface ImportMeta {

@@ -84,9 +84,13 @@ export const INTEGRATION_KEY_GROUPS: IntegrationKeyGroup[] = [
   },
   {
     id: 'email',
-    title: 'Daily email',
-    usedFor: 'The end-of-day summary email',
-    keys: [{ name: 'DIGEST_TOKEN', label: 'Digest token' }],
+    title: 'Email (Brevo)',
+    usedFor: 'Sign-up and password reset codes, and the end-of-day summary',
+    keys: [
+      { name: 'BREVO_API_KEY', label: 'Brevo API key', hint: 'Starts with xkeysib-. Brevo → SMTP & API → API keys' },
+      { name: 'BREVO_SENDER_EMAIL', label: 'Send from', plain: true, hint: 'A sender verified in Brevo, like no-reply@trackoja.cv' },
+      { name: 'DIGEST_TOKEN', label: 'Digest token' },
+    ],
   },
 ];
 

@@ -2,11 +2,15 @@
 // Supabase client configuration for TrackOja Phase 1
 
 import { createClient } from '@supabase/supabase-js';
+import { createD1Client } from './d1Client';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+/** 'cloudflare' runs on D1 through the Worker; anything else stays on Supabase */
+export const BACKEND = (import.meta.env.VITE_BACKEND as string | undefined) === 'cloudflare' ? 'cloudflare' : 'supabase';
 
-if (!supabaseUrl || !supabaseAnonKey) {
+const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? 'https://not-used.supabase.co';
+const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? 'not-used';
+
+if (BACKEND === 'supabase' && (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY)) {
   throw new Error('Missing Supabase environment variables');
 }
 
@@ -27,7 +31,7 @@ const routedFetch: typeof fetch = (input, init) => {
   return fetch(moved === input.url ? input : new Request(moved, input), init);
 };
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+const supabaseClient = () => createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
@@ -40,6 +44,12 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     },
   },
 });
+
+// On Cloudflare the D1 client answers the same calls (auth, from, rpc, functions),
+// so it's typed as the supabase-js client the services already use.
+export const supabase = BACKEND === 'cloudflare'
+  ? createD1Client(functionsUrl ?? 'https://api.trackoja.cv') as unknown as ReturnType<typeof supabaseClient>
+  : supabaseClient();
 
 // Export type for use in components
 export type SupabaseClient = typeof supabase;

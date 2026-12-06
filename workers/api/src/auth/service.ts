@@ -1,0 +1,224 @@
+// Sign-in on D1: email + password, a six-digit email code to confirm the
+// account or reset the password (sent with Brevo), short access tokens (JWT)
+// and rotating refresh tokens. Replaces Supabase Auth; the request and reply
+// shapes follow Supabase's so the app's sign-in screens keep working.
+import { type D1Database, nowIso, uuid } from '../db';
+import { AuthError, codeEmail, type Mailer } from './brevo';
+import { equalStrings, hashPassword, randomToken, sha256, signJwt, sixDigitCode, verifyJwt, verifyPassword, type AccessClaims } from './crypto';
+
+export const ACCESS_TTL_SEC = 60 * 60; // 1 hour
+export const REFRESH_TTL_DAYS = 30;
+export const CODE_TTL_MIN = 10;
+export const CODE_MAX_ATTEMPTS = 5;
+export const CODES_PER_HOUR = 5;
+export const MIN_PASSWORD = 8;
+
+export interface AuthDeps {
+  db: D1Database;
+  jwtSecret: string;
+  /** Mixed into code hashes, so a copy of the database can't be used to guess codes */
+  codePepper: string;
+  mail: Mailer;
+  now?: () => number;
+}
+
+interface UserRow { id: string; email: string; password_hash: string | null; email_confirmed_at: string | null; user_meta: string; created_at: string; banned_until: string | null; last_sign_in_at: string | null }
+
+export interface PublicUser { id: string; email: string; email_confirmed_at: string | null; user_metadata: Record<string, unknown>; created_at: string; last_sign_in_at: string | null; role: 'authenticated'; aud: 'authenticated' }
+export interface Session { access_token: string; refresh_token: string; token_type: 'bearer'; expires_in: number; expires_at: number; user: PublicUser }
+
+const normEmail = (e: unknown) => String(e ?? '').trim().toLowerCase();
+const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
+
+function publicUser(u: UserRow): PublicUser {
+  let meta: Record<string, unknown> = {};
+  try { meta = JSON.parse(u.user_meta || '{}'); } catch { /* keep empty */ }
+  return { id: u.id, email: u.email, email_confirmed_at: u.email_confirmed_at, user_metadata: meta, created_at: u.created_at, last_sign_in_at: u.last_sign_in_at, role: 'authenticated', aud: 'authenticated' };
+}
+
+export function createAuth(deps: AuthDeps) {
+  const { db } = deps;
+  const now = () => (deps.now ? deps.now() : Date.now());
+  const codeHash = (email: string, purpose: string, code: string) => sha256(`${deps.codePepper}:${purpose}:${email}:${code}`);
+  const userByEmail = (email: string) => db.prepare('SELECT * FROM auth_users WHERE lower(email) = ?').bind(email).first<UserRow>();
+  const userById = (id: string) => db.prepare('SELECT * FROM auth_users WHERE id = ?').bind(id).first<UserRow>();
+
+  async function issueSession(u: UserRow, userAgent?: string | null): Promise<Session> {
+    const sid = uuid();
+    const refresh = randomToken();
+    const t = now();
+    await db.prepare('INSERT INTO auth_sessions (id, user_id, refresh_hash, user_agent, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(sid, u.id, await sha256(refresh), userAgent?.slice(0, 300) ?? null, nowIso(t), nowIso(t + REFRESH_TTL_DAYS * 86_400_000)).run();
+    return sessionFor(u, sid, refresh);
+  }
+
+  async function sessionFor(u: UserRow, sid: string, refresh: string): Promise<Session> {
+    const iat = Math.floor(now() / 1000);
+    const claims: AccessClaims = { sub: u.id, email: u.email, sid, role: 'authenticated', iat, exp: iat + ACCESS_TTL_SEC };
+    return { access_token: await signJwt(claims, deps.jwtSecret), refresh_token: refresh, token_type: 'bearer', expires_in: ACCESS_TTL_SEC, expires_at: claims.exp, user: publicUser(u) };
+  }
+
+  async function sendCode(email: string, purpose: 'signup' | 'recovery') {
+    const since = nowIso(now() - 3_600_000);
+    const recent = await db.prepare('SELECT count(*) AS n FROM auth_codes WHERE lower(email) = ? AND purpose = ? AND created_at > ?').bind(email, purpose, since).first<{ n: number }>();
+    if ((recent?.n ?? 0) >= CODES_PER_HOUR) throw new AuthError('over_email_send_rate_limit', 'Too many codes sent. Wait an hour, then try again.', 429);
+    const code = sixDigitCode();
+    // only the newest code works
+    await db.prepare('UPDATE auth_codes SET used_at = ? WHERE lower(email) = ? AND purpose = ? AND used_at IS NULL').bind(nowIso(now()), email, purpose).run();
+    await db.prepare('INSERT INTO auth_codes (id, email, purpose, code_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(uuid(), email, purpose, await codeHash(email, purpose, code), nowIso(now() + CODE_TTL_MIN * 60_000), nowIso(now())).run();
+    await deps.mail({ to: email, ...codeEmail(code, purpose) });
+  }
+
+  /** Checks a code and uses it up. Wrong codes count toward the limit. */
+  async function useCode(email: string, purpose: 'signup' | 'recovery', code: string): Promise<void> {
+    const row = await db.prepare('SELECT * FROM auth_codes WHERE lower(email) = ? AND purpose = ? AND used_at IS NULL ORDER BY created_at DESC LIMIT 1')
+      .bind(email, purpose).first<{ id: string; code_hash: string; attempts: number; expires_at: string }>();
+    const bad = new AuthError('otp_expired', 'That code has expired or is wrong. Ask for a new one.', 400);
+    if (!row || row.expires_at <= nowIso(now()) || row.attempts >= CODE_MAX_ATTEMPTS) throw bad;
+    if (!equalStrings(await codeHash(email, purpose, String(code ?? '').trim()), row.code_hash)) {
+      await db.prepare('UPDATE auth_codes SET attempts = attempts + 1 WHERE id = ?').bind(row.id).run();
+      throw bad;
+    }
+    await db.prepare('UPDATE auth_codes SET used_at = ? WHERE id = ?').bind(nowIso(now()), row.id).run();
+  }
+
+  function checkPassword(password: unknown): string {
+    const p = String(password ?? '');
+    if (p.length < MIN_PASSWORD) throw new AuthError('weak_password', `Password must be at least ${MIN_PASSWORD} characters.`, 422);
+    if (p.length > 200) throw new AuthError('weak_password', 'That password is too long.', 422);
+    return p;
+  }
+
+  async function markSignedIn(u: UserRow) {
+    const t = nowIso(now());
+    await db.prepare('UPDATE auth_users SET last_sign_in_at = ? WHERE id = ?').bind(t, u.id).run();
+    u.last_sign_in_at = t;
+    // what Supabase's on_auth_user_login trigger did: a LOGIN audit row when the user has a business
+    const profile = await db.prepare('SELECT current_org_id FROM users WHERE id = ?').bind(u.id).first<{ current_org_id: string | null }>();
+    if (profile?.current_org_id) {
+      await db.prepare("INSERT INTO audit_logs (id, actor_id, org_id, action, resource_type, resource_id, created_at) VALUES (?, ?, ?, 'LOGIN', 'auth_session', ?, ?)")
+        .bind(uuid(), u.id, profile.current_org_id, u.id, t).run();
+    }
+  }
+
+  return {
+    async signUp(body: { email?: string; password?: string; data?: Record<string, unknown> }) {
+      const email = normEmail(body.email);
+      if (!validEmail(email)) throw new AuthError('validation_failed', 'Enter a valid email address.', 422);
+      const password = checkPassword(body.password);
+      const existing = await userByEmail(email);
+      if (existing?.email_confirmed_at) throw new AuthError('user_already_exists', 'An account with this email already exists. Sign in instead.', 422);
+      const meta = { first_name: body.data?.first_name ?? null, last_name: body.data?.last_name ?? null };
+      let user: UserRow;
+      if (existing) {
+        // signed up before but never confirmed: take the new password and send a fresh code
+        await db.prepare('UPDATE auth_users SET password_hash = ?, user_meta = ?, updated_at = ? WHERE id = ?').bind(await hashPassword(password), JSON.stringify(meta), nowIso(now()), existing.id).run();
+        user = (await userById(existing.id))!;
+      } else {
+        const id = uuid();
+        const t = nowIso(now());
+        // the auth user and the app profile (what handle_new_auth_user did) in one go
+        await db.batch([
+          db.prepare('INSERT INTO auth_users (id, email, password_hash, user_meta, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, email, await hashPassword(password), JSON.stringify(meta), t, t),
+          db.prepare("INSERT INTO users (id, email, first_name, last_name, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?) ON CONFLICT (id) DO NOTHING")
+            .bind(id, email, meta.first_name, meta.last_name, t, t),
+        ]);
+        user = (await userById(id))!;
+      }
+      await sendCode(email, 'signup');
+      return { user: publicUser(user), session: null };
+    },
+
+    async signInWithPassword(body: { email?: string; password?: string }, userAgent?: string | null) {
+      const email = normEmail(body.email);
+      const u = await userByEmail(email);
+      // same message and similar time whether or not the account exists
+      const ok = await verifyPassword(String(body.password ?? ''), u?.password_hash ?? 'pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAA');
+      if (!u || !ok) throw new AuthError('invalid_credentials', 'Invalid login credentials', 400);
+      if (!u.email_confirmed_at) throw new AuthError('email_not_confirmed', 'Email not confirmed', 400);
+      if (u.banned_until && u.banned_until > nowIso(now())) throw new AuthError('user_banned', 'This account is blocked. Contact TrackOja support.', 403);
+      await markSignedIn(u);
+      return issueSession(u, userAgent);
+    },
+
+    async refresh(body: { refresh_token?: string }) {
+      const token = String(body.refresh_token ?? '');
+      const s = await db.prepare('SELECT * FROM auth_sessions WHERE refresh_hash = ?').bind(await sha256(token)).first<{ id: string; user_id: string; expires_at: string; revoked_at: string | null }>();
+      if (!s || s.revoked_at || s.expires_at <= nowIso(now())) throw new AuthError('refresh_token_not_found', 'You were signed out. Sign in again to continue.', 401);
+      const u = await userById(s.user_id);
+      if (!u || (u.banned_until && u.banned_until > nowIso(now()))) throw new AuthError('refresh_token_not_found', 'You were signed out. Sign in again to continue.', 401);
+      const next = randomToken();
+      // rotate: the old refresh token stops working
+      const r = await db.prepare('UPDATE auth_sessions SET refresh_hash = ?, refreshed_at = ? WHERE id = ? AND refresh_hash = ?').bind(await sha256(next), nowIso(now()), s.id, await sha256(token)).run();
+      if ((r.meta?.changes ?? 1) === 0) throw new AuthError('refresh_token_not_found', 'You were signed out. Sign in again to continue.', 401);
+      return sessionFor(u, s.id, next);
+    },
+
+    /** The signed-in user from an access token, or null. Also checks the session wasn't signed out. */
+    async userFromToken(accessToken: string | null | undefined): Promise<{ user: PublicUser; claims: AccessClaims } | null> {
+      if (!accessToken) return null;
+      const claims = await verifyJwt(accessToken, deps.jwtSecret, Math.floor(now() / 1000));
+      if (!claims) return null;
+      const s = await db.prepare('SELECT revoked_at FROM auth_sessions WHERE id = ? AND user_id = ?').bind(claims.sid, claims.sub).first<{ revoked_at: string | null }>();
+      if (!s || s.revoked_at) return null;
+      const u = await userById(claims.sub);
+      if (!u || (u.banned_until && u.banned_until > nowIso(now()))) return null;
+      return { user: publicUser(u), claims };
+    },
+
+    async signOut(claims: AccessClaims) {
+      await db.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE id = ?').bind(nowIso(now()), claims.sid).run();
+    },
+
+    /** Change the password (signed in, e.g. after a recovery code). Other sessions are signed out. */
+    async updatePassword(claims: AccessClaims, body: { password?: string }) {
+      const password = checkPassword(body.password);
+      const t = nowIso(now());
+      await db.batch([
+        db.prepare('UPDATE auth_users SET password_hash = ?, updated_at = ? WHERE id = ?').bind(await hashPassword(password), t, claims.sub),
+        db.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND id <> ? AND revoked_at IS NULL').bind(t, claims.sub, claims.sid),
+      ]);
+      return { user: publicUser((await userById(claims.sub))!) };
+    },
+
+    async verifyOtp(body: { email?: string; token?: string; type?: string }, userAgent?: string | null) {
+      const email = normEmail(body.email);
+      const type = body.type === 'recovery' ? 'recovery' : body.type === 'signup' || body.type === 'email' ? 'signup' : null;
+      if (!type) throw new AuthError('validation_failed', 'Unknown code type.', 422);
+      await useCode(email, type, String(body.token ?? ''));
+      const u = await userByEmail(email);
+      if (!u) throw new AuthError('otp_expired', 'That code has expired or is wrong. Ask for a new one.', 400);
+      if (!u.email_confirmed_at) {
+        const t = nowIso(now());
+        // a recovery code also proves the email is theirs
+        await db.batch([
+          db.prepare('UPDATE auth_users SET email_confirmed_at = ?, updated_at = ? WHERE id = ?').bind(t, t, u.id),
+          db.prepare('UPDATE users SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL').bind(t, u.id),
+        ]);
+        u.email_confirmed_at = t;
+      }
+      await markSignedIn(u);
+      const session = await issueSession(u, userAgent);
+      return { user: session.user, session };
+    },
+
+    async resend(body: { email?: string; type?: string }) {
+      const email = normEmail(body.email);
+      const u = await userByEmail(email);
+      // say nothing about whether the account exists
+      if (u && !u.email_confirmed_at) await sendCode(email, 'signup');
+      return {};
+    },
+
+    async recover(body: { email?: string }) {
+      const email = normEmail(body.email);
+      if (!validEmail(email)) throw new AuthError('validation_failed', 'Enter a valid email address.', 422);
+      const u = await userByEmail(email);
+      if (u) await sendCode(email, 'recovery');
+      return {};
+    },
+  };
+}
+
+export type Auth = ReturnType<typeof createAuth>;
