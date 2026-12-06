@@ -12,6 +12,8 @@ import BillingArea from '../../src/pages/platform/areas/BillingArea';
 import SupportArea from '../../src/pages/platform/areas/SupportArea';
 import DeveloperArea from '../../src/pages/platform/areas/DeveloperArea';
 import UsageArea from '../../src/pages/platform/areas/UsageArea';
+import IntegrationsArea from '../../src/pages/platform/areas/IntegrationsArea';
+import { IntegrationKeysService } from '../../src/services/integrationKeys.service';
 import { AccountService } from '../../src/services/account.service';
 import '../../src/styles/theme.css';
 import '../../src/styles/app.css';
@@ -61,6 +63,14 @@ Object.defineProperty(AccountService, 'platformUsage', { configurable: true, val
   return rows;
 } });
 
+// Platform → Integrations: a few keys set, values never present
+Object.defineProperty(IntegrationKeysService, 'list', { configurable: true, value: async () => [
+  { name: 'PAYSTACK_SECRET_KEY_LIVE', hint: 'f3a9', updatedAt: '2026-12-06T09:12:00Z', updatedBy: 'Akorede Ibrahim' },
+  { name: 'PAYMENTS_ENVIRONMENT', hint: null, updatedAt: '2026-12-06T09:10:00Z', updatedBy: 'Akorede Ibrahim' },
+  { name: 'R2_ACCESS_KEY_ID', hint: '7c2e', updatedAt: '2026-12-05T18:40:00Z', updatedBy: 'Akorede Ibrahim' },
+  { name: 'BACHS_API_KEY', hint: '0d11', updatedAt: '2026-12-06T10:02:00Z', updatedBy: 'Akorede Ibrahim' },
+] });
+
 document.documentElement.dataset.theme = params.get('theme') ?? 'light';
 function PageFrame({ children }: { children: ReactNode }) { const { pathname } = useLocation(); return <main className={`page plat-page${platformUsesWideLayout(pathname) ? ' is-wide' : ''}`}>{children}</main>; }
 createRoot(document.getElementById('root')!).render(<MemoryRouter initialEntries={[params.get('route') ?? '/platform/billing']}><ToastProvider><PlatformProvider>
@@ -71,6 +81,7 @@ createRoot(document.getElementById('root')!).render(<MemoryRouter initialEntries
     <Route path="/platform/support" element={<SupportArea />} />
     <Route path="/platform/developer" element={<DeveloperArea />} />
     <Route path="/platform/usage" element={<UsageArea />} />
+    <Route path="/platform/integrations" element={<IntegrationsArea />} />
     <Route path="/platform/activation" element={<h1>Activation destination</h1>} />
     <Route path="/platform/settings" element={<h1>Settings destination</h1>} />
   </Routes></PageFrame>

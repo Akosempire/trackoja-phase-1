@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('../src/components/platform/PlatformContext', () => ({
   usePlatform: () => ({ environment: { label: 'Production' }, can: () => true }),
 }));
+// the Keys section has its own tests (integration-keys.test.ts)
+vi.mock('../src/components/platform/IntegrationKeys', () => ({ IntegrationKeys: () => null }));
 vi.mock('../src/config/supabase', () => ({
   supabase: { rpc: mocks.rpc },
 }));

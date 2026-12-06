@@ -166,7 +166,7 @@ export const PLATFORM_AREAS: PlatformArea[] = [
     gaps: [
       'Paystack and OPay connection tests are not available in this dashboard.',
       'Webhook delivery history is not available here; check provider and Edge Function logs.',
-      'Payment credentials are managed as server-side secrets, outside this dashboard.',
+      'Key values are never shown after they are saved; only a platform owner can change them.',
     ],
   },
   {

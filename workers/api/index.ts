@@ -7,8 +7,9 @@
 //   https://api.trackoja.cv/functions/v1/paystack-webhook   (what supabase-js and pg_cron call)
 //
 // The database and logins stay on Supabase; functions reach them with
-// SUPABASE_URL and the keys set as Worker secrets (see README.md here).
-import { setEnv } from '../../supabase/functions/_shared/env.ts';
+// SUPABASE_URL and the keys set as Worker secrets (see README.md here), or keys
+// set in the platform dashboard, which win over Worker secrets.
+import { loadDashboardKeys, setEnv } from '../../supabase/functions/_shared/env.ts';
 import { handler as dailyDigest } from '../../supabase/functions/daily-digest/index.ts';
 import { handler as deleteAccount } from '../../supabase/functions/delete-account/index.ts';
 import { handler as logLogout } from '../../supabase/functions/log-logout/index.ts';
@@ -64,6 +65,7 @@ export default {
       return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
     }
     try {
+      await loadDashboardKeys();
       return await handler(req);
     } catch (err) {
       console.error(`${name} failed`, err);

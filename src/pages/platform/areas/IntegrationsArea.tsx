@@ -15,6 +15,7 @@ import { Button } from '../../../components/ui/Button';
 import { PLATFORM_AREAS } from '../../../config/platformAreas';
 import { supabase } from '../../../config/supabase';
 import { formatDateTime } from '../../../utils/format';
+import { IntegrationKeys } from '../../../components/platform/IntegrationKeys';
 
 const AREA = PLATFORM_AREAS.find((area) => area.id === 'integrations')!;
 
@@ -25,20 +26,20 @@ interface ServiceLocation {
   setup: string;
 }
 
-// These are setup locations, not a connection-status registry. The browser
-// cannot read Edge Function secrets or the Supabase Auth SMTP configuration.
+// These are setup locations, not a connection-status registry. Keys are set in
+// the Keys section; the browser can't read their values or Supabase Auth SMTP.
 const SERVICE_LOCATIONS: ServiceLocation[] = [
   {
     key: 'paystack',
     name: 'Paystack',
     purpose: `${APP_NAME} subscription checkout and payment confirmation`,
-    setup: 'Server-side Edge Function secret and Paystack webhook settings',
+    setup: 'Keys above, and the webhook address https://api.trackoja.cv/paystack-webhook in Paystack',
   },
   {
     key: 'opay',
     name: 'OPay',
     purpose: 'Sandbox device payment requests',
-    setup: 'Server-side Edge Function secret and OPay webhook settings',
+    setup: 'Keys above, and the webhook address https://api.trackoja.cv/opay-webhook in OPay',
   },
   {
     key: 'email',
@@ -51,7 +52,8 @@ const SERVICE_LOCATIONS: ServiceLocation[] = [
 type MoniepointHealth = Record<string, number | string | null>;
 
 export default function IntegrationsArea() {
-  const { environment, can } = usePlatform();
+  const { environment, can, access } = usePlatform();
+  const isOwner = access?.isSuperAdmin ?? false;
   const { billing, error: billingError, reload: reloadBilling } = useBillingAvailability();
   const canManage = can('platform:manage_integrations');
   const [moniepointHealth, setMoniepointHealth] = useState<MoniepointHealth | null>(null);
@@ -97,6 +99,8 @@ export default function IntegrationsArea() {
         description={`Payment and account-email services for ${environment.label.toLowerCase()}. Merchant payment diagnostics are shown below when available.`}
       />
 
+      {(canManage || isOwner) && <div className="mb-4 lg:mb-6"><IntegrationKeys canEdit={isOwner} /></div>}
+
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2 lg:gap-6">
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="paystack-billing-title">
         <SectionHead id="paystack-billing-title" title="Paystack subscription billing" sub="How businesses pay for their own subscription." actions={<Button variant="outline" className="btn-sm" onClick={reloadBilling}>Refresh status</Button>} />
@@ -105,7 +109,7 @@ export default function IntegrationsArea() {
             { term: 'Payment system', value: billing.paymentSystem === 'DISABLED' ? 'Not configured - payments disabled' : billing.paymentSystem === 'TEST' ? 'Test - sandbox businesses only' : 'Live mode selected - connection not verified' },
             { term: 'Free trials', value: billing.trialEnabled ? `${billing.trialDays} days` : 'Disabled' },
           ]} />
-          <p className="m-0 mt-4 text-xs text-ink-3">Payment credentials stay on the server. A mode setting does not verify a provider connection. Existing paid subscriptions are preserved.</p>
+          <p className="m-0 mt-4 text-xs text-ink-3">Payment keys stay on the server. A mode setting does not verify a provider connection. Existing paid subscriptions are preserved.</p>
           {can('platform:manage_settings') && <div className="mt-4"><Link className={btn('outline', 'sm')} to="/platform/settings">Manage billing availability</Link></div>}
         </> : <p className="m-0 text-[13px] text-ink-3" role="status">Loading billing availability...</p>}
       </section>
@@ -169,7 +173,7 @@ export default function IntegrationsArea() {
             caption="Platform service setup locations"
           />
         </div>
-        <p className="m-0 mt-3 text-xs text-ink-3">Keep payment keys in server-side secrets. This dashboard cannot display or change them.</p>
+        <p className="m-0 mt-3 text-xs text-ink-3">Key values are never shown here, only whether each one is set.</p>
       </section>
 
       <section className="mt-6 min-w-0 border-t border-line pt-5" aria-labelledby="integrations-delivery">

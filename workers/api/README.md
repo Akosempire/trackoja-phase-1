@@ -43,7 +43,17 @@ Pages builds on every push, so `dist/` no longer needs committing.
 
 ## 3. Worker secrets
 
-From this folder (`workers/api`), once: `npm install`, then `npx wrangler login`.
+Only two must be set in Cloudflare: `SUPABASE_SERVICE_ROLE_KEY` (and
+`SUPABASE_URL`, already in `wrangler.toml`). The server needs them to read the
+rest.
+
+Every other key can be set from the platform dashboard: **Platform →
+Integrations → Keys** (platform owners only, after running step 18 in the
+Supabase SQL editor). Values are kept in Supabase Vault and never shown again.
+A key set there wins over the same name set in Cloudflare and reaches the
+server within a minute. Removing it falls back to Cloudflare.
+
+To set them in Cloudflare instead, from this folder (`workers/api`), once: `npm install`, then `npx wrangler login`.
 Set each secret that's set on Supabase today (Supabase → Edge Functions →
 Secrets). Copy them from there; they are never written in this repo.
 
