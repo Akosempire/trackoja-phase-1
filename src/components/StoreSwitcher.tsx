@@ -58,7 +58,7 @@ export function StoreSwitcher({ compact = false }: { compact?: boolean }) {
   if (!many) {
     return (
       <div className={cn('flex items-center gap-2.5', compact ? 'size-10 justify-center' : 'min-h-10 px-1')} title={compact ? current.name : undefined} aria-label={`Branch: ${current.name}`}>
-        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand-ink"><StoreIcon width={16} height={16} /></span>
+        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-tray text-ink-2"><StoreIcon width={16} height={16} /></span>
         {!compact && <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{current.name}</span>}
       </div>
     );
@@ -77,7 +77,7 @@ export function StoreSwitcher({ compact = false }: { compact?: boolean }) {
         className={cn('flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface text-left shadow-card transition-colors',
           compact ? 'size-10 justify-center p-0' : 'min-h-12 px-2.5 py-1.5', many ? 'hover:bg-subtle' : 'cursor-default')}
       >
-        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand-ink"><StoreIcon width={16} height={16} /></span>
+        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-tray text-ink-2"><StoreIcon width={16} height={16} /></span>
         {!compact && (
           <>
             <span className="min-w-0 flex-1 leading-tight">

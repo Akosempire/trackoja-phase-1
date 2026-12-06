@@ -71,7 +71,7 @@ export function Stat({ label, value, hint, tone }: { label: ReactNode; value: Re
   return (
     <div className="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-card sm:p-5">
       <p className="m-0 text-[13px] font-medium text-ink-2">{label}</p>
-      <p className={cn('m-0 mt-2 truncate text-[22px] font-semibold tabular-nums leading-7 text-ink sm:text-2xl',
+      <p className={cn('m-0 mt-2 truncate text-[22px] font-normal tracking-tight tabular-nums leading-7 text-ink sm:text-2xl',
         tone === 'warn' && 'text-warn-ink', tone === 'danger' && 'text-danger', tone === 'success' && 'text-success-ink')}>{value}</p>
       {hint && <p className="m-0 mt-1 text-xs text-ink-3">{hint}</p>}
     </div>

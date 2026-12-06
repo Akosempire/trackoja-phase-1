@@ -81,7 +81,7 @@ export function CommandSearch({ items, label = 'Search' }: CommandSearchProps) {
       <button type="button" className="command-search-trigger" onClick={() => setOpen(true)} aria-label={label}>
         <HugeiconsIcon icon={Search01Icon} size={17} strokeWidth={1.7} aria-hidden />
         <span>{label}</span>
-        <kbd>Ctrl K</kbd>
+        <kbd>{typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
       </button>
 
       {open && (

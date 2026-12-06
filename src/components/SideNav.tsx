@@ -6,6 +6,7 @@ import { useNavBadges, type NavBadge } from '../hooks/useNavBadges';
 import { StoreSwitcher } from './StoreSwitcher';
 import { ArrowLeftIcon, LogoutIcon, SupportIcon, MoonIcon, ScanIcon, SalesIcon, SettingsIcon, SidebarIcon, SunIcon } from './icons';
 import { readTheme, saveTheme, type ThemePreference } from './ThemeSelect';
+import { ThemeToggle } from './ThemeToggle';
 import { readTextSize, saveTextSize, TEXT_SIZES, type TextSize } from './TextSizeSelect';
 import { APP_MARK, APP_NAME } from '../config/brand';
 import { NAV_GROUPS } from '../utils/merchant-experience';
@@ -167,17 +168,25 @@ function AccountMenu({ compact, mobile, onLogout, onClose }: { compact: boolean;
 
   return (
     <div ref={box} className={cn('relative mt-3', compact ? '' : 'w-full')}>
-      <button type="button" onClick={() => setOpen(!open)} aria-haspopup="dialog" aria-expanded={open} aria-label={`Account: ${displayName}`}
-        title={compact ? displayName : undefined}
-        className={cn('flex items-center gap-2.5 rounded-lg text-left hover:bg-hover', compact ? 'size-10 justify-center' : 'w-full p-1.5')}>
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-tray text-xs font-semibold text-ink-2">{initials}</span>
-        {!compact && (
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-[13px] font-semibold text-ink">{displayName}</span>
-            <span className="block truncate text-xs text-ink-3">{profile?.email}</span>
-          </span>
-        )}
-      </button>
+      {/* your name opens the account menu; light/dark and sign out are always one tap away */}
+      <div className={cn('flex items-center gap-1', compact && 'flex-col')}>
+        <button type="button" onClick={() => setOpen(!open)} aria-haspopup="dialog" aria-expanded={open} aria-label={`Account: ${displayName}`}
+          title={compact ? displayName : undefined}
+          className={cn('flex min-w-0 items-center gap-2.5 rounded-lg text-left hover:bg-hover', compact ? 'size-10 justify-center' : 'flex-1 p-1.5')}>
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-tray text-xs font-semibold text-ink-2">{initials}</span>
+          {!compact && (
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[13px] font-semibold text-ink">{displayName}</span>
+              <span className="block truncate text-xs text-ink-3">{profile?.email}</span>
+            </span>
+          )}
+        </button>
+        <ThemeToggle />
+        <button type="button" onClick={onLogout} aria-label="Sign out" title="Sign out"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-hover hover:text-ink">
+          <LogoutIcon width={17} height={17} />
+        </button>
+      </div>
       {open && (
         <div role="dialog" aria-label="Account" className={cn('absolute bottom-full z-50 mb-2 w-64 rounded-xl border border-line bg-surface p-3 shadow-lg', compact ? 'left-0' : mobile ? 'left-0 right-0 w-auto' : 'left-0')}>
           <p className="m-0 mb-1.5 text-[12px] font-semibold text-ink-2" id="acct-theme">Appearance</p>
@@ -207,9 +216,6 @@ function AccountMenu({ compact, mobile, onLogout, onClose }: { compact: boolean;
             <NavLink to="/support" onClick={() => { setOpen(false); onClose?.(); }} className="flex min-h-10 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-ink no-underline hover:bg-subtle">
               <SupportIcon width={16} height={16} />Help and support
             </NavLink>
-            <button type="button" onClick={() => { setOpen(false); onLogout(); }} className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] font-medium text-ink hover:bg-subtle">
-              <LogoutIcon width={16} height={16} />Sign out
-            </button>
           </div>
         </div>
       )}

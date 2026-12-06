@@ -13,5 +13,5 @@ export function MerchantCommandSearch() {
     to: item.to,
   }));
   if (profile?.isPlatformAdmin) items.push({ id: 'platform', label: 'Platform', description: 'Open platform administration', group: 'Administration', to: '/platform' });
-  return <CommandSearch items={items} label="Search" />;
+  return <CommandSearch items={items} label="Search pages and actions" />;
 }

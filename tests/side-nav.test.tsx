@@ -95,14 +95,15 @@ describe('side nav', () => {
     expect(state.scan).toHaveBeenCalledTimes(1);
   });
 
-  it('the account menu holds appearance, text size and sign out', async () => {
+  it('sign out and light/dark sit beside your name; the menu holds appearance and text size', async () => {
     await mount();
     const account = host.querySelector('button[aria-label="Account: Ada Obi"]') as HTMLButtonElement;
     await act(async () => account.click());
     const menu = host.querySelector('[role="dialog"][aria-label="Account"]')!;
     expect(menu.textContent).toContain('Appearance');
     expect(menu.textContent).toContain('Text size');
-    expect(menu.textContent).toContain('Sign out');
+    expect(host.querySelector('button[aria-label="Sign out"]')).toBeTruthy();
+    expect(host.querySelector('button[aria-label="Switch to dark mode"], button[aria-label="Switch to light mode"]')).toBeTruthy();
     const dark = Array.from(menu.querySelectorAll('button')).find((b) => b.textContent === 'Dark')!;
     await act(async () => dark.click());
     expect(localStorage.getItem('trackoja-theme')).toBe('dark');

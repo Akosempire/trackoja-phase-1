@@ -18,10 +18,10 @@ import { getBusinessExperience } from '../../config/businessExperience';
 import { formatDateTime, formatMoney, formatNumber } from '../../utils/format';
 import { recordSaleAction } from '../../utils/business-language';
 import { errorMessage } from '../../utils/errors';
+import { paymentColour, paymentLabel as methodLabel } from '../../utils/payment-methods';
 
 const linkClass = 'text-[13px] font-semibold text-brand-ink no-underline';
 const rowClass = 'flex items-center justify-between gap-3 px-4 py-3 text-inherit no-underline transition-colors hover:bg-subtle sm:px-5';
-const methodLabel = (method: string) => method.length <= 3 ? method.toUpperCase() : method[0].toUpperCase() + method.slice(1).replace(/_/g, ' ');
 
 export default function SalesHubPage() {
   const askConfirm = useConfirm();
@@ -221,13 +221,13 @@ export default function SalesHubPage() {
                 {paymentBreakdown.map((row) => (
                   <li key={row.method}>
                     <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="min-w-0 truncate text-ink">{methodLabel(row.method)}
+                      <span className="flex min-w-0 items-center gap-2 truncate text-ink"><span className="size-2 shrink-0 rounded-full" style={{ background: paymentColour(row.method) }} aria-hidden="true" />{methodLabel(row.method)}
                         <span className="ml-2 text-xs text-ink-3">{formatNumber(row.transactionCount)} transaction{row.transactionCount === 1 ? '' : 's'}</span>
                       </span>
                       <span className="shrink-0 font-semibold tabular-nums text-ink">{formatMoney(row.amount)}</span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-tray" aria-hidden="true">
-                      <span className="block h-full rounded-full bg-brand" style={{ width: `${todayTotal > 0 ? Math.max(2, (row.amount / todayTotal) * 100) : 0}%` }} />
+                      <span className="block h-full rounded-full" style={{ width: `${todayTotal > 0 ? Math.max(2, (row.amount / todayTotal) * 100) : 0}%`, background: paymentColour(row.method) }} />
                     </div>
                   </li>
                 ))}

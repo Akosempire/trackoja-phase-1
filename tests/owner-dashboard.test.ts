@@ -14,7 +14,7 @@ vi.mock('../src/services/job.service', () => ({ JobService: { summary: async () 
 vi.mock('../src/services/store.service', () => ({ StoreService: { getStore: state.store } }));
 vi.mock('../src/services/product.service', () => ({ ProductService: { getProducts: async () => [] } }));
 vi.mock('../src/services/audit.service', () => ({ AuditService: { getStoreAuditLogs: async () => [] } }));
-vi.mock('../src/services/sale.service', () => ({ SaleService: { getKitchenOrders: async () => [], getRefundCount: async () => 0 } }));
+vi.mock('../src/services/sale.service', () => ({ SaleService: { getKitchenOrders: async () => [], getRefundCount: async () => 0, getSales: async () => [] } }));
 vi.mock('../src/services/customer.service', () => ({ CustomerService: { getCustomers: async () => [] } }));
 vi.mock('../src/services/report.service', () => ({ ReportService: { getSalesSummary: state.summary, getSalesByPaymentMethod: state.methods, getTopProducts: async () => [], getSaleTimes: async () => [] } }));
 let root: Root; let host: HTMLDivElement;
@@ -32,8 +32,8 @@ for (const category of Object.keys(CATEGORY_CONFIGS)) for (const allowed of [tru
     await act(async () => root.render(createElement(MemoryRouter, {}, createElement(DashboardPage))));
     expect(host.textContent).toContain('Ada store');
     expect(host.querySelectorAll('.hd-metrics').length).toBe(allowed ? 1 : 0);
-    // sales and the cash split are fetched for today and for the same time yesterday
-    expect(state.methods).toHaveBeenCalledTimes(allowed ? 2 : 0);
+    // sales are fetched for today and the same time yesterday; how money came in, for today
+    expect(state.methods).toHaveBeenCalledTimes(allowed ? 1 : 0);
     expect(state.summary).toHaveBeenCalledTimes(allowed ? 2 : 0);
     expect(host.querySelector('.home-attention')).toBeTruthy();
     if (allowed) expect(host.textContent).toContain('No sales yet today');
@@ -68,7 +68,7 @@ it('uses sales and customer meanings instead of wallet or gross/net placeholders
   const overview = host.querySelector('.hd-metrics')!.textContent;
   expect(overview).toContain('Sales today');
   expect(overview).toContain('\u20a622,500');
-  expect(overview).toContain('Average sale\u20a67,500');
+  expect(overview).toContain('3 sales');
   expect(host.textContent).not.toMatch(/Withdraw funds|Gross Volume|Net Volume|New Customers|USD|Last withdrawal/);
 });
 
@@ -78,7 +78,6 @@ it('compares today with the same time yesterday, in plain words', async () => {
   await act(async () => root.render(createElement(MemoryRouter, {}, createElement(DashboardPage))));
   const figures = host.querySelector('.hd-metrics')!.textContent;
   expect(figures).toContain('\u20a64,500 more than this time yesterday');
-  expect(figures).toContain('Up 50% on this time yesterday');
 });
 
 it('puts the main action first, then up to four shortcuts the role may use', async () => {

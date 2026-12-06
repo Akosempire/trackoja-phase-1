@@ -25,13 +25,8 @@ import type {
   CustomerBalancesSummary,
 } from '../../types';
 import { errorMessage } from '../../utils/errors';
+import { paymentColour, paymentLabel } from '../../utils/payment-methods';
 
-const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  cash: 'Cash', card: 'Card', transfer: 'Transfer', credit: 'Credit', other: 'Other', pos: 'POS',
-};
-
-// Segment colours for the payment mix, in rank order. Tokens only, so both themes work.
-const MIX_COLOURS = ['bg-brand', 'bg-success', 'bg-warn', 'bg-ink-3', 'bg-line-strong'];
 
 const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
@@ -221,17 +216,17 @@ export default function ReportsPage() {
                 ) : (
                   <>
                     <div className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-tray" aria-hidden="true">
-                      {paymentMix.map((payment, index) => (
-                        <span key={payment.method} className={cn('block h-full first:rounded-l-full last:rounded-r-full', MIX_COLOURS[index % MIX_COLOURS.length])}
-                          style={{ width: `${Math.max(1, percent(payment.amount, paymentTotal))}%` }} />
+                      {paymentMix.map((payment) => (
+                        <span key={payment.method} className="block h-full first:rounded-l-full last:rounded-r-full"
+                          style={{ width: `${Math.max(1, percent(payment.amount, paymentTotal))}%`, background: paymentColour(payment.method) }} />
                       ))}
                     </div>
                     <ul className="m-0 list-none divide-y divide-line p-0">
-                      {paymentMix.map((payment, index) => (
+                      {paymentMix.map((payment) => (
                         <li key={payment.method} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                          <span aria-hidden="true" className={cn('size-2.5 shrink-0 rounded-full', MIX_COLOURS[index % MIX_COLOURS.length])} />
+                          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: paymentColour(payment.method) }} />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium text-ink">{PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}</span>
+                            <span className="block truncate text-sm font-medium text-ink">{paymentLabel(payment.method)}</span>
                             <span className="block text-xs text-ink-3">{formatNumber(payment.transactionCount)} transaction{payment.transactionCount === 1 ? '' : 's'}</span>
                           </span>
                           <span className="shrink-0 text-right">

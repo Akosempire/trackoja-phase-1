@@ -22,6 +22,8 @@ export interface SaleFilters {
   status?: SaleStatus;
   dateFrom?: string;
   dateTo?: string;
+  /** newest first; at most this many */
+  limit?: number;
 }
 
 /** PostgREST could not find a function with these arguments (an older database) */
@@ -108,6 +110,10 @@ export class SaleService {
 
       if (filters?.dateTo) {
         query = query.lte('created_at', filters.dateTo);
+      }
+
+      if (filters?.limit) {
+        query = query.limit(filters.limit);
       }
 
       const { data, error } = await query;

@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../ThemeToggle';
 import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
@@ -170,9 +171,10 @@ export function PlatformSideNav({ mobile = false, onClose, onLogout, loggingOut 
           <HomeIcon width={18} height={18} className="shrink-0" />
           <span className={compact ? 'sr-only' : 'truncate'}>Customer workspace</span>
         </Link>
+        <div className={cn('flex items-center gap-1', compact && 'flex-col')}>
         <button
           type="button"
-          className={cn(linkBase, 'bg-transparent text-ink-2 hover:bg-hover hover:text-ink disabled:opacity-50', compact && 'justify-center px-0')}
+          className={cn(linkBase, 'flex-1 bg-transparent text-ink-2 hover:bg-hover hover:text-ink disabled:opacity-50', compact && 'w-full justify-center px-0')}
           onClick={() => {
             onClose?.();
             onLogout();
@@ -184,6 +186,8 @@ export function PlatformSideNav({ mobile = false, onClose, onLogout, loggingOut 
           <LogoutIcon width={18} height={18} className="shrink-0" />
           {!compact && <span className="truncate">{loggingOut ? 'Signing out…' : 'Sign out'}</span>}
         </button>
+        <ThemeToggle />
+        </div>
       </div>
     </aside>
   );

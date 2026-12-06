@@ -1,4 +1,3 @@
-import { BusinessActivity } from '../components/BusinessActivity';
 import { activityTypes, businessActivity, stockState, stockQuantity } from '../utils/business-activity';
 import { routeModule } from '../utils/merchant-experience';
 import { JobService, type JobSummary } from '../services/job.service';
@@ -17,7 +16,6 @@ import { CustomerService } from '../services/customer.service';
 import { Button } from '../components/ui/Button';
 import { PageLoader } from '../components/ui/PageLoader';
 import { StateBlock } from '../components/ui/StateBlock';
-import { Disclosure } from '../components/ui/Disclosure';
 import { getBusinessExperience, type DashboardMetric } from '../config/businessExperience';
 import { isResolvableMetric } from '../config/dashboardMetrics';
 import type { AuditLog, Product, Sale, SalesSummary, Store, TopProduct } from '../types';
@@ -25,11 +23,12 @@ import type { AuditLog, Product, Sale, SalesSummary, Store, TopProduct } from '.
 type PaymentMethodSummary = Awaited<ReturnType<typeof ReportService.getSalesByPaymentMethod>>[number];
 import { formatMoney, formatNumber } from '../utils/format';
 import { Card, CardHead, Page, Stat, btn, cn } from '../components/kit';
-import { AlertIcon, ChevronRightIcon, CustomersIcon, KitchenIcon, ProductsIcon, ReportsIcon, SalesIcon, ScanIcon } from '../components/icons';
+import { AddProductIcon, AlertIcon, ChevronRightIcon, CustomersIcon, ExpiryIcon, HistoryIcon, KitchenIcon, ProductsIcon, ReceiveIcon, ReportsIcon, RestockIcon, SalesIcon, ScanIcon, StockIcon } from '../components/icons';
 import { errorMessage } from '../utils/errors';
-import { byHour, chartHours, runningTotal } from '../utils/hourly';
-import { SalesFigures } from '../components/home/SalesFigures';
-import { SalesByHour } from '../components/home/SalesByHour';
+import { byHour } from '../utils/hourly';
+import { SalesPanel } from '../components/home/SalesPanel';
+import { MoneyIn } from '../components/home/MoneyIn';
+import { RecentSales } from '../components/home/RecentSales';
 import type { SaleTime } from '../services/report.service';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { width?: number; height?: number }>;
@@ -106,15 +105,31 @@ function resolveMetric(metric: DashboardMetric, ctx: MetricContext): ResolvedMet
 interface QuickAction { label: string; to: string; icon: Icon }
 interface AttentionItem { key: string; title: string; body: string; to: string; tone: 'warn' | 'danger' }
 
+/** Each kind of problem keeps its own icon and colour, like the payment methods */
+function attentionLook(item: AttentionItem): { icon: Icon; colour: string } {
+  switch (item.key) {
+    case 'out': return { icon: StockIcon, colour: 'var(--color-danger)' };
+    case 'low': return { icon: RestockIcon, colour: 'var(--color-warning)' };
+    case 'cat': return { icon: ProductsIcon, colour: 'var(--color-pay-pos)' };
+    case 'cust': return { icon: CustomersIcon, colour: 'var(--color-pay-cash)' };
+    case 'expired': case 'near_expiry': case 'expiring': return { icon: ExpiryIcon, colour: item.tone === 'danger' ? 'var(--color-danger)' : 'var(--color-warning)' };
+    default: return { icon: AlertIcon, colour: item.tone === 'danger' ? 'var(--color-danger)' : 'var(--color-pay-transfer)' };
+  }
+}
+
 function actionIcon(route: string): Icon {
-  if (route.startsWith('/inventory/receive')) return ProductsIcon;
+  if (route.startsWith('/inventory/receive')) return ReceiveIcon;
+  if (route.startsWith('/inventory/products/new')) return AddProductIcon;
   if (route.startsWith('/inventory')) return ProductsIcon;
   if (route.startsWith('/customers')) return CustomersIcon;
   if (route.startsWith('/kitchen')) return KitchenIcon;
   if (route.startsWith('/reports')) return ReportsIcon;
-  if (route.startsWith('/sales/history') || route === '/sales') return SalesIcon;
+  if (route.startsWith('/sales/history') || route === '/sales') return HistoryIcon;
   return ScanIcon;
 }
+
+/** Pages the side nav already links to: on a computer their shortcuts would repeat it */
+const IN_SIDE_NAV = ['/customers', '/sales/history', '/reports', '/kitchen'];
 
 export default function DashboardPage() {
   const { profile } = useAuth();
@@ -135,7 +150,6 @@ export default function DashboardPage() {
   const [summary, setSummary] = useState<SalesSummary | null>(null);
   const [yesterday, setYesterday] = useState<SalesSummary | null>(null);
   const [methods, setMethods] = useState<PaymentMethodSummary[] | null>(null);
-  const [methodsBefore, setMethodsBefore] = useState<PaymentMethodSummary[] | null>(null);
   const [timesToday, setTimesToday] = useState<SaleTime[] | null>(null);
   const [timesYesterday, setTimesYesterday] = useState<SaleTime[] | null>(null);
   const [products, setProducts] = useState<Product[] | null>(null);
@@ -144,6 +158,7 @@ export default function DashboardPage() {
   const [refundCount, setRefundCount] = useState<number | null>(null);
   const [customerCount, setCustomerCount] = useState<number | null>(null);
   const [topProducts, setTopProducts] = useState<TopProduct[] | null>(null);
+  const [recentSales, setRecentSales] = useState<Sale[] | null>(null);
   const [activity, setActivity] = useState<AuditLog[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -169,8 +184,8 @@ export default function DashboardPage() {
     if (quiet) setRefreshing(true);
     else {
       setLoading(true);
-      setStore(null); setJobs(null); setSummary(null); setYesterday(null); setMethods(null); setMethodsBefore(null); setTimesToday(null); setTimesYesterday(null); setProducts(null); setLowStock(null);
-      setKitchenOrders(null); setRefundCount(null); setCustomerCount(null); setTopProducts(null); setActivity(null);
+      setStore(null); setJobs(null); setSummary(null); setYesterday(null); setMethods(null); setTimesToday(null); setTimesYesterday(null); setProducts(null); setLowStock(null);
+      setKitchenOrders(null); setRefundCount(null); setCustomerCount(null); setTopProducts(null); setRecentSales(null); setActivity(null);
     }
     setError(null);
     setPartialFailures(0);
@@ -186,12 +201,11 @@ export default function DashboardPage() {
       ));
       const from = todayStart.toISOString();
       const to = now.toISOString();
-      const [storeRow, sales, before, byMethod, byMethodBefore, saleTimes, saleTimesBefore, allProducts, low, logs, orders, refundRows, customers, jobSummary, top] = await Promise.all([
+      const [storeRow, sales, before, byMethod, saleTimes, saleTimesBefore, allProducts, low, logs, orders, refundRows, customers, jobSummary, top, recent] = await Promise.all([
         StoreService.getStore(storeId),
         canReadReports ? optional(ReportService.getSalesSummary(storeId, from, to)) : Promise.resolve(null),
         canReadReports ? ReportService.getSalesSummary(storeId, yesterdayStart.toISOString(), yesterdaySameTime.toISOString()).catch(() => null) : Promise.resolve(null),
         canReadReports ? ReportService.getSalesByPaymentMethod(storeId, from, to).catch(() => null) : Promise.resolve(null),
-        canReadReports ? ReportService.getSalesByPaymentMethod(storeId, yesterdayStart.toISOString(), yesterdaySameTime.toISOString()).catch(() => null) : Promise.resolve(null),
         canReadReports ? ReportService.getSaleTimes(storeId, from, to).catch(() => null) : Promise.resolve(null),
         // the whole of yesterday, drawn faintly behind today's bars
         canReadReports ? ReportService.getSaleTimes(storeId, yesterdayStart.toISOString(), todayStart.toISOString()).catch(() => null) : Promise.resolve(null),
@@ -203,6 +217,7 @@ export default function DashboardPage() {
         canReadCustomers ? optional(CustomerService.getCustomers(storeId)) : Promise.resolve(null),
         canReadJobs ? optional(JobService.summary(storeId)) : Promise.resolve(null),
         canReadReports ? optional(ReportService.getTopProducts(storeId, from, to, 3)) : Promise.resolve(null),
+        canReadSales ? SaleService.getSales(storeId, { status: 'completed', limit: 4 }).catch(() => null) : Promise.resolve(null),
       ]);
       if (request !== dashboardRequest.current) return;
       setStore(storeRow);
@@ -210,7 +225,6 @@ export default function DashboardPage() {
       setSummary(sales);
       setYesterday(before);
       setMethods(byMethod);
-      setMethodsBefore(byMethodBefore);
       setTimesToday(saleTimes);
       setTimesYesterday(saleTimesBefore);
       setProducts(allProducts);
@@ -220,6 +234,7 @@ export default function DashboardPage() {
       setRefundCount(refundRows);
       setCustomerCount(customers?.length ?? null);
       setTopProducts(top);
+      setRecentSales(recent);
       setPartialFailures(failed);
       setUpdatedAt(new Date());
     } catch (err) {
@@ -301,40 +316,40 @@ export default function DashboardPage() {
   const nowHour = new Date().getHours();
   const hourlyToday = byHour(timesToday);
   const hourlyYesterday = byHour(timesYesterday);
-  // the little lines start when trading starts, not at midnight
-  const firstHour = Math.min(nowHour, chartHours(hourlyToday, hourlyYesterday, nowHour)[0]);
   const topTotal = summary?.totalRevenue ?? 0;
 
   return (
-    <Page className="dash home">
+    <Page className="dash home lg:pt-6!">
       <TrialStatus />
 
-      <header className="mb-4">
-        <p className="m-0 truncate text-[13px] font-medium text-ink-3">{store?.name ?? experience.displayName}</p>
-        <h1 className="m-0 mt-0.5 text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">{greetingForNow(profile?.firstName)}</h1>
+      {/* greeting, then the actions: one strong sell button, the rest quiet */}
+      <header className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="m-0 truncate text-[13px] font-medium text-ink-3">{store?.name ?? experience.displayName} · {new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="m-0 mt-0.5 text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">{greetingForNow(profile?.firstName)}</h1>
+        </div>
+        {(primary || quick.length > 0) && (
+          <nav className="flex flex-col gap-2 lg:flex-row-reverse lg:items-center" aria-label="Quick actions">
+            {primary && (
+              <Link to={primary.to} className={cn(btn('primary', 'lg'), 'home-primary w-full gap-2 lg:w-auto')}>
+                <SalesIcon width={19} height={19} aria-hidden="true" />{primary.label}
+              </Link>
+            )}
+            {quick.length > 0 && (
+              <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 lg:flex">
+                {quick.map(({ label, to, icon: I }) => (
+                  <li key={to} className={cn('min-w-0', IN_SIDE_NAV.some((r) => to.startsWith(r)) && 'lg:hidden')}>
+                    <Link to={to} className={cn(btn('outline', 'lg'), 'h-auto min-h-12 w-full justify-start gap-2 whitespace-normal px-3 py-2 text-left leading-tight min-[380px]:gap-2.5 min-[380px]:px-3.5 lg:justify-center lg:px-4')}>
+                      <I width={18} height={18} className="shrink-0 text-ink-2" aria-hidden="true" />
+                      <span className="min-w-0 text-[13px] min-[380px]:text-[14px]">{label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </nav>
+        )}
       </header>
-
-      {(primary || quick.length > 0) && (
-        <nav className="mb-4 lg:mb-6 lg:flex lg:items-stretch lg:gap-3" aria-label="Quick actions">
-          {primary && (
-            <Link to={primary.to} className={cn(btn('primary', 'lg'), 'home-primary min-h-14 w-full gap-2 rounded-xl text-[17px] shadow-card lg:h-auto lg:w-72 lg:shrink-0')}>
-              <SalesIcon width={20} height={20} aria-hidden="true" />{primary.label}
-            </Link>
-          )}
-          {quick.length > 0 && (
-            <ul className={cn('m-0 grid list-none gap-2 p-0 lg:flex-1', primary && 'mt-2 lg:mt-0', quick.length >= 4 ? 'grid-cols-4' : quick.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
-              {quick.map(({ label, to, icon: I }) => (
-                <li key={to} className="min-w-0">
-                  <Link to={to} className="flex h-full min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-1 py-2 text-center text-[12px] font-medium leading-tight text-ink no-underline hover:bg-subtle">
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-brand-ink"><I width={17} height={17} aria-hidden="true" /></span>
-                    <span className="line-clamp-2 break-words">{label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </nav>
-      )}
 
       {partialFailures > 0 && !error && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warn-soft px-4 py-2.5 text-[13px] text-warn-ink" role="status">
@@ -355,46 +370,41 @@ export default function DashboardPage() {
             actions={partialFailures > 0 && <Button variant="outline" className="btn-sm" onClick={() => loadDashboard()}>Try again</Button>} />
         </Card>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-5 lg:gap-6">
-            {canReadReports && summary && (
-              <div className="flex min-w-0 flex-col gap-4 lg:col-span-3 lg:row-start-1 lg:gap-6">
-                <SalesFigures
-                  f={{
-                    revenue: summary.totalRevenue,
-                    count: summary.transactionCount,
-                    cash: methods ? methods.filter((m) => m.method === 'cash').reduce((a, m) => a + m.amount, 0) : null,
-                    refunds: refundCount,
-                    before: yesterday ? { revenue: yesterday.totalRevenue, count: yesterday.transactionCount, cash: methodsBefore ? methodsBefore.filter((m) => m.method === 'cash').reduce((a, m) => a + m.amount, 0) : null } : null,
-                    runningToday: runningTotal(hourlyToday).slice(firstHour, nowHour + 1),
-                    runningYesterday: runningTotal(hourlyYesterday).slice(firstHour, nowHour + 1),
-                    runningCountToday: runningTotal(hourlyToday, 'count').slice(firstHour, nowHour + 1),
-                    runningCountYesterday: runningTotal(hourlyYesterday, 'count').slice(firstHour, nowHour + 1),
-                  }}
-                  updatedLabel={updatedAt ? `Updated ${updatedAt.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : 'Refresh'}
-                  onRefresh={() => loadDashboard(true)}
-                  refreshing={refreshing}
-                />
-                {timesToday && summary.transactionCount > 0 && (
-                  <SalesByHour today={hourlyToday} yesterday={timesYesterday ? hourlyYesterday : null} nowHour={nowHour} capped={timesToday.length >= 5000} />
-                )}
-                {summary.transactionCount === 0 && primary && (
-                  <p className="m-0 -mt-1 text-[13px] text-ink-3">{experience.emptyStates.dashboard}</p>
-                )}
-              </div>
-            )}
-
-            <Card className="home-attention min-w-0 lg:col-span-2 lg:col-start-4 lg:row-start-1" aria-label="Needs attention">
+        // phone: one column, most useful first. Computer: today's sales beside the
+        // money and what needs doing; the overview across; then best sellers and recent sales.
+        <div className="grid min-w-0 gap-4 lg:grid-cols-5 lg:items-stretch">
+          {canReadReports && summary && storeId && (
+            <div className="min-w-0 lg:col-span-3">
+              <SalesPanel
+                storeId={storeId}
+                today={{
+                  revenue: summary.totalRevenue,
+                  count: summary.transactionCount,
+                  refunds: refundCount,
+                  before: yesterday ? { revenue: yesterday.totalRevenue, count: yesterday.transactionCount } : null,
+                  hourly: timesToday ? hourlyToday : null,
+                  hourlyYesterday: timesYesterday ? hourlyYesterday : null,
+                }}
+                nowHour={nowHour}
+                updatedLabel={updatedAt ? `Updated ${updatedAt.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}` : 'Refresh'}
+                refreshing={refreshing}
+                onRefresh={() => loadDashboard(true)}
+                emptyHint={primary ? experience.emptyStates.dashboard : undefined}
+              />
+            </div>
+          )}
+          <div className={cn('flex min-w-0 flex-col gap-4', canReadReports && summary ? 'lg:col-span-2' : 'lg:col-span-5')}>
+            {canReadReports && methods && <MoneyIn methods={methods} canTill={hasPermission('sales:create')} />}
+            <Card className="home-attention min-w-0 lg:flex-1" aria-label="Needs attention">
               <CardHead title="Needs attention" />
               {attention.length === 0 ? (
                 <p className="m-0 flex items-center gap-2 text-sm text-ink-2"><span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />Nothing needs you right now.</p>
               ) : (
                 <ul className="m-0 -mx-1 list-none p-0">
-                  {attention.slice(0, 5).map((item) => (
+                  {attention.slice(0, 5).map((item) => { const look = attentionLook(item); const ItemIcon = look.icon; return (
                     <li key={item.key}>
                       <Link to={item.to} className="flex min-h-12 items-center gap-3 rounded-lg px-1 py-2.5 text-inherit no-underline hover:bg-subtle">
-                        <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full', item.tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-warn-soft text-warn-ink')}>
-                          <AlertIcon width={16} height={16} aria-hidden="true" />
-                        </span>
+                        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ color: look.colour, background: `color-mix(in srgb, ${look.colour} 12%, transparent)` }} aria-hidden="true"><ItemIcon width={16} height={16} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-semibold text-ink">{item.title}</span>
                           <span className="block truncate text-xs text-ink-3">{item.body}</span>
@@ -402,13 +412,13 @@ export default function DashboardPage() {
                         <ChevronRightIcon width={16} height={16} className="shrink-0 text-ink-3" aria-hidden="true" />
                       </Link>
                     </li>
-                  ))}
+                  ); })}
                 </ul>
               )}
             </Card>
-
+          </div>
             {canReadReports && topProducts && topProducts.length > 0 && (
-              <Card className="min-w-0 lg:col-span-3">
+              <Card className="min-w-0 lg:col-span-3 lg:h-full">
                 <CardHead title="Selling best today" action={<Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/reports">See reports</Link>} />
                 <ol className="m-0 list-none space-y-3 p-0">
                   {topProducts.slice(0, 3).map((p, index) => {
@@ -417,7 +427,10 @@ export default function DashboardPage() {
                       <li key={p.productId ?? p.productName}>
                         <div className="flex items-baseline justify-between gap-3 text-sm">
                           <span className="min-w-0 truncate text-ink"><span className="mr-2 text-ink-3 tabular-nums">{index + 1}</span>{p.productName}</span>
-                          <span className="shrink-0 font-semibold tabular-nums text-ink">{formatMoney(p.revenue)}</span>
+                          <span className="shrink-0 text-right">
+                            <span className="block font-semibold tabular-nums text-ink">{formatMoney(p.revenue)}</span>
+                            {p.quantitySold > 0 && <span className="block text-[11px] text-ink-3 tabular-nums">{formatNumber(p.quantitySold)} sold</span>}
+                          </span>
                         </div>
                         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-tray" aria-hidden="true"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.max(2, width)}%` }} /></div>
                       </li>
@@ -426,9 +439,9 @@ export default function DashboardPage() {
                 </ol>
               </Card>
             )}
-
+          {canReadSales && recentSales && <div className="min-w-0 lg:col-span-2 [&>section]:h-full"><RecentSales sales={recentSales} /></div>}
             {glance.length > 0 && (
-              <section aria-label={`${experience.displayName} figures`} className="grid min-w-0 grid-cols-2 gap-3 lg:col-span-3">
+              <section aria-label={`${experience.displayName} figures`} className="grid min-w-0 grid-cols-2 gap-3 lg:col-span-5 lg:grid-cols-4">
                 {glance.map(({ metric, value, sub }) => {
                   const link = metric.linkTo && (metric.linkTo.startsWith('/jobs') ? canReadJobs : canUseAction(metric.linkTo)) ? metric.linkTo : null;
                   const tile = <Stat label={metric.label} value={value} hint={sub} />;
@@ -437,16 +450,6 @@ export default function DashboardPage() {
                     : <div key={metric.key}>{tile}</div>;
                 })}
               </section>
-            )}
-
-
-            {activity !== null && activity.length > 0 && (
-              <div className="min-w-0 lg:col-span-2 lg:col-start-4 lg:row-start-2">
-                <Disclosure summary="Recent activity">
-                  <BusinessActivity logs={activity.slice(0, 5)} actorId={profile?.id} actorName={profile?.firstName} />
-                  <Link className={btn('ghost', 'sm')} to="/activity">See all activity</Link>
-                </Disclosure>
-              </div>
             )}
         </div>
       )}

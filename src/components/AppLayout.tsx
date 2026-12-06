@@ -1,6 +1,5 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router-dom';
 import { AuthService } from '../services/auth.service';
-import { Button } from './ui/Button';
 import { BottomNav } from './BottomNav';
 import { SideNav } from './SideNav';
 import { OfflineBanner } from './OfflineBanner';
@@ -18,7 +17,6 @@ import { Drawer } from './ui/Drawer';
 import { RouteBackBar } from './RouteBackBar';
 import { useToast } from './ui/Toast';
 import { APP_MARK, APP_NAME } from '../config/brand';
-import { btn } from './kit';
 import { useUsageBeat } from '../hooks/useUsageBeat';
 import { AccessGate } from './access/AccessGate';
 
@@ -98,18 +96,12 @@ export function AppLayout() {
         </header>
 
         {/* Desktop top bar */}
-        <div className="tl-topbar sticky top-0 z-20 hidden h-16 items-center gap-4 border-b border-line bg-canvas/90 px-8 backdrop-blur lg:flex" aria-label="Workspace controls">
-          <div className="tl-topbar-search w-full max-w-md"><MerchantCommandSearch /></div>
-          <div className="ml-auto flex items-center gap-2">
-            {profile?.isPlatformAdmin && (
-              <NavLink to="/platform" className={btn('ghost', 'sm')}>Platform</NavLink>
-            )}
-            <ThemeToggle />
-            <NavLink to="/more" className="tl-account inline-flex size-9 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white no-underline" aria-label="Account and tools" title="Account and tools">{profile?.firstName?.[0]?.toUpperCase() ?? APP_MARK}</NavLink>
-            <Button variant="ghost" className="btn-sm" onClick={handleLogout} disabled={loggingOut}>
-              {loggingOut ? 'Signing out…' : 'Sign out'}
-            </Button>
+        {/* lined up with the page below it: same width, same side padding */}
+        <div className="tl-topbar sticky top-0 z-20 hidden h-14 items-center border-b border-line bg-canvas/90 backdrop-blur lg:flex" aria-label="Workspace controls">
+          <div className="mx-auto w-full max-w-[1120px] px-8">
+            <div className="tl-topbar-search w-full max-w-[420px]"><MerchantCommandSearch /></div>
           </div>
+          {/* theme, account, Platform and sign out live in the account menu at the bottom of the side nav */}
         </div>
         <DeveloperModeBanner />
         <OfflineBanner />

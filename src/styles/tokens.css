@@ -39,6 +39,8 @@
   --color-chart-success: var(--color-success);
   --color-chart-pending: var(--color-warning);
   --color-chart-failed: var(--color-danger);
+  /* payment methods: one fixed colour each, so Cash is always the same colour */
+  --color-pay-transfer: #1570ef; --color-pay-cash: #0e9384; --color-pay-pos: #7a5af8; --color-pay-card: #dd2590; --color-pay-other: #98a2b3;
   --color-tooltip-bg: #101828;
   --color-tooltip-text: #fff;
   --shadow-card-interactive: 0 12px 24px -6px rgba(16,24,40,.14), 0 4px 8px -4px rgba(16,24,40,.06);
@@ -106,6 +108,7 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --color-pay-transfer: #3b8cff; --color-pay-cash: #2ed3b7; --color-pay-pos: #9b8afb; --color-pay-card: #f670c7; --color-pay-other: #667085;
   --color-accent: #3b8cff; --color-accent-hover: #5a9dff; --color-accent-dark: #84b6ff;
   --color-accent-soft: rgba(59,140,255,.12); --color-accent-line: rgba(59,140,255,.35); --color-accent-ink: #84b6ff;
   --color-page: #141414; --color-surface: #1b1b1b; --color-raised: #1b1b1b;

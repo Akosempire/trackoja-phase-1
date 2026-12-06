@@ -2,7 +2,6 @@ import { platformUsesWideLayout } from '../../utils/navigation-layout';
 import { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { AuthService } from '../../services/auth.service';
-import { Button } from '../ui/Button';
 import { DeveloperModeBanner } from '../DeveloperModeBanner';
 import { OfflineBanner } from '../OfflineBanner';
 import { PlatformSideNav } from './PlatformSideNav';
@@ -107,8 +106,6 @@ export function PlatformLayout() {
           <div className="w-full max-w-md"><CommandSearch items={searchItems} label="Search platform" /></div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <EnvironmentBadge environment={environment} />
-            <ThemeToggle />
-            <Button variant="ghost" className="btn-sm" onClick={handleLogout} disabled={loggingOut}>{loggingOut ? 'Signing out…' : 'Sign out'}</Button>
           </div>
         </div>
         <DeveloperModeBanner />
