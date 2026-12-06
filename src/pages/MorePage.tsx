@@ -2,6 +2,7 @@ import { startTour } from '../components/Tour';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppNav } from '../hooks/useAppNav';
+import { NAV_GROUPS } from '../utils/merchant-experience';
 import { AuthService } from '../services/auth.service';
 import { InstallAppAction } from '../components/InstallAppAction';
 import { ThemeSelect } from '../components/ThemeSelect';
@@ -9,7 +10,7 @@ import { useToast } from '../components/ui/Toast';
 import { ChevronRightIcon, DownloadIcon, LogoutIcon } from '../components/icons';
 import { Page, PageHeader, btn } from '../components/kit';
 
-const GROUPS = ['Business operations', 'Management', 'Payments and connections', 'Account'];
+
 
 const row = 'flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink no-underline transition-colors hover:bg-subtle sm:px-5';
 const iconBox = 'inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-tray text-ink-2';
@@ -30,9 +31,9 @@ export default function MorePage() {
     <Page width="form">
       <PageHeader title="More" subtitle="Everything else in your shop" actions={<button type="button" className={btn('outline')} onClick={startTour}>Take the tour</button>} />
       <div className="flex flex-col gap-6">
-        {GROUPS.map(group => {
+        {NAV_GROUPS.map(group => {
           const links = allItems.filter(item => item.group === group && !['/dashboard', '/more'].includes(item.to));
-          if (!links.length && group !== 'Account') return null;
+          if (!links.length && group !== 'Team and setup') return null;
           const headingId = `more-${group.toLowerCase().replace(/\W+/g, '-')}`;
           return (
             <section key={group} aria-labelledby={headingId}>
@@ -48,7 +49,7 @@ export default function MorePage() {
                       </Link>
                     </li>
                   ))}
-                  {group === 'Account' && <>
+                  {group === 'Team and setup' && <>
                     <li className="flex min-h-[52px] items-center px-4 py-2 sm:px-5 [&_.tl-theme]:w-full [&_.tl-theme]:text-sm [&_.tl-theme]:font-medium [&_.tl-theme]:text-ink [&_select]:h-9">
                       <ThemeSelect />
                     </li>

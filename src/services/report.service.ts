@@ -10,6 +10,8 @@ import type {
   CustomerBalancesSummary,
 } from '../types';
 
+export interface SaleTime { at: string; total: number }
+
 export class ReportService {
   /**
    * Revenue/discount/tax/transaction totals for a date range.
@@ -30,6 +32,24 @@ export class ReportService {
       console.error('Get sales summary error:', error);
       throw error;
     }
+  }
+
+  /**
+   * When each completed sale happened and its total, for the sales-by-hour chart.
+   * Capped at 5,000 sales; the chart says so if a day goes past that.
+   */
+  static async getSaleTimes(storeId: string, dateFrom: string, dateTo: string): Promise<SaleTime[]> {
+    const { data, error } = await supabase
+      .from('sales')
+      .select('created_at, total')
+      .eq('store_id', storeId)
+      .eq('status', 'completed')
+      .gte('created_at', dateFrom)
+      .lt('created_at', dateTo)
+      .order('created_at', { ascending: true })
+      .limit(5000);
+    if (error) throw error;
+    return (data ?? []).map((r: { created_at: string; total: number | string }) => ({ at: r.created_at, total: Number(r.total) || 0 }));
   }
 
   /**

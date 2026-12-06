@@ -39,9 +39,23 @@ const mock = (service: object, key: string, value: unknown) => Object.defineProp
 mock(JobService, 'summary', { jobsDueSoon: 2, jobsOverdue: 1, upcomingFittings: 3, awaitingPickup: 4, outstandingBalances: 12000, openJobs: 5 });
 mock(StoreService, 'getUserStores', [{ id: 'fixture-store', name: 'Main branch', status: 'active' }]);
 mock(StoreService, 'getStore', { name: 'Ada’s store', id: 'fixture-store' });
-mock(ReportService, 'getSalesSummary', { totalRevenue: populated ? 67500 : 0, transactionCount: populated ? 8 : 0, averageSale: populated ? 8437.5 : 0, taxTotal: 0, discountTotal: 0, voidedCount: 0 });
+// today first, then the same stretch of yesterday (the home screen compares them)
+Object.defineProperty(ReportService, 'getSalesSummary', { configurable: true, value: async (_s: string, from: string) => {
+  const isToday = new Date(from).toDateString() === new Date().toDateString();
+  const total = populated ? (isToday ? 67500 : 58000) : 0;
+  return { totalRevenue: total, transactionCount: populated ? (isToday ? 8 : 7) : 0, averageSale: 0, taxTotal: 0, discountTotal: 0, voidedCount: 0 };
+} });
+mock(ReportService, 'getTopProducts', populated ? [
+  { productId: 'a', productName: 'Fanta 50cl (Pack of 12)', sku: 'FAN', quantitySold: 3, revenue: 18000 },
+  { productId: 'b', productName: 'Indomie Chicken 70g', sku: 'IND', quantitySold: 40, revenue: 12000 },
+  { productId: 'c', productName: 'Peak Milk Tin', sku: 'PEA', quantitySold: 12, revenue: 9600 },
+] : []);
 mock(ReportService, 'getSalesByPaymentMethod', methods);
-mock(ProductService, 'getProducts', populated ? [{ id: 'product', name: 'Stock item', stockQty: 2, reorderLevel: 5, trackInventory: true, unit: 'units' }] : []);
+mock(ProductService, 'getProducts', populated ? [
+  { id: 'p1', name: 'Coke 50cl', stockQty: 0, reorderLevel: 6, trackInventory: true, unit: 'bottle', categoryId: 'c' },
+  { id: 'p2', name: 'Golden Penny Semovita 1kg', stockQty: 2, reorderLevel: 5, trackInventory: true, unit: 'bag', categoryId: 'c' },
+  { id: 'p3', name: 'Dettol Soap', stockQty: 3, reorderLevel: 10, trackInventory: true, unit: 'units' },
+] : []);
 mock(SaleService, 'getRefundCount', 0);
 mock(PlatformAdminService, 'getMyAccess', { isSuperAdmin: true, permissions: [], level: 'owner' });
 mock(PlatformAdminService, 'getOverview', {});

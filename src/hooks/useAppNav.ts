@@ -8,6 +8,7 @@ import {
   HomeIcon, SalesIcon, ScanIcon, ReportsIcon,
   MoreIcon, ProductsIcon, CustomersIcon, StaffIcon,
   PaymentsIcon, SettingsIcon, KitchenIcon, ExpiryIcon, DevicesIcon, SubscriptionIcon, SupportIcon,
+  StockIcon, RestockIcon, HistoryIcon, TillIcon, MoneyInIcon, ExpensesIcon,
 } from '../components/icons';
 import { getBusinessExperience, visibleNav, type NavIconName } from '../config/businessExperience';
 
@@ -32,6 +33,19 @@ const ICONS: Record<NavIconName, (props: { width?: number; height?: number }) =>
   expiry: ExpiryIcon,
   devices: DevicesIcon,
 };
+
+/** Each destination gets its own picture, so similar pages don't look alike */
+function routeIcon(route: string) {
+  const path = route.split('?')[0];
+  if (path === '/inventory/stock') return StockIcon;
+  if (path === '/inventory/restock' || path === '/inventory/receive') return RestockIcon;
+  if (path === '/sales' || path === '/sales/history') return HistoryIcon;
+  if (path === '/till') return TillIcon;
+  if (path === '/payments') return MoneyInIcon;
+  if (path === '/expenses') return ExpensesIcon;
+  if (path === '/reports') return ReportsIcon;
+  return null;
+}
 
 /**
  * Navigation is derived from the business experience, not hard-coded per role.
@@ -72,7 +86,7 @@ export function useAppNav() {
       to: item.route,
       label: item.key === 'checkout' ? 'Sell' : item.key === 'sales' && item.label === 'Sales' ? 'Sales history' : item.label,
       group: navigationGroup(item.route),
-      icon: item.key === 'sales' ? ReportsIcon : ICONS[item.icon],
+      icon: routeIcon(item.route) ?? ICONS[item.icon],
       end: item.route === '/dashboard' || item.route === '/sales',
     };
     navByKey.set(item.key, navItem);
@@ -82,17 +96,19 @@ export function useAppNav() {
   // Payment records are readable with sales:view; approval and refund controls
   // remain separately gated by sales:refund on the page and in the database.
   if (!navByKey.has('payments') && allowed('sales:view_all') && enabled.includes('sales')) {
-    const payments = { to: '/payments', label: 'Customer payments', icon: PaymentsIcon, group: 'Payments and connections' };
+    const payments = { to: '/payments', label: 'Customer payments', icon: MoneyInIcon, group: navigationGroup('/payments') };
     navByKey.set('payments', payments);
     allItems.push(payments);
   }
   // The till (open, cash in/out, close and end-of-day report) for anyone who sells
   if (allowed('sales:create') && enabled.includes('sales') && !allItems.some((i) => i.to === '/till')) {
-    allItems.push({ to: '/till', label: 'Till', icon: PaymentsIcon, group: 'Payments and connections' });
+    allItems.push({ to: '/till', label: 'Till', icon: TillIcon, group: navigationGroup('/till') });
   }
   const extras = [
+    // every business that keeps customer records can reach them from the nav
+    ...(enabled.includes('customers') ? [{ to: '/customers', label: `${experience.terminology.customer}s`, icon: CustomersIcon, permission: 'customer:view' }] : []),
     // deliveries, suppliers, stock counts, branch transfers and low stock
-    ...(enabled.includes('inventory') ? [{ to: '/inventory/restock', label: 'Restock', icon: ProductsIcon, permission: 'inventory:view' }] : []),
+    ...(enabled.includes('inventory') ? [{ to: '/inventory/restock', label: 'Restock', icon: RestockIcon, permission: 'inventory:view' }] : []),
     { to: '/staff', label: 'Staff', icon: StaffIcon, permission: 'member:manage' },
     { to: '/devices', label: 'Devices', icon: DevicesIcon, permission: 'devices:view' },
     { to: '/settings', label: 'Settings', icon: SettingsIcon, permission: 'store:update' },
@@ -123,5 +139,11 @@ export function useAppNav() {
 
   const handleScan = () => { if (primaryAction.route) navigate(primaryAction.route); };
 
-  return { leftItems, rightItems, allItems, handleScan, canScan, ScanIcon, experience, primaryAction };
+  // The side nav's main button: selling (no camera; a USB scanner works on the sell
+  // screen anyway), or the business's own main action, e.g. New job for a tailor
+  const sellAction = enabled.includes('sales') && allowed('sales:create') && primaryAction.label !== 'New job'
+    ? { label: category === 'restaurant' ? 'New order' : 'Sell', route: '/sales/checkout' }
+    : primaryAction.route ? { label: primaryAction.label, route: primaryAction.route } : null;
+
+  return { leftItems, rightItems, allItems, handleScan, canScan, ScanIcon, experience, primaryAction, sellAction };
 }

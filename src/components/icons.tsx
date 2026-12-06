@@ -10,6 +10,8 @@ import {
   RefreshIcon as HugeRefreshIcon, Search01Icon,
   Settings01Icon, Shield01Icon, ShoppingBag01Icon, Ticket01Icon, Tick02Icon,
   UserIcon, UserMultipleIcon,
+  WarehouseIcon, DeliveryTruck01Icon, Invoice01Icon, CashierIcon, MoneyReceiveSquareIcon, Wallet01Icon,
+  Store01Icon, UnfoldMoreIcon, Moon02Icon, Sun03Icon, WifiOff01Icon,
 } from '@hugeicons/core-free-icons';
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -63,3 +65,14 @@ export const MenuIcon = icon(Menu01Icon);
 export const LogoutIcon = icon(Logout01Icon);
 export const DownloadIcon = icon(Download01Icon);
 export const SidebarIcon = icon(PanelLeftIcon);
+export const StockIcon = icon(WarehouseIcon);
+export const RestockIcon = icon(DeliveryTruck01Icon);
+export const HistoryIcon = icon(Invoice01Icon);
+export const TillIcon = icon(CashierIcon);
+export const MoneyInIcon = icon(MoneyReceiveSquareIcon);
+export const ExpensesIcon = icon(Wallet01Icon);
+export const StoreIcon = icon(Store01Icon);
+export const UnfoldIcon = icon(UnfoldMoreIcon);
+export const MoonIcon = icon(Moon02Icon);
+export const SunIcon = icon(Sun03Icon);
+export const OfflineIcon = icon(WifiOff01Icon);

@@ -44,7 +44,11 @@ export default function RestockHubPage() {
   return (
     <Page>
       <PageHeader title="Restock" subtitle="Deliveries, suppliers, stock counts and transfers between stores"
-        actions={hasPermission('purchase:create') ? <Link className={btn('primary')} to="/inventory/receive">Receive stock</Link> : undefined} />
+        actions={<>
+          {/* quick one-off fixes (breakage, a miscount) live here, not in the side nav */}
+          <Link className={btn('outline')} to="/inventory/stock">Change stock</Link>
+          {hasPermission('purchase:create') && <Link className={btn('primary')} to="/inventory/receive">Receive stock</Link>}
+        </>} />
       <RestockNav />
       {error && <p className="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</p>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -18,6 +18,7 @@ import { DailyEmailCard, PrivacyDataCard } from '../components/PrivacyData';
 import { DiscountLimitCard } from '../components/settings/DiscountLimitCard';
 import { useToast } from '../components/ui/Toast';
 import { Card, CardHead, Page, PageHeader, btn, cn } from '../components/kit';
+import { ChevronRightIcon } from '../components/icons';
 import { errorMessage } from '../utils/errors';
 
 export default function SettingsPage() {
@@ -219,6 +220,26 @@ export default function SettingsPage() {
         )}
 
         {store && storeId && <DiscountLimitCard storeId={storeId} canUpdate={canUpdate} />}
+
+        {(hasPermission('devices:view') || canUpdate) && (
+          <Card aria-labelledby="settings-more-title">
+            <h2 id="settings-more-title" className="m-0 mb-2 text-[15px] font-semibold text-ink">Devices and subscription</h2>
+            <div className="-mx-1 flex flex-col">
+              {hasPermission('devices:view') && (
+                <Link to="/devices" className="flex min-h-12 items-center gap-3 rounded-lg px-1 text-inherit no-underline hover:bg-subtle">
+                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-ink">Devices</span><span className="block text-xs text-ink-3">Phones, tablets and card terminals that can sell for this store</span></span>
+                  <ChevronRightIcon width={16} height={16} className="text-ink-3" />
+                </Link>
+              )}
+              {canUpdate && (
+                <Link to="/billing" className="flex min-h-12 items-center gap-3 rounded-lg px-1 text-inherit no-underline hover:bg-subtle">
+                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-ink">Subscription</span><span className="block text-xs text-ink-3">Your TrackOja plan, payments and receipts</span></span>
+                  <ChevronRightIcon width={16} height={16} className="text-ink-3" />
+                </Link>
+              )}
+            </div>
+          </Card>
+        )}
 
         <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">

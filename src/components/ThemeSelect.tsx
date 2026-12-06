@@ -6,7 +6,7 @@ const key = 'trackoja-theme';
 export function readTheme(): ThemePreference {
   try {
     const value = localStorage.getItem(key);
-    if (value === 'light' || value === 'dark') return value;
+    if (value === 'light' || value === 'dark' || value === 'system') return value;
   } catch { /* Storage can be unavailable in private browsing. */ }
   // The Waya dashboard is a light system by default. Falling back to the OS
   // preference silently rendered the whole dashboard dark for anyone on a dark OS.
@@ -17,6 +17,15 @@ export function applyTheme(preference: ThemePreference) {
   const dark = preference === 'dark' || (preference === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141414' : '#f5f7fa');
+}
+
+/** Remember and apply a choice; other open controls hear about it */
+export function saveTheme(value: ThemePreference) {
+  applyTheme(value);
+  try {
+    localStorage.setItem(key, value);
+    window.dispatchEvent(new Event('trackoja-theme-change'));
+  } catch { /* The selection still works for this visit. */ }
 }
 
 export function ThemeSelect() {

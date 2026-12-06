@@ -1,19 +1,21 @@
-import { useEffect, useState } from 'react';
-import type { ChangeEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { StoreService } from '../services/store.service';
 import { StoreContextManager } from '../utils/store-context';
 import type { Store } from '../types';
+import { CheckIcon, StoreIcon, UnfoldIcon } from './icons';
+import { cn } from './kit';
 
-// Persistent global store switcher. Rendered in AppLayout so it is available
-// on every authenticated page. Switching stores updates the user's
-// current_store_id (which drives the STORE_SWITCHED audit log entry - see
-// database/011_audit_log_triggers.sql) and the local StoreContextManager state
-// used for RLS-scoped queries.
-export function StoreSwitcher() {
+// The branch you're working in, at the top of the side nav. With more than one
+// branch it opens a list to switch. Switching updates the user's
+// current_store_id (which drives the STORE_SWITCHED audit log entry) and the
+// local StoreContextManager state used for store-scoped queries.
+export function StoreSwitcher({ compact = false }: { compact?: boolean }) {
   const { user, profile, refreshProfile } = useAuth();
   const [stores, setStores] = useState<Store[]>([]);
   const [switching, setSwitching] = useState(false);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -22,13 +24,20 @@ export function StoreSwitcher() {
       .catch((err) => console.error('Load stores error:', err));
   }, [user]);
 
-  const handleChange = async (e: ChangeEvent<HTMLSelectElement>) => {
-    const storeId = e.target.value;
-    if (!user || !profile || storeId === profile.currentStoreId) return;
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
 
+  const choose = async (storeId: string) => {
+    setOpen(false);
+    if (!user || !profile || storeId === profile.currentStoreId) return;
     const nextStore = stores.find((s) => s.id === storeId);
     if (!nextStore) return;
-
     setSwitching(true);
     try {
       await StoreService.setCurrentStore(user.id, storeId);
@@ -42,20 +51,59 @@ export function StoreSwitcher() {
   };
 
   if (stores.length === 0) return null;
+  const current = stores.find((s) => s.id === profile?.currentStoreId) ?? stores[0];
+  const many = stores.length > 1;
+
+  // One branch: just say where you are. There's nothing to switch to.
+  if (!many) {
+    return (
+      <div className={cn('flex items-center gap-2.5', compact ? 'size-10 justify-center' : 'min-h-10 px-1')} title={compact ? current.name : undefined} aria-label={`Branch: ${current.name}`}>
+        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand-ink"><StoreIcon width={16} height={16} /></span>
+        {!compact && <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{current.name}</span>}
+      </div>
+    );
+  }
 
   return (
-    <select
-      className="h-9 w-full rounded-md border border-line-strong bg-surface px-2.5 text-[13px] font-medium text-ink disabled:opacity-100"
-      value={profile?.currentStoreId ?? ''}
-      onChange={handleChange}
-      disabled={switching || stores.length < 2}
-      aria-label="Switch store"
-    >
-      {stores.map((store) => (
-        <option key={store.id} value={store.id}>
-          {store.name}
-        </option>
-      ))}
-    </select>
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        onClick={() => many && setOpen(!open)}
+        disabled={switching}
+        aria-haspopup={many ? 'listbox' : undefined}
+        aria-expanded={many ? open : undefined}
+        aria-label={many ? `Branch: ${current.name}. Switch branch` : `Branch: ${current.name}`}
+        title={compact ? current.name : undefined}
+        className={cn('flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface text-left shadow-card transition-colors',
+          compact ? 'size-10 justify-center p-0' : 'min-h-12 px-2.5 py-1.5', many ? 'hover:bg-subtle' : 'cursor-default')}
+      >
+        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand-ink"><StoreIcon width={16} height={16} /></span>
+        {!compact && (
+          <>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[13px] font-semibold text-ink">{switching ? 'Switching...' : current.name}</span>
+              <span className="block truncate text-[11px] text-ink-3">Switch branch · {stores.length}</span>
+            </span>
+            {many && <UnfoldIcon width={16} height={16} className="shrink-0 text-ink-3" />}
+          </>
+        )}
+      </button>
+      {open && (
+        <ul role="listbox" aria-label="Branches" className={cn('absolute z-50 mt-1 max-h-72 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-lg', compact ? 'left-0 w-56' : 'left-0 right-0')}>
+          {stores.map((s) => {
+            const selected = s.id === current.id;
+            return (
+              <li key={s.id} role="option" aria-selected={selected}>
+                <button type="button" onClick={() => choose(s.id)}
+                  className={cn('flex min-h-10 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px]', selected ? 'font-semibold text-ink' : 'text-ink-2 hover:bg-subtle hover:text-ink')}>
+                  <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                  {selected && <CheckIcon width={15} height={15} className="text-brand-ink" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

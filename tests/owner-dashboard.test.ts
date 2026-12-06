@@ -16,7 +16,7 @@ vi.mock('../src/services/product.service', () => ({ ProductService: { getProduct
 vi.mock('../src/services/audit.service', () => ({ AuditService: { getStoreAuditLogs: async () => [] } }));
 vi.mock('../src/services/sale.service', () => ({ SaleService: { getKitchenOrders: async () => [], getRefundCount: async () => 0 } }));
 vi.mock('../src/services/customer.service', () => ({ CustomerService: { getCustomers: async () => [] } }));
-vi.mock('../src/services/report.service', () => ({ ReportService: { getSalesSummary: state.summary, getSalesByPaymentMethod: state.methods, getTopProducts: async () => [] } }));
+vi.mock('../src/services/report.service', () => ({ ReportService: { getSalesSummary: state.summary, getSalesByPaymentMethod: state.methods, getTopProducts: async () => [], getSaleTimes: async () => [] } }));
 let root: Root; let host: HTMLDivElement;
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 beforeEach(() => {
@@ -30,12 +30,13 @@ for (const category of Object.keys(CATEGORY_CONFIGS)) for (const allowed of [tru
   it(`${category} dashboard preserves reports permission (${allowed}) and empty-state structure`, async () => {
     state.category = category; state.allowed = allowed;
     await act(async () => root.render(createElement(MemoryRouter, {}, createElement(DashboardPage))));
-    expect(host.textContent).toContain('Ada store'); expect(host.querySelector('.hd-metrics')).toBeTruthy();
-    expect(host.querySelectorAll('.dashboard-revenue').length).toBe(allowed ? 1 : 0);
-    // Today's payment split now lives only in the revenue panel, so it is fetched once.
-    expect(state.methods).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    expect(host.textContent).toContain('Ada store');
+    expect(host.querySelectorAll('.hd-metrics').length).toBe(allowed ? 1 : 0);
+    // sales and the cash split are fetched for today and for the same time yesterday
+    expect(state.methods).toHaveBeenCalledTimes(allowed ? 2 : 0);
     expect(state.summary).toHaveBeenCalledTimes(allowed ? 2 : 0);
-    if (allowed) expect(host.textContent).toContain('No revenue in this period');
+    expect(host.querySelector('.home-attention')).toBeTruthy();
+    if (allowed) expect(host.textContent).toContain('No sales yet today');
     else expect(host.textContent).not.toMatch(/Record sale|New order|Add client|New job|Add product/);
   });
 }
@@ -56,8 +57,8 @@ it('a failed dashboard source is not rendered as a zero', async () => {
   state.summary.mockRejectedValue(new Error('Unavailable'));
   await act(async () => root.render(createElement(MemoryRouter, {}, createElement(DashboardPage))));
   expect(host.textContent).toContain('could not load');
-  expect(host.querySelector('.hd-metrics')?.textContent).not.toContain('Sales today');
-  expect(host.querySelector('.dashboard-revenue')?.textContent).not.toContain('No revenue in this period');
+  expect(host.querySelector('.hd-metrics')).toBeNull();
+  expect(host.textContent).not.toContain('No sales yet today');
 });
 
 it('uses sales and customer meanings instead of wallet or gross/net placeholders', async () => {
@@ -65,9 +66,33 @@ it('uses sales and customer meanings instead of wallet or gross/net placeholders
   state.summary.mockResolvedValue({ totalRevenue: 22500, transactionCount: 3 });
   await act(async () => root.render(createElement(MemoryRouter, {}, createElement(DashboardPage))));
   const overview = host.querySelector('.hd-metrics')!.textContent;
-  expect(overview).toContain('Sales revenue today');
+  expect(overview).toContain('Sales today');
   expect(overview).toContain('\u20a622,500');
-  expect(overview).toContain('\u20a67,500');
-  expect(overview).toContain('Stock alerts');
+  expect(overview).toContain('Average sale\u20a67,500');
   expect(host.textContent).not.toMatch(/Withdraw funds|Gross Volume|Net Volume|New Customers|USD|Last withdrawal/);
+});
+
+it('compares today with the same time yesterday, in plain words', async () => {
+  state.category = 'general_retail'; state.allowed = true;
+  state.summary.mockResolvedValueOnce({ totalRevenue: 22500, transactionCount: 3 }).mockResolvedValueOnce({ totalRevenue: 18000, transactionCount: 2 });
+  await act(async () => root.render(createElement(MemoryRouter, {}, createElement(DashboardPage))));
+  const figures = host.querySelector('.hd-metrics')!.textContent;
+  expect(figures).toContain('\u20a64,500 more than this time yesterday');
+  expect(figures).toContain('Up 50% on this time yesterday');
+});
+
+it('puts the main action first, then up to four shortcuts the role may use', async () => {
+  state.category = 'general_retail'; state.allowed = true;
+  await act(async () => root.render(createElement(MemoryRouter, {}, createElement(DashboardPage))));
+  const nav = host.querySelector('nav[aria-label="Quick actions"]')!;
+  const links = Array.from(nav.querySelectorAll('a'));
+  expect(links[0].textContent).toBe('Record sale');
+  expect(links[0].getAttribute('href')).toBe('/sales/checkout');
+  expect(links.length).toBeLessThanOrEqual(5);
+});
+
+it('says so when nothing needs attention', async () => {
+  state.category = 'general_retail'; state.allowed = false;
+  await act(async () => root.render(createElement(MemoryRouter, {}, createElement(DashboardPage))));
+  expect(host.querySelector('.home-attention')!.textContent).toContain('Nothing needs you right now.');
 });

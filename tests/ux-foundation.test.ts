@@ -14,6 +14,7 @@ const access = vi.hoisted(() => ({ category: 'general_retail', permissions: [] a
 vi.mock('../src/components/icons', () => Object.fromEntries([
   'HomeIcon', 'SalesIcon', 'ScanIcon', 'ReportsIcon', 'MoreIcon', 'ProductsIcon',
   'CustomersIcon', 'StaffIcon', 'PaymentsIcon', 'SettingsIcon', 'KitchenIcon', 'ExpiryIcon', 'DevicesIcon', 'SubscriptionIcon', 'SupportIcon',
+  'StockIcon', 'RestockIcon', 'HistoryIcon', 'TillIcon', 'MoneyInIcon', 'ExpensesIcon',
 ].map((name) => [name, () => null])));
 vi.mock('../src/hooks/usePermissions', () => ({ usePermissions: () => ({
   hasPermission: (permission: string) => access.permissions.includes('*') || access.permissions.includes(permission),

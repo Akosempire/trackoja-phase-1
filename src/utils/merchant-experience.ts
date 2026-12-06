@@ -5,11 +5,14 @@ export function routeModule(route: string): string | undefined {
   if (route.startsWith('/jobs')) return 'tailoring';
 }
 
+/** Side nav and More page sections, by the job people come to do */
+export const NAV_GROUPS = ['Sell', 'Stock', 'Money', 'Team and setup'] as const;
 export function navigationGroup(route: string): string {
-  if (['/payments', '/devices'].includes(route)) return 'Payments and connections';
-  if (['/reports', '/staff'].includes(route)) return 'Management';
-  if (['/settings', '/billing', '/support', '/more'].includes(route)) return 'Account';
-  return 'Business operations';
+  const path = route.split('?')[0];
+  if (path.startsWith('/inventory') || path.startsWith('/pharmacy')) return 'Stock';
+  if (['/payments', '/expenses', '/reports'].some((r) => path.startsWith(r))) return 'Money';
+  if (['/staff', '/devices', '/settings', '/billing', '/support', '/more'].some((r) => path.startsWith(r))) return 'Team and setup';
+  return 'Sell';
 }
 
 export function merchantPrimaryAction(category: string, modules: string[], can: (permission: string) => boolean, pathname: string) {

@@ -26,12 +26,20 @@ export function applyTextSize(size: TextSize) {
   else root.dataset.textSize = size;
 }
 
+/** Remember and apply a text size; other open controls hear about it */
+export function saveTextSize(size: TextSize) {
+  applyTextSize(size);
+  try { localStorage.setItem(key, size); } catch { /* still applies for this visit */ }
+  window.dispatchEvent(new Event('trackoja-text-size-change'));
+}
+
 export function TextSizeSelect() {
   const [size, setSize] = useState(readTextSize);
   useEffect(() => {
     const sync = () => setSize(readTextSize());
     window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
+    window.addEventListener('trackoja-text-size-change', sync);
+    return () => { window.removeEventListener('storage', sync); window.removeEventListener('trackoja-text-size-change', sync); };
   }, []);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -43,8 +51,7 @@ export function TextSizeSelect() {
             style={{ fontSize: `${13 * option.zoom}px` }}
             onClick={() => {
               setSize(option.value);
-              applyTextSize(option.value);
-              try { localStorage.setItem(key, option.value); } catch { /* still applies for this visit */ }
+              saveTextSize(option.value);
             }}>
             {option.label}
           </button>
