@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { APP_MARK, APP_NAME } from '../../config/brand';
 import { MenuIcon } from '../icons';
 
-export function TopBar({ home, crumbs, right, onMenu, menuOpen, menuControls }: {
+export function TopBar({ home, crumbs, right, onMenu, menuOpen, menuControls, className = 'flex' }: {
   home: string;
   crumbs: ReactNode[];
   right?: ReactNode;
@@ -13,9 +13,10 @@ export function TopBar({ home, crumbs, right, onMenu, menuOpen, menuControls }: 
   onMenu?: () => void;
   menuOpen?: boolean;
   menuControls?: string;
+  className?: string;
 }) {
   return (
-    <header className="tl-header sticky top-0 z-40 flex h-12 shrink-0 items-center gap-1.5 border-b border-line bg-canvas px-2 sm:px-3">
+    <header className={`tl-header sticky top-0 z-40 h-12 shrink-0 items-center gap-1.5 border-b border-line bg-canvas px-2 sm:px-3 ${className}`}>
       {onMenu && (
         <button type="button" onClick={(e) => { e.currentTarget.focus(); onMenu(); }} aria-label="Open navigation" aria-expanded={menuOpen} aria-controls={menuControls}
           data-tour="menu" className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-2 hover:bg-hover lg:hidden">

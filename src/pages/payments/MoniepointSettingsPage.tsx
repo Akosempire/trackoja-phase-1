@@ -135,7 +135,7 @@ export default function MoniepointSettingsPage() {
         <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
           <Card aria-labelledby="connection-title">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 id="connection-title" className="m-0 text-[15px] font-semibold text-ink">Connection</h2>
+              <h2 id="connection-title" className="m-0 text-[14px] font-medium text-ink">Connection</h2>
               <div className="flex flex-wrap gap-1.5" aria-hidden="true">
                 <Pill tone={statusTone}>{statusText}</Pill>
                 <Pill tone={connection?.environment === 'sandbox' ? 'warn' : 'neutral'}>{connection?.environment === 'sandbox' ? 'Sandbox business' : 'Live business'}</Pill>
@@ -162,7 +162,7 @@ export default function MoniepointSettingsPage() {
           <Card padded={false} className="overflow-hidden" aria-labelledby="terminals-title">
             <div className="flex flex-col gap-3 px-4 pb-4 pt-4 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:pt-5">
               <div className="min-w-0">
-                <h2 id="terminals-title" className="m-0 text-[15px] font-semibold leading-[22px] text-ink">Terminals in this store</h2>
+                <h2 id="terminals-title" className="m-0 text-[14px] font-medium leading-5 text-ink">Terminals in this store</h2>
                 <p className="m-0 mt-0.5 text-[13px] text-ink-3">Only active terminals in this store show on the sell screen. Serial numbers are partly hidden.</p>
               </div>
               {canManageDevices && <Link className={cn(btn('outline', 'sm'), 'shrink-0 self-start')} to="/devices">Manage terminals</Link>}

@@ -145,7 +145,7 @@ export default function ExpiryAlertsPage() {
                 <Card key={group} padded={false} className={cn('overflow-hidden', group === 'expired' && 'border-danger/40')} aria-labelledby={`expiry-${group}`}>
                   <div className={cn('flex items-start justify-between gap-3 border-b border-line px-4 py-3 sm:px-5', group === 'expired' && 'bg-danger-soft/60', group === 'soon30' && 'bg-warn-soft/60')}>
                     <div className="min-w-0">
-                      <h2 id={`expiry-${group}`} className="m-0 flex items-center gap-2 text-[15px] font-semibold text-ink">
+                      <h2 id={`expiry-${group}`} className="m-0 flex items-center gap-2 text-[14px] font-medium text-ink">
                         <span className={cn('size-2 shrink-0 rounded-full', TONE_DOT[cfg.tone])} aria-hidden="true" />
                         {cfg.label}
                       </h2>

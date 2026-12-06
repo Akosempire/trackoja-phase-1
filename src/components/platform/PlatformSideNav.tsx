@@ -96,7 +96,7 @@ export function PlatformSideNav({ mobile = false, onClose, onLogout, loggingOut 
         </span>
         {!compact && (
           <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-[15px] font-semibold text-ink">{APP_NAME}</span>
+            <span className="block truncate text-[14px] font-medium text-ink">{APP_NAME}</span>
             <span className="block truncate text-xs font-medium text-ink-3">Platform console</span>
           </span>
         )}

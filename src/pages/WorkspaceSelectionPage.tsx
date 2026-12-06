@@ -59,7 +59,7 @@ export default function WorkspaceSelectionPage() {
                 <li key={workspace.orgId} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
                   <Avatar name={workspace.orgName} />
                   <div className="min-w-0 flex-1">
-                    <h2 className="m-0 truncate text-[15px] font-semibold text-ink">{workspace.orgName}</h2>
+                    <h2 className="m-0 truncate text-[14px] font-medium text-ink">{workspace.orgName}</h2>
                     <p className="m-0 mt-0.5 truncate text-[13px] text-ink-3">{workspace.storeName ?? 'No active store'} · <span className="capitalize">{workspace.role.replace(/_/g, ' ')}</span></p>
                   </div>
                   <Button variant="outline" className="btn-sm shrink-0" onClick={() => void select(workspace)} loading={selecting === workspace.orgId}>Open business</Button>

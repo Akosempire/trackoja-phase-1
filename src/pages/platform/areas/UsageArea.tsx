@@ -45,7 +45,7 @@ export default function UsageArea() {
     <div className="flex flex-col gap-6">
       <PlatformPageHead area={AREA} description={storeName ? `Time in TrackOja at ${storeName}.` : 'Active time only: the tab is open and someone used it in the last 2 minutes. Platform staff are not counted.'}
         actions={<>
-          <div className="inline-flex rounded-lg bg-tray p-1" role="group" aria-label="Period">
+          <div className="inline-flex rounded-md bg-tray p-0.5" role="group" aria-label="Period">
             {PERIODS.map((p) => (
               <button key={p} type="button" aria-pressed={days === p} onClick={() => setDays(p)}
                 className={cn('h-8 rounded-md border-0 px-3 text-[13px] font-medium', days === p ? 'bg-surface text-ink shadow-card' : 'bg-transparent text-ink-3 hover:text-ink')}>{p} days</button>
@@ -70,7 +70,7 @@ export default function UsageArea() {
           ) : (
             <>
               <Card>
-                <h2 className="m-0 text-[15px] font-semibold text-ink">Each day</h2>
+                <h2 className="m-0 text-[14px] font-medium text-ink">Each day</h2>
                 <p className="m-0 mt-0.5 text-[13px] text-ink-3">Bar = active time; number = people active</p>
                 <div className="mt-4 flex h-40 items-end gap-1 overflow-x-auto" role="img" aria-label="Active time per day">
                   {s.days.map((d) => (
@@ -84,7 +84,7 @@ export default function UsageArea() {
               </Card>
               <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
                 <Card>
-                  <h2 className="m-0 mb-3 text-[15px] font-semibold text-ink">Where time goes</h2>
+                  <h2 className="m-0 mb-3 text-[14px] font-medium text-ink">Where time goes</h2>
                   <ul className="m-0 flex list-none flex-col gap-3 p-0">
                     {s.areas.slice(0, 12).map((a) => (
                       <li key={a.name} className="flex flex-col gap-1">
@@ -95,7 +95,7 @@ export default function UsageArea() {
                   </ul>
                 </Card>
                 <Card padded={false} className="overflow-hidden">
-                  <h2 className="m-0 px-5 pb-3 pt-5 text-[15px] font-semibold text-ink">{store ? 'People' : 'Stores'}</h2>
+                  <h2 className="m-0 px-5 pb-3 pt-5 text-[14px] font-medium text-ink">{store ? 'People' : 'Stores'}</h2>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead><tr className="border-y border-line text-left text-[12px] text-ink-3">

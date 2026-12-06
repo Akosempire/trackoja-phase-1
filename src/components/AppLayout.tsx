@@ -1,7 +1,6 @@
 import { Outlet, useNavigate } from 'react-router-dom';
 import { AuthService } from '../services/auth.service';
 import { BottomNav } from './BottomNav';
-import { SideNav } from './SideNav';
 import { OfflineBanner } from './OfflineBanner';
 import { DeveloperModeBanner } from './DeveloperModeBanner';
 import { useAuth } from '../contexts/AuthContext';
@@ -17,7 +16,6 @@ import { MerchantRail } from './MerchantRail';
 import { StoreSwitcher } from './StoreSwitcher';
 import { MerchantCommandSearch } from './MerchantCommandSearch';
 import { ThemeToggle } from './ThemeToggle';
-import { Drawer } from './ui/Drawer';
 import { RouteBackBar } from './RouteBackBar';
 import { useToast } from './ui/Toast';
 import { useUsageBeat } from '../hooks/useUsageBeat';
@@ -35,7 +33,6 @@ export function AppLayout() {
   const navigate = useNavigate();
   const { profile, user } = useAuth();
   const toast = useToast();
-  const [menuOpen, setMenuOpen] = useState(false);
   // once signed in, fetch the other screens in the background so moving around is instant
   useEffect(() => { prefetchPages(); }, []);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -66,11 +63,10 @@ export function AppLayout() {
     <div className="tl-shell flex min-h-dvh flex-col bg-canvas text-ink">
       <a className="skip-link" href="#main-content">Skip to content</a>
 
+      {/* computers only: on phones the bottom bar's More has search, branch, account and settings */}
       <TopBar
         home="/dashboard"
-        onMenu={() => setMenuOpen(true)}
-        menuOpen={menuOpen}
-        menuControls="mobile-navigation"
+        className="hidden lg:flex"
         crumbs={[
           <Crumb key="who">{displayName}</Crumb>,
           <StoreSwitcher key="branch" crumb />,
@@ -86,19 +82,10 @@ export function AppLayout() {
         </>}
       />
 
-      <Drawer
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        id="mobile-navigation"
-        label="Navigation"
-        closeAtDesktop
-      >
-        {menuOpen && <SideNav mobile onClose={() => setMenuOpen(false)} onLogout={handleLogout} />}
-      </Drawer>
 
       <div className="flex min-w-0 flex-1">
         <MerchantRail />
-        <div className="tl-main flex min-w-0 flex-1 flex-col">
+        <div className="tl-main flex min-w-0 flex-1 flex-col max-lg:pt-[env(safe-area-inset-top)]">
           <DeveloperModeBanner />
           <OfflineBanner />
           <main className="tl-content min-w-0 flex-1" id="main-content" tabIndex={-1}>

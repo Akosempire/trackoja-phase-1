@@ -36,7 +36,7 @@ export function DiscountLimitCard({ storeId, canUpdate }: { storeId: string; can
     <Card aria-labelledby={`${id}-title`}>
       <form className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div className="min-w-0">
-          <h2 id={`${id}-title`} className="m-0 text-[15px] font-semibold text-ink">Discount limit</h2>
+          <h2 id={`${id}-title`} className="m-0 text-[14px] font-medium text-ink">Discount limit</h2>
           <p id={`${id}-hint`} className="m-0 mt-0.5 text-[13px] text-ink-3">
             The biggest discount a cashier can give on a sale. Anything above it needs a manager's or the owner's PIN. Leave empty for no limit.
           </p>

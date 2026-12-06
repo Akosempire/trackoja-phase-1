@@ -319,7 +319,7 @@ export default function BillingPage() {
     </li>
   );
   const listHead = (id: string, title: string) => (
-    <h2 id={id} className="m-0 px-4 pb-3 pt-4 text-[15px] font-semibold text-ink sm:px-5">{title}</h2>
+    <h2 id={id} className="m-0 px-4 pb-3 pt-4 text-[14px] font-medium text-ink sm:px-5">{title}</h2>
   );
   const previewRow = 'flex items-baseline justify-between gap-4 py-2.5';
 
@@ -334,7 +334,7 @@ export default function BillingPage() {
         {billing && trialFlow && (
           <section className="flex flex-col gap-3 rounded-xl bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-labelledby="payments-soon-title">
             <div className="min-w-0">
-              <h2 id="payments-soon-title" className="m-0 text-[15px] font-semibold text-brand-ink">Online payments are coming soon</h2>
+              <h2 id="payments-soon-title" className="m-0 text-[14px] font-medium text-brand-ink">Online payments are coming soon</h2>
               <p className="m-0 mt-0.5 text-sm text-ink-2">{entitlement?.status === 'trialing' ? 'Your trial is active. Keep working while online payments are unavailable.' : billing.trialEnabled ? `Start a ${billing.trialDays}-day free trial. No card or payment is required.` : 'Online payments are unavailable. Contact support for access.'}</p>
             </div>
             {entitlement?.status === 'trialing' && <Link className={cn(btn('outline'), 'shrink-0 self-start sm:self-auto')} to="/dashboard">Go to dashboard</Link>}
@@ -345,7 +345,7 @@ export default function BillingPage() {
         <Card padded={false} className="overflow-hidden">
           <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="m-0 text-[13px] font-medium text-ink-3">Current plan</p>
+              <p className="label-mono m-0">Current plan</p>
               <p className="m-0 mt-1 flex flex-wrap items-center gap-2 text-2xl font-semibold leading-8 tracking-tight text-ink">
                 {entitlement?.planName ?? 'No plan'} <StatusBadge status={entitlement?.status ?? 'none'} />
               </p>
@@ -363,7 +363,7 @@ export default function BillingPage() {
           </div>
 
           <section className="border-t border-line bg-subtle/60 p-5" aria-labelledby="plan-includes-title">
-            <h2 id="plan-includes-title" className="m-0 mb-4 text-[15px] font-semibold text-ink">What your plan includes</h2>
+            <h2 id="plan-includes-title" className="m-0 mb-4 text-[14px] font-medium text-ink">What your plan includes</h2>
             {entitlement ? (
               <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
                 <ul className="m-0 flex list-none flex-col gap-4 p-0" aria-label="Usage">
@@ -429,7 +429,7 @@ export default function BillingPage() {
               <h2 id="plans-title" className="m-0 text-lg font-semibold text-ink">Plans</h2>
               <p className="m-0 text-[13px] text-ink-3">Prices in naira. Change or cancel any time.</p>
             </div>
-            <div className="inline-flex rounded-lg bg-tray p-1" role="group" aria-label="Billing cycle">
+            <div className="inline-flex rounded-md bg-tray p-0.5" role="group" aria-label="Billing cycle">
               <button
                 type="button"
                 className={cn('h-8 rounded-md px-3.5 text-[13px] font-medium transition-colors', cycle === 'monthly' ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink')}
@@ -489,7 +489,7 @@ export default function BillingPage() {
                     aria-label={plan.name}
                   >
                     <div className="flex min-h-6 items-center justify-between gap-2">
-                      <h3 className="m-0 text-[15px] font-semibold text-ink">{plan.name}</h3>
+                      <h3 className="m-0 text-[14px] font-medium text-ink">{plan.name}</h3>
                       {isCurrent && <Badge tone="brand">Current</Badge>}
                       {plan.isDefault && !isCurrent && <Badge tone="neutral">Most chosen</Badge>}
                     </div>

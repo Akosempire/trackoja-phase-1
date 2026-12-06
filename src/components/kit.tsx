@@ -31,7 +31,7 @@ export const inputClass = 'block h-[34px] w-full min-w-0 rounded-md border borde
 
 export function Page({ children, width = 'page', className }: { children: ReactNode; width?: 'page' | 'wide' | 'form'; className?: string }) {
   return (
-    <div className={cn('mx-auto w-full px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8',
+    <div className={cn('mx-auto w-full px-5 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8',
       width === 'page' && 'max-w-[1120px]', width === 'wide' && 'max-w-[1440px]', width === 'form' && 'max-w-[760px]', className)}>
       {children}
     </div>
@@ -57,7 +57,7 @@ export function Card({ children, className, padded = true, ...rest }: { children
 
 export function CardHead({ title, hint, action }: { title: ReactNode; hint?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-3">
+    <div className="card-head mb-4 flex items-center justify-between gap-3">
       <div className="min-w-0">
         <h2 className="m-0 text-[14px] font-medium leading-5 text-ink">{title}</h2>
         {hint && <p className="mt-0.5 text-[13px] text-ink-3">{hint}</p>}

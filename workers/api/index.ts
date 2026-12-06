@@ -23,6 +23,7 @@ import { handler as mediaUploadUrl } from '../../supabase/functions/media-upload
 import { handler as merchantMoniepoint } from '../../supabase/functions/merchant-moniepoint/index.ts';
 import { handler as merchantPosReconcile } from '../../supabase/functions/merchant-pos-reconcile/index.ts';
 import { handler as opayInitiatePayment } from '../../supabase/functions/opay-initiate-payment/index.ts';
+import { handler as bachsWebhook } from '../../supabase/functions/bachs-webhook/index.ts';
 import { handler as opayWebhook } from '../../supabase/functions/opay-webhook/index.ts';
 import { handler as paymentsConfig } from '../../supabase/functions/payments-config/index.ts';
 import { handler as paystackInitialize } from '../../supabase/functions/paystack-initialize/index.ts';
@@ -44,6 +45,7 @@ const ROUTES: Record<string, Handler> = {
   'merchant-moniepoint': merchantMoniepoint,
   'merchant-pos-reconcile': merchantPosReconcile,
   'opay-initiate-payment': opayInitiatePayment,
+  'bachs-webhook': bachsWebhook,
   'opay-webhook': opayWebhook,
   'payments-config': paymentsConfig,
   'paystack-initialize': paystackInitialize,

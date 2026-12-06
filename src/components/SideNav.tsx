@@ -78,7 +78,7 @@ export function SideNav({ onLogout, mobile = false, onClose }: SideNavProps) {
       {mobile && (
         <div className="flex h-16 shrink-0 items-center gap-2.5 px-4">
           <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-brand font-mono text-[13px] font-medium text-white" aria-label={APP_NAME}>{APP_MARK}</span>
-          <span className="flex-1 truncate text-[15px] font-semibold text-ink">{APP_NAME}</span>
+          <span className="flex-1 truncate text-[14px] font-medium text-ink">{APP_NAME}</span>
           <button type="button" className="inline-flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-hover" onClick={onClose} aria-label="Close navigation"><ArrowLeftIcon width={18} height={18} /></button>
         </div>
       )}

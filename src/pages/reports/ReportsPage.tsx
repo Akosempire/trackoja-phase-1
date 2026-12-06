@@ -165,17 +165,17 @@ export default function ReportsPage() {
             {summary && (
               <div className="flex flex-col gap-4">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="min-w-0 rounded-xl bg-subtle p-4 sm:p-5">
-                    <p className="m-0 text-[13px] font-medium text-ink-2">Total revenue</p>
-                    <p className="m-0 mt-1 truncate text-[32px] font-semibold leading-10 tracking-tight tabular-nums text-ink">{formatMoney(summary.totalRevenue)}</p>
+                  <div className="min-w-0 rounded-lg border border-line p-4 sm:p-5">
+                    <p className="label-mono m-0">Total revenue</p>
+                    <p className="m-0 mt-2 truncate text-[34px] font-normal leading-10 tracking-[-0.02em] tabular-nums text-ink">{formatMoney(summary.totalRevenue)}</p>
                     <p className="m-0 mt-1 text-xs text-ink-3">{formatNumber(summary.transactionCount)} completed transaction{summary.transactionCount === 1 ? '' : 's'}</p>
                   </div>
-                  <div className="min-w-0 rounded-xl bg-subtle p-4 sm:p-5">
+                  <div className="min-w-0 rounded-lg border border-line p-4 sm:p-5">
                     <div className="flex items-baseline justify-between gap-3">
-                      <p className="m-0 text-[13px] font-medium text-ink-2">Estimated profit</p>
+                      <p className="label-mono m-0">Estimated profit</p>
                       {margin !== null && <p className="m-0 text-xs font-medium tabular-nums text-ink-2">{Math.round(margin * 100)}% margin</p>}
                     </div>
-                    <p className={cn('m-0 mt-1 truncate text-[32px] font-semibold leading-10 tracking-tight tabular-nums', grossProfit === null ? 'text-ink-3' : grossProfit < 0 ? 'text-danger' : 'text-success-ink')}>
+                    <p className={cn('m-0 mt-2 truncate text-[34px] font-normal leading-10 tracking-[-0.02em] tabular-nums', grossProfit === null ? 'text-ink-3' : grossProfit < 0 ? 'text-danger' : 'text-success-ink')}>
                       {grossProfit === null ? 'Unavailable' : formatMoney(grossProfit)}
                     </p>
                     {margin !== null && (
@@ -296,18 +296,18 @@ export default function ReportsPage() {
                         ? `${formatMoney(stockMargin)} potential profit if everything sells at today's prices.`
                         : `Stock is priced ${formatMoney(Math.abs(stockMargin))} below cost.`}
                     </p>
-                    <div className="mt-4 grid grid-cols-3 divide-x divide-line rounded-lg bg-subtle py-3 text-center">
-                      <div className="min-w-0 px-2">
-                        <p className="m-0 truncate text-[11px] font-medium text-ink-3 sm:text-xs">{itemTitle} tracked</p>
-                        <p className="m-0 mt-0.5 text-[15px] font-semibold tabular-nums text-ink">{formatNumber(inventoryValuation.productCount)}</p>
+                    <div className="mt-4 grid grid-cols-3 divide-x divide-line rounded-lg border border-line py-3">
+                      <div className="min-w-0 px-3.5">
+                        <p className="label-mono m-0 truncate">{itemTitle} tracked</p>
+                        <p className="m-0 mt-1 text-[17px] font-medium tabular-nums text-ink">{formatNumber(inventoryValuation.productCount)}</p>
                       </div>
-                      <div className="min-w-0 px-2">
-                        <p className="m-0 truncate text-[11px] font-medium text-ink-3 sm:text-xs">Total quantity</p>
-                        <p className="m-0 mt-0.5 text-[15px] font-semibold tabular-nums text-ink">{formatNumber(inventoryValuation.totalStockQty)}</p>
+                      <div className="min-w-0 px-3.5">
+                        <p className="label-mono m-0 truncate">Total quantity</p>
+                        <p className="m-0 mt-1 text-[17px] font-medium tabular-nums text-ink">{formatNumber(inventoryValuation.totalStockQty)}</p>
                       </div>
-                      <div className="min-w-0 px-2">
-                        <p className="m-0 truncate text-[11px] font-medium text-ink-3 sm:text-xs">Low stock</p>
-                        <p className={cn('m-0 mt-0.5 text-[15px] font-semibold tabular-nums', inventoryValuation.lowStockCount > 0 ? 'text-warn-ink' : 'text-ink')}>{formatNumber(inventoryValuation.lowStockCount)}</p>
+                      <div className="min-w-0 px-3.5">
+                        <p className="label-mono m-0 truncate">Low stock</p>
+                        <p className={cn('m-0 mt-1 text-[17px] font-medium tabular-nums', inventoryValuation.lowStockCount > 0 ? 'text-warn-ink' : 'text-ink')}>{formatNumber(inventoryValuation.lowStockCount)}</p>
                       </div>
                     </div>
                   </>

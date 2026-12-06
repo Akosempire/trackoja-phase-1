@@ -83,7 +83,7 @@ export default function MerchantTransactionPage() {
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="m-0 text-[13px] font-medium text-ink-2">Customer payment to this business</p>
+            <p className="label-mono m-0">Customer payment to this business</p>
             <h2 className="m-0 mt-1 text-[28px] font-semibold leading-9 tracking-tight tabular-nums text-ink">{formatMoney(attempt.expectedAmount)}</h2>
             <p className="m-0 mt-1 text-[13px] text-ink-3">
               {formatDateTime(attempt.initiatedAt)}{attempt.environment === 'sandbox' ? ' · Sandbox test' : ''}

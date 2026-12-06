@@ -55,7 +55,7 @@ export function VariantsEditor({ productId, baseSku, basePrice, initialOptions, 
   const head = (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 id="variants-title" className="m-0 text-[15px] font-semibold leading-[22px] text-ink">Sizes and colours</h2>
+        <h2 id="variants-title" className="m-0 text-[14px] font-medium leading-5 text-ink">Sizes and colours</h2>
         <p className="mt-0.5 text-[13px] text-ink-3">For products sold in different sizes, colours or styles. Each one gets its own stock and barcode.</p>
       </div>
     </div>

@@ -181,7 +181,7 @@ export default function KitchenPage() {
 
       {served.length > 0 && (
         <section className="mt-8" aria-labelledby="kitchen-served">
-          <h2 id="kitchen-served" className="m-0 mb-3 px-1 text-[15px] font-semibold text-ink-2">
+          <h2 id="kitchen-served" className="m-0 mb-3 px-1 text-[14px] font-medium text-ink-2">
             Served today <span className="tabular-nums text-ink-3">({served.length})</span>
           </h2>
           <Card padded={false} className="overflow-hidden">

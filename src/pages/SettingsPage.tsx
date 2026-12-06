@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
@@ -17,7 +17,7 @@ import { UsetallyConnection } from '../components/UsetallyConnection';
 import { DailyEmailCard, PrivacyDataCard } from '../components/PrivacyData';
 import { DiscountLimitCard } from '../components/settings/DiscountLimitCard';
 import { useToast } from '../components/ui/Toast';
-import { Card, CardHead, Page, PageHeader, btn, cn } from '../components/kit';
+import { Card, CardHead, Page, PageHeader, cn } from '../components/kit';
 import { ChevronRightIcon } from '../components/icons';
 import { errorMessage } from '../utils/errors';
 
@@ -125,11 +125,12 @@ export default function SettingsPage() {
 
   return (
     <Page width="form">
-      <PageHeader title="Settings" subtitle="Store profile and business type" />
+      <PageHeader title="Settings" subtitle="Your store, how you sell, and this device" />
 
       {error && <div className="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</div>}
 
-      <div className="flex flex-col gap-4 lg:gap-6">
+      <div className="flex flex-col gap-8">
+        <Group label="Store">
         {!store ? (
           <Card>
             <StateBlock variant="unavailable" title="No store selected" body="Choose a store first." />
@@ -162,7 +163,7 @@ export default function SettingsPage() {
                   {canUpdate && <Button variant="outline" onClick={() => setEditingDetails(true)} className="shrink-0">Edit</Button>}
                 </div>
                 <div className="text-sm text-ink-2">
-                  <p className="m-0 font-semibold text-ink">{store.name}</p>
+                  <p className="m-0 font-medium text-ink">{store.name}</p>
                   {[store.phone, store.email].filter(Boolean).length > 0 && <p className="m-0 mt-0.5">{[store.phone, store.email].filter(Boolean).join(' · ')}</p>}
                   {[store.address, store.city, store.state].filter(Boolean).length > 0 && <p className="m-0 mt-0.5">{[store.address, store.city, store.state].filter(Boolean).join(', ')}</p>}
                   {canUpdate && !store.phone && !store.address && <button type="button" className="mt-2 text-[13px] font-semibold text-brand" onClick={() => setEditingDetails(true)}>+ Add phone and address for receipts</button>}
@@ -208,7 +209,7 @@ export default function SettingsPage() {
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 id="business-type-title" className="m-0 text-[15px] font-semibold text-ink">Business type</h2>
+                  <h2 id="business-type-title" className="m-0 text-sm font-medium text-ink">Business type</h2>
                   <p className="m-0 mt-0.5 truncate text-[13px] text-ink-3">{config.label}</p>
                 </div>
                 <Button variant="outline" onClick={() => setShowCategoryPicker(true)} className="btn-sm shrink-0">
@@ -220,46 +221,52 @@ export default function SettingsPage() {
         )}
 
         {store && storeId && <DiscountLimitCard storeId={storeId} canUpdate={canUpdate} />}
+        </Group>
 
-        {(hasPermission('devices:view') || canUpdate) && (
-          <Card aria-labelledby="settings-more-title">
-            <h2 id="settings-more-title" className="m-0 mb-2 text-[15px] font-semibold text-ink">Devices and subscription</h2>
-            <div className="-mx-1 flex flex-col">
-              {hasPermission('devices:view') && (
-                <Link to="/devices" className="flex min-h-12 items-center gap-3 rounded-lg px-1 text-inherit no-underline hover:bg-subtle">
-                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-ink">Devices</span><span className="block text-xs text-ink-3">Phones, tablets and card terminals that can sell for this store</span></span>
-                  <ChevronRightIcon width={16} height={16} className="text-ink-3" />
-                </Link>
-              )}
-              {canUpdate && (
-                <Link to="/billing" className="flex min-h-12 items-center gap-3 rounded-lg px-1 text-inherit no-underline hover:bg-subtle">
-                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-ink">Subscription</span><span className="block text-xs text-ink-3">Your TrackOja plan, payments and receipts</span></span>
-                  <ChevronRightIcon width={16} height={16} className="text-ink-3" />
-                </Link>
-              )}
-            </div>
-          </Card>
+        <Group label="Plan, devices and payments">
+          {canUpdate && <LinkRow to="/billing" title="Subscription" body="Your TrackOja plan, payments and receipts" />}
+          {hasPermission('devices:view') && <LinkRow to="/devices" title="Devices" body="Phones, tablets and card terminals that can sell for this store" />}
+          <LinkRow to="/settings/payments/moniepoint" title="Moniepoint POS" body="Connect card terminals for customer payments" />
+        </Group>
+
+        {store && storeId && (
+          <Group label="Connections and email">
+            {canUpdate && <UsetallyConnection storeId={storeId} storeName={store.name} />}
+            <DailyEmailCard storeId={storeId} canUpdate={canUpdate} />
+          </Group>
         )}
 
-        <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h2 className="m-0 text-[15px] font-semibold text-ink">Payment providers</h2>
-            <p className="m-0 mt-0.5 text-[13px] text-ink-3">Connect Moniepoint POS and manage terminals for customer payments.</p>
-          </div>
-          <Link className={cn(btn('outline'), 'shrink-0 self-start sm:self-auto')} to="/settings/payments/moniepoint">Moniepoint POS settings</Link>
-        </Card>
+        {store && storeId && (
+          <Group label="Your data">
+            <PrivacyDataCard storeId={storeId} storeName={store.name} orgId={orgId} canExport={canUpdate} />
+          </Group>
+        )}
 
-        {canUpdate && store && storeId && <UsetallyConnection storeId={storeId} storeName={store.name} />}
-
-        {store && storeId && <DailyEmailCard storeId={storeId} canUpdate={canUpdate} />}
-
-        {store && storeId && <PrivacyDataCard storeId={storeId} storeName={store.name} orgId={orgId} canExport={canUpdate} />}
-
-        <Card aria-label="Appearance" className="[&_.tl-theme]:text-[15px] [&_.tl-theme]:font-semibold [&_.tl-theme]:text-ink [&_select]:h-9 [&_select]:font-normal">
-          <ThemeSelect />
-          <div className="mt-4 border-t border-line pt-4"><TextSizeSelect /></div>
-        </Card>
+        <Group label="This device">
+          <div><ThemeSelect /></div>
+          <div><TextSizeSelect /></div>
+        </Group>
       </div>
     </Page>
+  );
+}
+
+/** A settings group: a small label, then one panel of rows */
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section aria-label={label}>
+      <h2 className="label-mono m-0 mb-2.5">{label}</h2>
+      <div className="settings-panel">{children}</div>
+    </section>
+  );
+}
+
+/** A row that opens another screen */
+function LinkRow({ to, title, body }: { to: string; title: string; body: string }) {
+  return (
+    <Link to={to} className="flex min-h-14 items-center gap-3 text-inherit no-underline hover:bg-hover!">
+      <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-ink">{title}</span><span className="block text-[13px] text-ink-3">{body}</span></span>
+      <ChevronRightIcon width={16} height={16} className="shrink-0 text-ink-3" />
+    </Link>
   );
 }

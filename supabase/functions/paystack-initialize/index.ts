@@ -27,6 +27,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { redactSecrets, resolvePaymentConfig, PAYMENTS_UNAVAILABLE } from '../_shared/payments.ts';
+import { BachsError, createCheckoutSession, majorAmount, withReference } from '../_shared/bachs.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';
 
 function json(body: Record<string, unknown>, status = 200): Response {
@@ -252,6 +253,53 @@ export async function handler(req: Request): Promise<Response> {
     if (!checkoutEmail) {
       await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: 'No billing email is available.' });
       return json({ error: 'Add a billing email before starting checkout.' }, 409);
+    }
+
+    if (config.gateway === 'bachs') {
+      if (!callbackUrl) {
+        await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: 'No return address was given for the checkout.' });
+        return json({ error: 'Checkout needs a return address.' }, 400);
+      }
+      let session;
+      try {
+        session = await createCheckoutSession(config.mode, config.secretKey!, {
+          amount: majorAmount(txn),
+          currency: txn.currency,
+          email: checkoutEmail,
+          reference,
+          successUrl: withReference(callbackUrl, reference),
+          cancelUrl: callbackUrl,
+          metadata: {
+            org_id: txn.org_id,
+            product_plan_id: txn.product_plan_id,
+            plan_version_id: txn.plan_version_id,
+            billing_cycle: txn.billing_cycle,
+            payment_mode: config.mode,
+            environment: config.environment,
+          },
+        });
+      } catch (error) {
+        if (!(error instanceof BachsError)) throw error;
+        const reason = redactSecrets(error.message || 'The payment provider refused to start this checkout.');
+        await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: reason });
+        return json({ error: reason, code: 'GATEWAY_REFUSED' }, 502);
+      }
+      if (!session.checkout_url) throw new Error('Bachs did not return a checkout page.');
+
+      await adminClient
+        .from('subscription_transactions')
+        .update({ gateway_reference: session.checkout_id })
+        .eq('reference', reference);
+
+      return json({
+        authorizationUrl: session.checkout_url,
+        accessCode: session.checkout_id,
+        reference,
+        mode: config.mode,
+        testMode: config.testMode,
+        gateway: 'bachs',
+        notices: config.notices,
+      });
     }
 
     const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {

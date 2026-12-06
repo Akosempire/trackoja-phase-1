@@ -205,7 +205,7 @@ export default function PaymentsPage() {
                     <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" className="transition-transform group-open:rotate-90"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                     {activeFilters ? `More payment filters (${activeFilters} on)` : 'More payment filters'}
                   </summary>
-                  <div className="mt-2 grid gap-x-4 gap-y-3 rounded-lg bg-subtle p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+                  <div className="mt-2 grid gap-x-4 gap-y-3 rounded-lg border border-line p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
                     <div><label className={label} htmlFor="payment-date-from">From</label>
                       <input id="payment-date-from" className={inputClass} type="date" value={attemptDateFrom}
                         onChange={(event) => setAttemptDateFrom(event.target.value)} /></div>
@@ -292,7 +292,7 @@ export default function PaymentsPage() {
             <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
               <Card padded={false} className="overflow-hidden" aria-labelledby="pending-payments-title">
                 <div className="px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-                  <h2 id="pending-payments-title" className="m-0 text-[15px] font-semibold text-ink">Payments to check</h2>
+                  <h2 id="pending-payments-title" className="m-0 text-[14px] font-medium text-ink">Payments to check</h2>
                   <p className="m-0 mt-0.5 text-[13px] text-ink-3">Transfers and POS payments to confirm against your bank or POS alert</p>
                 </div>
                 {pending.length === 0 ? (
@@ -339,7 +339,7 @@ export default function PaymentsPage() {
 
               <Card padded={false} className="overflow-hidden" aria-labelledby="recent-refunds-title">
                 <div className="px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-                  <h2 id="recent-refunds-title" className="m-0 text-[15px] font-semibold text-ink">Recent refunds</h2>
+                  <h2 id="recent-refunds-title" className="m-0 text-[14px] font-medium text-ink">Recent refunds</h2>
                   <p className="m-0 mt-0.5 text-[13px] text-ink-3">Each refund and the sale it came from</p>
                 </div>
                 {refunds.length === 0 ? (

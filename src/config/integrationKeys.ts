@@ -25,9 +25,21 @@ export const INTEGRATION_KEY_GROUPS: IntegrationKeyGroup[] = [
     title: 'Paystack',
     usedFor: 'Businesses paying for their TrackOja plan',
     keys: [
-      { name: 'PAYMENTS_ENVIRONMENT', label: 'Payment mode', plain: true, hint: 'production for real money, staging or development for tests' },
+      { name: 'PAYMENTS_ENVIRONMENT', label: 'Payment mode', plain: true, hint: 'production for real money, staging or development for tests. Also used by Bachs' },
       { name: 'PAYSTACK_SECRET_KEY_LIVE', label: 'Live secret key', hint: 'Starts with sk_live_. Paystack → Settings → API keys' },
       { name: 'PAYSTACK_SECRET_KEY_TEST', label: 'Test secret key', hint: 'Starts with sk_test_' },
+    ],
+  },
+  {
+    id: 'bachs',
+    title: 'Bachs',
+    usedFor: 'Businesses paying for their TrackOja plan, when Bachs is the payment company',
+    keys: [
+      { name: 'BILLING_GATEWAY', label: 'Payment company', plain: true, hint: 'bachs or paystack. Empty means paystack', warning: 'Checkouts already started with the other company can only be confirmed by its webhook. Switch when no one is paying.' },
+      { name: 'BACHS_SECRET_KEY_LIVE', label: 'Live secret key', hint: 'Starts with sk_live_. Bachs dashboard → Developers → API keys' },
+      { name: 'BACHS_SECRET_KEY_SANDBOX', label: 'Sandbox secret key', hint: 'Starts with sk_sandbox_' },
+      { name: 'BACHS_WEBHOOK_SECRET_LIVE', label: 'Live webhook secret', hint: 'Shown when you add the webhook address in Bachs' },
+      { name: 'BACHS_WEBHOOK_SECRET_SANDBOX', label: 'Sandbox webhook secret' },
     ],
   },
   {

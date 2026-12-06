@@ -13,7 +13,7 @@ describe('integration keys', () => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const p = join(dir, e.name);
         if (e.isDirectory()) walk(p);
-        else if (p.endsWith('.ts')) for (const m of readFileSync(p, 'utf8').matchAll(/['"]((?:PAYSTACK|OPAY|MONIEPOINT|USETALLY|R2|DIGEST|SUPABASE)_[A-Z_]+)['"]/g)) used.add(m[1]);
+        else if (p.endsWith('.ts')) for (const m of readFileSync(p, 'utf8').matchAll(/['"]((?:PAYSTACK|BACHS|BILLING|OPAY|MONIEPOINT|USETALLY|R2|DIGEST|SUPABASE)_[A-Z_]+)['"]/g)) used.add(m[1]);
       }
     };
     walk('supabase/functions');

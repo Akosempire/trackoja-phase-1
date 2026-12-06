@@ -6,13 +6,13 @@ const source = (path: string) =>
   readFileSync(join(process.cwd(), path), 'utf8');
 
 describe('ZIP design-system component adoption', () => {
-  it('uses one shared drawer in both application shells', () => {
+  it('shop app on phones uses the bottom bar (More) instead of a menu drawer; the platform keeps its drawer', () => {
     const merchantLayout = source('src/components/AppLayout.tsx');
     const platformLayout = source('src/components/platform/PlatformLayout.tsx');
 
-    expect(merchantLayout).toContain("import { Drawer } from './ui/Drawer'");
+    expect(merchantLayout).not.toContain('<Drawer');
+    expect(merchantLayout).toContain('className="hidden lg:flex"');
     expect(platformLayout).toContain("import { Drawer } from '../ui/Drawer'");
-    expect(merchantLayout).toContain('<Drawer');
     expect(platformLayout).toContain('<Drawer');
     expect(merchantLayout).not.toContain('mobile-nav-dialog');
     expect(platformLayout).not.toContain('mobile-nav-dialog');

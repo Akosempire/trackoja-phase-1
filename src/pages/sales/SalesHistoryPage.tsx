@@ -136,7 +136,7 @@ export default function SalesHistoryPage() {
             placeholder="Receipt number or customer" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-          <div className="inline-flex shrink-0 rounded-lg bg-tray p-1" role="group" aria-label="Status">
+          <div className="inline-flex shrink-0 rounded-md bg-tray p-0.5" role="group" aria-label="Status">
             {STATUS_FILTERS.map(([value, label]) => (
               <button key={label} type="button" aria-pressed={status === value}
                 className={cn('h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors',

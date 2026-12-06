@@ -183,7 +183,7 @@ export default function StockAdjustmentPage() {
                           id={choice.value === 'replenishment' ? 'stock-movement-type' : undefined}
                           onChange={() => setMovementType(choice.value)} className="sr-only" />
                         <span aria-hidden="true"
-                          className={cn('mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[15px] font-semibold',
+                          className={cn('mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[14px] font-medium',
                             choice.sign === '+' ? 'bg-success-soft text-success-ink' : choice.sign === '−' ? 'bg-warn-soft text-warn-ink' : 'bg-tray text-ink-2')}>
                           {choice.sign}
                         </span>
@@ -213,7 +213,7 @@ export default function StockAdjustmentPage() {
               {selectedProduct && (
                 <div className="mb-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-lg bg-tray px-4 py-3" aria-live="polite">
                   <div className="min-w-0">
-                    <p className="m-0 text-xs font-medium text-ink-3">Current stock</p>
+                    <p className="label-mono m-0">Current stock</p>
                     <p className="m-0 mt-0.5 truncate text-lg font-semibold tabular-nums text-ink">{stockQuantity(before, unit)}</p>
                   </div>
                   <div className="flex flex-col items-center">
@@ -225,7 +225,7 @@ export default function StockAdjustmentPage() {
                       strokeLinecap="round" strokeLinejoin="round" className="mt-1 text-ink-3"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                   </div>
                   <div className="min-w-0 text-right">
-                    <p className="m-0 text-xs font-medium text-ink-3">After this</p>
+                    <p className="label-mono m-0">After this</p>
                     <p className={cn('m-0 mt-0.5 truncate text-lg font-semibold tabular-nums',
                       after < 0 ? 'text-danger' : validQuantity ? 'text-ink' : 'text-ink-3')}>{stockQuantity(after, unit)}</p>
                   </div>
@@ -251,7 +251,7 @@ export default function StockAdjustmentPage() {
 
           <Card padded={false} className="min-w-0 self-start overflow-hidden lg:col-span-2" aria-labelledby="recent-movements-title">
             <div className="px-4 pb-3 pt-4 sm:px-5">
-              <h2 id="recent-movements-title" className="m-0 text-[15px] font-semibold text-ink">Recent stock changes</h2>
+              <h2 id="recent-movements-title" className="m-0 text-[14px] font-medium text-ink">Recent stock changes</h2>
               {selectedProduct && <p className="m-0 mt-0.5 truncate text-[13px] text-ink-3">{selectedProduct.name}</p>}
             </div>
             {movements.length === 0 ? (

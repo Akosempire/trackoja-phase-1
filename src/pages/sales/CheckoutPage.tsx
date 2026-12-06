@@ -818,7 +818,7 @@ export default function CheckoutPage() {
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span aria-hidden="true" className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-semibold text-white sm:inline-flex">{storeName.charAt(0).toUpperCase()}</span>
           <div className="min-w-0">
-            <p className="m-0 truncate text-[15px] font-semibold leading-5 text-ink" title={storeName}>{storeName}</p>
+            <p className="m-0 truncate text-[14px] font-medium leading-5 text-ink" title={storeName}>{storeName}</p>
             <p className="m-0 hidden text-[12px] leading-4 text-ink-3 sm:block">Sell</p>
           </div>
           <button type="button" onClick={() => (till.open ? (isManagerRole && !acting ? navigate('/till') : toast.info(`Till open since ${new Date(till.open.openedAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}`)) : setTillOpen(true))}
@@ -858,7 +858,7 @@ export default function CheckoutPage() {
         <section aria-label="Products" className="min-w-0 px-3 pb-44 pt-3 sm:px-4 min-[900px]:h-[calc(100dvh-3.5rem)] min-[900px]:overflow-y-auto min-[900px]:pb-6">
           {posAttempt && (
             <div className={cn('mb-3 rounded-xl border p-4', posAttempt.status === 'successful' ? 'border-success/30 bg-success-soft' : ['failed', 'cancelled'].includes(posAttempt.status) ? 'border-danger/30 bg-danger-soft' : 'border-warn/30 bg-warn-soft')} role="status">
-              <h2 className="m-0 text-[15px] font-semibold text-ink">{posAttempt.status === 'successful' ? 'Payment verified' : posAttempt.status === 'reconciliation_required' ? 'Payment needs review' : ['failed', 'cancelled'].includes(posAttempt.status) ? 'POS payment did not complete' : 'Waiting for Moniepoint payment'}</h2>
+              <h2 className="m-0 text-[14px] font-medium text-ink">{posAttempt.status === 'successful' ? 'Payment verified' : posAttempt.status === 'reconciliation_required' ? 'Payment needs review' : ['failed', 'cancelled'].includes(posAttempt.status) ? 'POS payment did not complete' : 'Waiting for Moniepoint payment'}</h2>
               <p className="m-0 mt-1 text-[13px] text-ink-2">{formatMoney(Number(posAttempt.expectedAmount))} · Terminal ••••{posAttempt.terminalLastFour} · {posAttempt.merchantReference}{posChecking ? ' · Checking…' : ''}</p>
               <p className="m-0 mt-1 text-[13px] text-ink-2">{describeAttempt(posAttempt)}</p>
               {['sending', 'pending', 'unresolved', 'reconciliation_required'].includes(posAttempt.status) && <p className="m-0 mt-2 text-[13px] font-medium text-warn-ink">Don't take another payment until this one is checked.</p>}
@@ -948,7 +948,7 @@ export default function CheckoutPage() {
                         </span>
                         <span className="flex shrink-0 items-center rounded-lg border border-line-strong bg-surface">
                           <button type="button" className="inline-flex size-10 items-center justify-center text-xl text-ink-2" onClick={() => changeQty(last.key, last.quantity - 1)} aria-label={`One less ${last.name}`}>−</button>
-                          <span className="w-8 text-center text-[15px] font-semibold tabular-nums text-ink">{last.quantity}</span>
+                          <span className="w-8 text-center text-[14px] font-medium tabular-nums text-ink">{last.quantity}</span>
                           <button type="button" className="inline-flex size-10 items-center justify-center text-xl text-ink-2" onClick={() => changeQty(last.key, last.quantity + 1)} aria-label={`One more ${last.name}`}>+</button>
                         </span>
                       </div>
@@ -991,7 +991,7 @@ export default function CheckoutPage() {
                           {out ? 'Out of stock' : p.trackInventory ? `${stockQuantity(p.stockQty, p.unit)} left${splitStock(p.stockQty, p) ? ` · ${splitStock(p.stockQty, p)}` : ''}` : p.sku}
                         </span>
                       </span>
-                      <span className="shrink-0 text-[15px] font-semibold tabular-nums text-ink">{formatMoney(p.sellingPrice)}</span>
+                      <span className="shrink-0 text-[14px] font-medium tabular-nums text-ink">{formatMoney(p.sellingPrice)}</span>
                     </button>
                     {canPin && (
                       <button type="button" className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-lg', p.isFavourite ? 'text-warn' : 'text-ink-3 hover:text-ink')}
@@ -1026,7 +1026,7 @@ export default function CheckoutPage() {
                     {p.isFavourite && <span className="absolute left-2 top-2 text-warn" aria-hidden="true">★</span>}
                     <span className="mt-2.5 line-clamp-2 min-h-10 text-sm font-medium leading-5 text-ink">{p.name}</span>
                     <span className="mt-1 flex items-center justify-between gap-2">
-                      <span className="text-[15px] font-semibold tabular-nums text-ink">{formatMoney(p.sellingPrice)}</span>
+                      <span className="text-[14px] font-medium tabular-nums text-ink">{formatMoney(p.sellingPrice)}</span>
                       {p.trackInventory && <span className={cn('text-xs tabular-nums', out ? 'font-semibold text-danger' : low ? 'font-semibold text-warn-ink' : 'text-ink-3')}>{out ? 'Out' : `${p.stockQty} left`}</span>}
                     </span>
                   </button>
@@ -1047,7 +1047,7 @@ export default function CheckoutPage() {
               <button type="button" className={cn(btn('ghost'), 'h-11 w-11 px-0 min-[900px]:hidden')} aria-label="Back to products" onClick={() => { setSheetOpen(false); }}>
                 <ArrowLeftIcon width={20} height={20} />
               </button>
-              <h2 className="m-0 truncate text-[15px] font-semibold text-ink">{done ? 'Sale complete' : 'Current sale'}</h2>
+              <h2 className="m-0 truncate text-[14px] font-medium text-ink">{done ? 'Sale complete' : 'Current sale'}</h2>
               {cart.length > 0 && <span className="ml-1 text-[13px] text-ink-3">{itemCount} item{itemCount === 1 ? '' : 's'}</span>}
             </div>
             {!done && (
@@ -1152,7 +1152,7 @@ export default function CheckoutPage() {
                               <div className="inline-flex items-center rounded-lg border border-line-strong">
                                 <button type="button" className={cn(tap, 'inline-flex items-center justify-center text-xl text-ink-2 hover:text-ink')} onClick={() => changeQty(line.key, line.quantity - 1)} aria-label={`One less ${line.name}`}>−</button>
                                 <input type="text" inputMode="decimal" aria-label={`${line.name} quantity`} value={String(line.quantity)}
-                                  className="h-11 w-14 border-x border-line-strong bg-transparent text-center text-[15px] font-semibold tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-brand/30"
+                                  className="h-11 w-14 border-x border-line-strong bg-transparent text-center text-[14px] font-medium tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-brand/30"
                                   onFocus={(e) => e.currentTarget.select()}
                                   onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); if (e.target.value === '' ) return; if (Number.isFinite(n)) changeQty(line.key, n); }}
                                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); focusSearch(); } }} />
@@ -1252,7 +1252,7 @@ export default function CheckoutPage() {
                     <div className="flex justify-between text-ink-2"><dt>Subtotal</dt><dd className="m-0 tabular-nums">{formatMoney(subtotal)}</dd></div>
                     {discount > 0 && <div className="flex justify-between text-ink-2"><dt>Discount</dt><dd className="m-0 tabular-nums">−{formatMoney(discount)}</dd></div>}
                     {taxTotal > 0 && <div className="flex justify-between text-ink-2"><dt>Tax</dt><dd className="m-0 tabular-nums">{formatMoney(taxTotal)}</dd></div>}
-                    <div className="flex items-baseline justify-between border-t border-line pt-2 text-ink"><dt className="text-[15px] font-semibold">Total</dt><dd key={pulse} className="register-pulse m-0 text-2xl font-semibold tabular-nums">{formatMoney(total)}</dd></div>
+                    <div className="flex items-baseline justify-between border-t border-line pt-2 text-ink"><dt className="text-[14px] font-medium">Total</dt><dd key={pulse} className="register-pulse m-0 text-2xl font-semibold tabular-nums">{formatMoney(total)}</dd></div>
                   </dl>
 
                   {/* payment */}

@@ -81,7 +81,7 @@ export function SupportMessages({ fallbackEmail }: { fallbackEmail: string }) {
 
       {threads && threads.length > 0 && (
         <Card padded={false} className="mb-4 overflow-hidden lg:mb-6">
-          <h2 className="m-0 px-4 pb-3 pt-4 text-[15px] font-semibold text-ink sm:px-5">Your conversations</h2>
+          <h2 className="m-0 px-4 pb-3 pt-4 text-[14px] font-medium text-ink sm:px-5">Your conversations</h2>
           <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
             {threads.map((t) => (
               <li key={t.id}>

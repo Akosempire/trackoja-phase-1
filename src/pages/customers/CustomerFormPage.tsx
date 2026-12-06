@@ -126,7 +126,7 @@ export default function CustomerFormPage() {
         <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0 lg:gap-6">
           <Card aria-labelledby="customer-contact-title">
             <div className="mb-4">
-              <h2 id="customer-contact-title" className="m-0 text-[15px] font-semibold text-ink">Contact</h2>
+              <h2 id="customer-contact-title" className="m-0 text-[14px] font-medium text-ink">Contact</h2>
             </div>
             <FormField id="customer-name" label="Name" value={name} onChange={setName} required placeholder="e.g. Mrs Bisi Adeyemi" autoComplete="off" />
             <div className="[&>.form-group]:mb-0">
@@ -147,7 +147,7 @@ export default function CustomerFormPage() {
             <label className="flex cursor-pointer items-start gap-3">
               <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={isWholesaler} disabled={!canMarkWholesaler} onChange={(e) => setIsWholesaler(e.target.checked)} />
               <span>
-                <span className="block text-[15px] font-semibold text-ink">Wholesaler</span>
+                <span className="block text-[14px] font-medium text-ink">Wholesaler</span>
                 <span className="block text-[13px] text-ink-3">{canMarkWholesaler
                   ? 'Gets wholesale prices on every sale.'
                   : 'Only an owner or manager can mark a customer as a wholesaler.'}</span>

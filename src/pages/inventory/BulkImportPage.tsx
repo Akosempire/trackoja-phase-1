@@ -234,7 +234,7 @@ function ImportStep({ number, title, state, children }: { number: number; title:
               ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
               : number}
           </span>
-          <h2 className={cn('m-0 text-[15px] font-semibold leading-[22px]', state === 'next' ? 'text-ink-3' : 'text-ink')}>
+          <h2 className={cn('m-0 text-[14px] font-medium leading-5', state === 'next' ? 'text-ink-3' : 'text-ink')}>
             <span className="sr-only">Step {number}: </span>{title}
           </h2>
         </div>

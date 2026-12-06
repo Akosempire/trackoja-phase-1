@@ -246,7 +246,7 @@ export default function JobsPage() {
         >
           <Card className="border-brand-line">
             <div className="mb-4">
-              <h2 id="job-form-title" className="m-0 text-[15px] font-semibold text-ink">Create a job</h2>
+              <h2 id="job-form-title" className="m-0 text-[14px] font-medium text-ink">Create a job</h2>
               <p className="m-0 mt-0.5 text-[13px] text-ink-3">Who it is for, what you agreed, and their measurements.</p>
             </div>
             <div className="grid gap-x-4 md:grid-cols-3">
@@ -350,12 +350,12 @@ export default function JobsPage() {
       )}
 
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="m-0 px-1 text-[15px] font-semibold text-ink">
+        <h2 className="m-0 px-1 text-[14px] font-medium text-ink">
           {jobs.length} open job{jobs.length === 1 ? '' : 's'}
         </h2>
         {jobs.length > 0 && (
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <div className="inline-flex shrink-0 rounded-lg bg-tray p-1" role="group" aria-label="Show jobs">
+            <div className="inline-flex shrink-0 rounded-md bg-tray p-0.5" role="group" aria-label="Show jobs">
               {BOARD_FILTERS.map((f) => (
                 <button key={f.key} type="button" aria-pressed={boardFilter === f.key}
                   className={cn('h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors',
@@ -390,7 +390,7 @@ export default function JobsPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="m-0 text-xs font-medium tabular-nums text-ink-3">#{job.jobNumber}</p>
-                      <h3 className="m-0 mt-0.5 truncate text-[15px] font-semibold text-ink">
+                      <h3 className="m-0 mt-0.5 truncate text-[14px] font-medium text-ink">
                         {job.garmentType}
                         {job.quantity > 1 ? <span className="font-normal text-ink-2"> × {job.quantity}</span> : ''}
                       </h3>
@@ -464,7 +464,7 @@ export default function JobsPage() {
                   ) : null}
 
                   {reasonFor === job.id && (
-                    <div className="mt-3 rounded-lg bg-subtle p-3">
+                    <div className="mt-3 rounded-lg border border-line p-3">
                       <FormField
                         id={`reason-${job.id}`}
                         label="Why is this job going back a step?"
@@ -492,7 +492,7 @@ export default function JobsPage() {
                   )}
 
                   {payingId === job.id && (
-                    <div className="mt-3 rounded-lg bg-subtle p-3">
+                    <div className="mt-3 rounded-lg border border-line p-3">
                       <FormField
                         id={`pay-${job.id}`}
                         label={`Amount (${formatMoney(job.balance)} outstanding)`}

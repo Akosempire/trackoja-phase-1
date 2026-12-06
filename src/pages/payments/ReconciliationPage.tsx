@@ -65,11 +65,11 @@ export default function ReconciliationPage() {
               </div>
               <StatusBadge status={attempt.status} dot />
             </div>
-            <dl className="m-0 mt-3 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-subtle px-3 py-2.5 text-[13px] sm:grid-cols-4">
-              <div className="min-w-0"><dt className="text-xs text-ink-3">Expected</dt><dd className="m-0 font-semibold tabular-nums text-ink">{formatMoney(attempt.expectedAmount)}</dd></div>
-              <div className="min-w-0"><dt className="text-xs text-ink-3">Actual</dt><dd className={cn('m-0 tabular-nums', attempt.actualAmount == null ? 'text-ink-3' : 'font-semibold text-ink')}>{attempt.actualAmount == null ? 'Not verified' : formatMoney(attempt.actualAmount)}</dd></div>
-              <div className="min-w-0"><dt className="text-xs text-ink-3">Provider</dt><dd className="m-0 truncate text-ink-2">{attempt.providerStatus ?? 'Unavailable'}</dd></div>
-              <div className="min-w-0"><dt className="text-xs text-ink-3">Provider ref</dt><dd className="m-0 truncate font-mono text-ink-2">{attempt.providerReference ?? 'Not returned'}</dd></div>
+            <dl className="m-0 mt-3 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-line px-3 py-2.5 text-[13px] sm:grid-cols-4">
+              <div className="min-w-0"><dt className="label-mono">Expected</dt><dd className="m-0 font-semibold tabular-nums text-ink">{formatMoney(attempt.expectedAmount)}</dd></div>
+              <div className="min-w-0"><dt className="label-mono">Actual</dt><dd className={cn('m-0 tabular-nums', attempt.actualAmount == null ? 'text-ink-3' : 'font-semibold text-ink')}>{attempt.actualAmount == null ? 'Not verified' : formatMoney(attempt.actualAmount)}</dd></div>
+              <div className="min-w-0"><dt className="label-mono">Provider</dt><dd className="m-0 truncate text-ink-2">{attempt.providerStatus ?? 'Unavailable'}</dd></div>
+              <div className="min-w-0"><dt className="label-mono">Provider ref</dt><dd className="m-0 truncate font-mono text-ink-2">{attempt.providerReference ?? 'Not returned'}</dd></div>
             </dl>
             {attempt.failureCode && <p className="m-0 mt-2 text-xs text-ink-2">Review reason: {attempt.failureCode.replaceAll('_', ' ').toLowerCase()}</p>}
             <div className="mt-3">

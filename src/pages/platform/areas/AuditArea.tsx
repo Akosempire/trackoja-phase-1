@@ -673,7 +673,7 @@ export default function AuditArea() {
             </div>
 
             <div>
-              <h3 className="m-0 text-[15px] font-semibold text-ink">Changes (before and after)</h3>
+              <h3 className="m-0 text-[14px] font-medium text-ink">Changes (before and after)</h3>
               <p className="m-0 mt-0.5 text-[13px] text-ink-3">
                 Setting changes carry <span className="font-mono text-[0.92em]">{'{ previous, new }'}</span> here. Absent means the action
                 recorded no before-and-after pair.
@@ -686,7 +686,7 @@ export default function AuditArea() {
             </div>
 
             <div>
-              <h3 className="m-0 text-[15px] font-semibold text-ink">Details</h3>
+              <h3 className="m-0 text-[14px] font-medium text-ink">Details</h3>
               {detail.details ? (
                 <pre className="m-0 max-h-[360px] min-w-0 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-subtle p-3 font-mono text-xs leading-5 text-ink-2 break-words">{JSON.stringify(detail.details, null, 2)}</pre>
               ) : (

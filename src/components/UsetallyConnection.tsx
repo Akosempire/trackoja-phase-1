@@ -86,10 +86,10 @@ export function UsetallyConnection({ storeId, storeName }: { storeId: string; st
       {status && active && (
         <div className="flex flex-col gap-4">
           <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
-            <div><dt className="text-[12px] text-ink-3">Business</dt><dd className="m-0 truncate font-medium text-ink">{status.businessName}</dd></div>
-            <div><dt className="text-[12px] text-ink-3">Last sent</dt><dd className="m-0 font-medium text-ink">{when(status.lastSyncAt)}</dd></div>
-            <div><dt className="text-[12px] text-ink-3">Waiting</dt><dd className="m-0 font-medium tabular-nums text-ink">{status.pending}</dd></div>
-            <div><dt className="text-[12px] text-ink-3">Failed</dt><dd className={`m-0 font-medium tabular-nums ${status.failed ? 'text-danger' : 'text-ink'}`}>{status.failed}</dd></div>
+            <div><dt className="label-mono">Business</dt><dd className="m-0 truncate font-medium text-ink">{status.businessName}</dd></div>
+            <div><dt className="label-mono">Last sent</dt><dd className="m-0 font-medium text-ink">{when(status.lastSyncAt)}</dd></div>
+            <div><dt className="label-mono">Waiting</dt><dd className="m-0 font-medium tabular-nums text-ink">{status.pending}</dd></div>
+            <div><dt className="label-mono">Failed</dt><dd className={`m-0 font-medium tabular-nums ${status.failed ? 'text-danger' : 'text-ink'}`}>{status.failed}</dd></div>
           </dl>
           {wrongCurrency && (
             <p className="m-0 rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn-ink" role="alert">

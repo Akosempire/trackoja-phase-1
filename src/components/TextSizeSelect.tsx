@@ -43,11 +43,11 @@ export function TextSizeSelect() {
   }, []);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-[15px] font-semibold text-ink" id="text-size-label">Text size</span>
-      <div className="inline-flex rounded-lg border border-line-strong p-0.5" role="radiogroup" aria-labelledby="text-size-label">
+      <span className="text-sm font-medium text-ink" id="text-size-label">Text size</span>
+      <div className="inline-flex gap-0.5 rounded-md bg-tray p-0.5" role="radiogroup" aria-labelledby="text-size-label">
         {TEXT_SIZES.map((option) => (
           <button key={option.value} type="button" role="radio" aria-checked={size === option.value}
-            className={`min-h-10 rounded-md px-3 font-semibold ${size === option.value ? 'bg-brand text-white' : 'text-ink-2 hover:text-ink'}`}
+            className={`min-h-[30px] rounded-[5px] px-3 font-medium max-sm:min-h-10 ${size === option.value ? '' : 'text-ink-2 hover:text-ink'}`}
             style={{ fontSize: `${13 * option.zoom}px` }}
             onClick={() => {
               setSize(option.value);

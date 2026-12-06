@@ -54,7 +54,7 @@ export default function RestockHubPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((t) => (
           <Link key={t.to} to={t.to} className="min-w-0 rounded-xl border border-line bg-surface p-4 text-inherit no-underline shadow-card transition-colors hover:bg-subtle sm:p-5">
-            <p className="m-0 text-[13px] font-medium text-ink-2">{t.label}</p>
+            <p className="label-mono m-0">{t.label}</p>
             <p className={`m-0 mt-2 truncate text-[20px] font-semibold tabular-nums leading-7 sm:text-2xl ${t.tone === 'warn' ? 'text-warn-ink' : t.tone === 'danger' ? 'text-danger' : 'text-ink'}`}>{t.value}</p>
             <p className="m-0 mt-1 text-xs text-ink-3">{t.hint}</p>
           </Link>

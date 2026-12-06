@@ -70,7 +70,7 @@ export function PermissionDenied({ what, permission }: { what: string; permissio
       <span className="mb-3 inline-flex size-10 items-center justify-center rounded-full bg-tray text-ink-2" aria-hidden="true">
         <LockIcon width={18} height={18} />
       </span>
-      <p className="m-0 text-[15px] font-semibold text-ink">You do not have access to {what}</p>
+      <p className="m-0 text-[14px] font-medium text-ink">You do not have access to {what}</p>
       <p className="m-0 mt-1 max-w-sm text-sm text-ink-2">
         Ask a platform owner for the <span className={monoClass}>{permission}</span> permission.
       </p>

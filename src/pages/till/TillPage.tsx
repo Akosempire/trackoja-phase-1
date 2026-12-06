@@ -57,7 +57,7 @@ export default function TillPage() {
       {canManage && (
         <Card className="mt-4 flex items-center justify-between gap-3 lg:mt-6">
           <div className="min-w-0">
-            <h2 className="m-0 text-[15px] font-semibold text-ink">Require an open till to sell</h2>
+            <h2 className="m-0 text-[14px] font-medium text-ink">Require an open till to sell</h2>
             <p className="m-0 mt-0.5 text-[13px] text-ink-3">When on, nobody can sell until the till is open.</p>
           </div>
           <label className="relative inline-flex shrink-0 cursor-pointer items-center">
@@ -114,7 +114,7 @@ function OpenTill({ till, onChange, onClosed, toast }: {
     <div className="flex flex-col gap-4 lg:gap-6">
       {cards}
       <Card padded={false} className="overflow-hidden">
-        <h2 className="m-0 px-4 pb-2 pt-4 text-[15px] font-semibold text-ink sm:px-5">Cash so far</h2>
+        <h2 className="m-0 px-4 pb-2 pt-4 text-[14px] font-medium text-ink sm:px-5">Cash so far</h2>
         <dl className="m-0 divide-y divide-line border-t border-line text-sm">
           {[
             ['Cash at opening', till.openingFloat, ''],
@@ -135,7 +135,7 @@ function OpenTill({ till, onChange, onClosed, toast }: {
       </Card>
       {till.movements.length > 0 && (
         <Card padded={false} className="overflow-hidden">
-          <h2 className="m-0 px-4 pb-2 pt-4 text-[15px] font-semibold text-ink sm:px-5">Money in and out</h2>
+          <h2 className="m-0 px-4 pb-2 pt-4 text-[14px] font-medium text-ink sm:px-5">Money in and out</h2>
           <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
             {till.movements.map((m, i) => (
               <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
@@ -209,7 +209,7 @@ function CloseDialog({ open, till, onClose, onClosed }: { open: boolean; till: T
         catch (e) { setError(errorMessage(e, 'close the till')); } finally { setBusy(false); }
       }}>Close till</Button></>}>
       <div className="flex flex-col gap-3">
-        <div className="flex gap-1 rounded-lg bg-tray p-1 text-[13px] font-medium" role="group" aria-label="How to count">
+        <div className="flex gap-1 rounded-md bg-tray p-0.5 text-[13px] font-medium" role="group" aria-label="How to count">
           {[['Total', false], ['Note by note', true]].map(([label, v]) => (
             <button key={label as string} type="button" aria-pressed={byNotes === v} onClick={() => setByNotes(v as boolean)}
               className={cn('h-8 flex-1 rounded-md', byNotes === v ? 'bg-surface text-ink shadow-card' : 'text-ink-2')}>{label}</button>

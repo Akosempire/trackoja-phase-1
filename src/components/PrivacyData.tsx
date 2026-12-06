@@ -26,7 +26,7 @@ export function DailyEmailCard({ storeId, canUpdate }: { storeId: string; canUpd
   return (
     <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <h2 className="m-0 text-[15px] font-semibold text-ink">Daily email</h2>
+        <h2 className="m-0 text-[14px] font-medium text-ink">Daily email</h2>
         <p className="m-0 mt-0.5 text-[13px] text-ink-3">Each morning, owners and managers get yesterday's sales and anything running low.</p>
       </div>
       <button type="button" role="switch" aria-checked={on} aria-label="Daily email" disabled={!canUpdate || saving} onClick={toggle}

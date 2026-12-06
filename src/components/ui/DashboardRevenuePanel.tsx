@@ -15,7 +15,7 @@ export type RevenueLoader = (range: ReportDateRange) => Promise<DashboardRevenue
 
 export function DashboardWelcome({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
   return <section className="dashboard-welcome rounded-xl border border-line bg-surface p-5 shadow-card">
-    <div><h2 className="m-0 text-[15px] font-semibold text-ink">{title}</h2><p className="m-0 mt-1 text-sm text-ink-2">{description}</p></div>
+    <div><h2 className="m-0 text-[14px] font-medium text-ink">{title}</h2><p className="m-0 mt-1 text-sm text-ink-2">{description}</p></div>
     {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
   </section>;
 }
@@ -45,7 +45,7 @@ export function DashboardRevenuePanel({ load, title, breakdownTitle, note, empty
   return <section className="dashboard-revenue min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card" aria-labelledby={id} aria-busy={!current}>
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 id={id} className="m-0 text-[15px] font-semibold text-ink">{title}</h2>
+        <h2 id={id} className="m-0 text-[14px] font-medium text-ink">{title}</h2>
         <p className="m-0 mt-0.5 text-[13px] text-ink-3">{formatReportDateRange(range)}</p>
       </div>
     </header>

@@ -16,11 +16,11 @@ export interface TourStep { anchor?: string; mobile?: string; title: string; bod
 
 export const TOUR_STEPS: TourStep[] = [
   { title: 'Welcome to TrackOja 👋', body: 'A one-minute look at how to run your shop here. Use the buttons or arrow keys, and skip whenever you like.' },
-  { anchor: 'nav:/inventory/products', mobile: 'menu', title: 'Add your products', body: 'Start here. Add each product with its price and how many you have. You can also import a whole list from Excel.' },
-  { anchor: 'nav:/till', mobile: 'menu', title: 'Open the till', body: 'At the start of the day, open the till and count the cash in the drawer. At closing time you count again and see if anything is missing.' },
+  { anchor: 'nav:/inventory/products', mobile: 'nav:/more', title: 'Add your products', body: 'Start here. Add each product with its price and how many you have. You can also import a whole list from Excel.' },
+  { anchor: 'nav:/till', mobile: 'nav:/more', title: 'Open the till', body: 'At the start of the day, open the till and count the cash in the drawer. At closing time you count again and see if anything is missing.' },
   { anchor: 'scan', title: 'Sell', body: 'Tap Sell. Scan a barcode or tap a product, take cash, transfer or card, and the receipt is ready.' },
-  { anchor: 'nav:/inventory/restock', mobile: 'menu', title: 'Restock', body: 'When goods arrive from a supplier, record them here. Stock goes up and you see what you owe. Low stock shows here too.' },
-  { anchor: 'nav:/staff', mobile: 'menu', title: 'Add your staff', body: 'Invite cashiers and managers, and give each a PIN so every sale shows who made it.' },
+  { anchor: 'nav:/inventory/restock', mobile: 'nav:/more', title: 'Restock', body: 'When goods arrive from a supplier, record them here. Stock goes up and you see what you owe. Low stock shows here too.' },
+  { anchor: 'nav:/staff', mobile: 'nav:/more', title: 'Add your staff', body: 'Invite cashiers and managers, and give each a PIN so every sale shows who made it.' },
   { anchor: 'nav:/dashboard', title: 'Check how you did', body: 'Overview shows today’s sales, what’s running low and what needs attention. Reports go deeper.' },
   { anchor: 'nav:/support', mobile: 'nav:/more', title: 'Need help?', body: 'Message our team from Support any time. You can take this tour again from there.' },
 ];
@@ -76,7 +76,7 @@ export function Tour({ userId }: { userId: string }) {
   const current = step == null ? null : steps[step];
   const direct = current?.anchor ? find(current.anchor) : null;
   const target = direct ?? (current?.mobile ? find(current.mobile) : null);
-  const viaMenu = Boolean(current?.anchor && !direct && target && current.mobile === 'menu');
+  const viaMenu = Boolean(current?.anchor && !direct && target && current.mobile === 'nav:/more');
 
   useLayoutEffect(() => {
     if (!current) return;
@@ -138,7 +138,7 @@ export function Tour({ userId }: { userId: string }) {
         <h2 id="tour-title" className="m-0 mt-1 text-[17px] font-semibold text-ink">{current.title}</h2>
         <p id="tour-body" className="m-0 mt-1.5 text-sm leading-relaxed text-ink-2">
           {current.body}
-          {viaMenu && <span className="mt-1.5 block text-ink-3">On your phone, it’s in the menu (☰).</span>}
+          {viaMenu && <span className="mt-1.5 block text-ink-3">On your phone, it’s under More.</span>}
         </p>
         <div className="mt-4 flex items-center gap-2">
           <div className="flex flex-1 gap-1" aria-hidden="true">

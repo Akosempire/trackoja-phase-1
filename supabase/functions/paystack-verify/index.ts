@@ -24,6 +24,7 @@ import {
   secretKeyForMode,
   PAYMENTS_UNAVAILABLE,
 } from '../_shared/payments.ts';
+import { getCheckoutSession, isPaid } from '../_shared/bachs.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';
 
 function json(body: Record<string, unknown>, status = 200): Response {
@@ -71,7 +72,7 @@ export async function handler(req: Request): Promise<Response> {
 
   const { data: txn, error: txnError } = await adminClient
     .from('subscription_transactions')
-    .select('reference, org_id, amount, currency, status, created_by, payment_mode, environment, is_test_data, failure_reason, verified_at, settled_by')
+    .select('reference, org_id, amount, currency, status, created_by, payment_mode, environment, is_test_data, failure_reason, verified_at, settled_by, gateway_reference')
     .eq('reference', reference)
     .eq('created_by', userData.user.id)
     .single();
@@ -136,6 +137,50 @@ export async function handler(req: Request): Promise<Response> {
       code: PAYMENTS_UNAVAILABLE,
       detail: `This payment was started in ${txn.payment_mode} mode, which this deployment no longer has a key for. It cannot be confirmed here; the signed webhook will settle it if the charge succeeded.`,
     }, 503);
+  }
+
+  if (config.gateway === 'bachs') {
+    if (!txn.gateway_reference) {
+      return state({ settled: false, detail: 'This checkout never reached Bachs, so there is nothing to check.' });
+    }
+    try {
+      const session = await getCheckoutSession(txn.payment_mode, secretKey, txn.gateway_reference);
+      if (!isPaid(session)) {
+        if (session.status === 'expired') {
+          await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: 'The Bachs checkout expired before it was paid.' });
+        }
+        return state({ settled: false, gatewayStatus: session.status, detail: `Bachs reports this checkout as ${session.status || 'in an unknown state'}.` });
+      }
+      const gatewayAmount = Number(session.amount);
+      const gatewayCurrency = typeof session.currency === 'string' ? session.currency : '';
+      if (!Number.isFinite(gatewayAmount) || gatewayCurrency === '') {
+        return state({ settled: false, detail: 'Bachs confirmed the payment without a usable amount or currency, so it could not be checked against this checkout.' });
+      }
+      const { data: settleResult, error: settleError } = await adminClient.rpc('settle_verified_payment', {
+        p_reference: reference,
+        p_gateway_data: { ...session, gateway: 'bachs', org_id: txn.org_id },
+        p_paid_at: session.completed_at ?? new Date().toISOString(),
+        p_payment_mode: txn.payment_mode,
+        p_environment: config.environment,
+        p_gateway_amount: gatewayAmount,
+        p_gateway_currency: gatewayCurrency,
+        p_gateway_reference: session.checkout_id,
+        p_settled_by: 'callback',
+      });
+      const refusal = settleError
+        ? redactSecrets(settleError.message)
+        : (settleResult as { refused?: boolean; reason?: string } | null)?.refused
+          ? String((settleResult as { reason?: string }).reason ?? 'The payment did not match this checkout.')
+          : null;
+      if (refusal) {
+        const { data: after } = await adminClient.from('subscription_transactions').select('status, failure_reason').eq('reference', reference).single();
+        return state({ settled: false, status: after?.status ?? txn.status, failureReason: after?.failure_reason ?? refusal, detail: 'The payment did not match this checkout, so access was not granted.' });
+      }
+      return json({ reference, status: 'success', settled: true, settledBy: 'callback', amount: gatewayAmount, currency: gatewayCurrency, paymentMode: txn.payment_mode, testData: txn.payment_mode !== 'live' });
+    } catch (error) {
+      const detail = redactSecrets((error as Error).message);
+      return json({ error: `Could not reach the payment provider: ${detail}`, code: 'GATEWAY_UNREACHABLE' }, 502);
+    }
   }
 
   try {

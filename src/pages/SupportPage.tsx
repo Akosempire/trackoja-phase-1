@@ -33,7 +33,7 @@ export default function SupportPage() {
       <SupportMessages fallbackEmail="mercuriusmerchandise@gmail.com" />
 
       <Card padded={false} className="overflow-hidden">
-        <h2 className="m-0 px-4 pb-3 pt-4 text-[15px] font-semibold text-ink sm:px-5">Frequently asked questions</h2>
+        <h2 className="m-0 px-4 pb-3 pt-4 text-[14px] font-medium text-ink sm:px-5">Frequently asked questions</h2>
         <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
           {FAQS.map((faq) => (
             <li key={faq.question} className="px-4 py-3.5 sm:px-5">

@@ -88,7 +88,7 @@ export function PlatformRevenuePanel({ refreshKey = 0 }: { refreshKey?: number }
                   : <>{formatNumber(data.count)} payment{data.count === 1 ? '' : 's'}{diff !== null && diff !== 0 && <> · <span className={cn('font-semibold', diff > 0 ? 'text-success' : 'text-danger')}>{diff > 0 ? '▲' : '▼'} {formatMoney(Math.abs(diff))}</span> {diff > 0 ? 'more' : 'less'} than the period before</>}</>}
           </p>
         </div>
-        <div className="inline-flex rounded-lg bg-tray p-0.5" role="radiogroup" aria-label="Period">
+        <div className="inline-flex rounded-md bg-tray p-0.5" role="radiogroup" aria-label="Period">
           {RANGES.map((p) => (
             <button key={p.value} type="button" role="radio" aria-checked={range === p.value} onClick={() => setRange(p.value)}
               className={cn('h-8 rounded-md px-2.5 text-[12px] font-semibold', range === p.value ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink')}>

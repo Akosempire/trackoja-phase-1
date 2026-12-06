@@ -28,6 +28,15 @@ designed; the app follows the device unless the person picks one (account menu, 
 - **Icon rail** (48px, opens to 208px on hover or focus): grouped pages, Sell at the bottom (F2).
 - **Phones**: the rail becomes the bottom tab bar with Scan in the middle; the menu button opens the full list.
 
+## Patterns
+
+- **Card titles** sit in a header strip with a hairline under it: use `CardHead` or `SectionHead` as the first child of a padded card (or give the title row the `card-head` class).
+- **Figures** use a mono label above the value (`Stat`, `Tile`, or the `label-mono` class); never a sentence-case label over a big number.
+- **Settings** pages: a mono group label, then one bordered panel of rows (name and description left, control right) — wrap the rows in `settings-panel`.
+- **Segmented controls** sit in a `bg-tray` track; the chosen option is a raised chip with a hairline (applied automatically).
+- **Empty and error states** (`StateBlock`) sit in a dashed box; use `compact` inside a row.
+- **Inside a card**, group things with a 1px border, not a grey fill.
+
 ## Building blocks
 
 - `Page`, `PageHeader`, `Card`, `CardHead`, `Stat`, `Pill`, `Empty`, `btn()` and `inputClass` in `src/components/kit.tsx`.

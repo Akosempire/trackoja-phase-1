@@ -132,7 +132,7 @@ export default function SalesHubPage() {
       {refusedSales.length > 0 && (
         <Card className="mb-4 border-danger-soft lg:mb-6" padded={false} aria-labelledby="refused-title">
           <div className="px-4 pt-4 sm:px-5">
-            <h2 id="refused-title" className="m-0 text-[15px] font-semibold text-ink">Sales to check</h2>
+            <h2 id="refused-title" className="m-0 text-[14px] font-medium text-ink">Sales to check</h2>
             <p className="m-0 mt-0.5 text-[13px] text-ink-3">Made offline, but not recorded. Fix the reason, then send again.</p>
           </div>
           <ul className="m-0 mt-3 list-none divide-y divide-line border-t border-line p-0">
@@ -159,7 +159,7 @@ export default function SalesHubPage() {
         <Card className="mb-4 border-warn-soft lg:mb-6" padded={false} aria-label="Not sent yet">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5">
             <div className="min-w-0">
-              <h2 className="m-0 text-[15px] font-semibold text-ink">Sales not sent yet</h2>
+              <h2 className="m-0 text-[14px] font-medium text-ink">Sales not sent yet</h2>
               <p className="m-0 mt-0.5 text-[13px] text-ink-3">
                 {online ? 'Saved while you were offline. Send them now to add them to your records.' : "They'll send by themselves when you're back online."}
               </p>
@@ -186,7 +186,7 @@ export default function SalesHubPage() {
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
         <Card padded={false} className="overflow-hidden lg:col-span-2" aria-labelledby="recent-sales-title">
           <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
-            <h2 id="recent-sales-title" className="m-0 text-[15px] font-semibold text-ink">Recent {recordPlural.toLowerCase()}</h2>
+            <h2 id="recent-sales-title" className="m-0 text-[14px] font-medium text-ink">Recent {recordPlural.toLowerCase()}</h2>
             <Link to="/sales/history" className={linkClass}>View all</Link>
           </div>
           {recentSales.length === 0 ? (
@@ -214,7 +214,7 @@ export default function SalesHubPage() {
           {paymentBreakdown.length > 0 && (
             <Card aria-labelledby="payment-status-title">
               <div className="mb-4">
-                <h2 id="payment-status-title" className="m-0 text-[15px] font-semibold leading-[22px] text-ink">Today’s payment status</h2>
+                <h2 id="payment-status-title" className="m-0 text-[14px] font-medium leading-5 text-ink">Today’s payment status</h2>
                 <p className="m-0 mt-0.5 text-[13px] text-ink-3">Completed revenue by payment method</p>
               </div>
               <ul className="m-0 list-none space-y-3 p-0">
@@ -238,7 +238,7 @@ export default function SalesHubPage() {
           {canVerifyPayments && (
             <Card padded={false} className="overflow-hidden" aria-labelledby="pending-transactions-title">
               <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
-                <h2 id="pending-transactions-title" className="m-0 text-[15px] font-semibold text-ink">Payments to check</h2>
+                <h2 id="pending-transactions-title" className="m-0 text-[14px] font-medium text-ink">Payments to check</h2>
                 <Link to="/payments" className={linkClass}>View all</Link>
               </div>
               {pending.length === 0 ? (

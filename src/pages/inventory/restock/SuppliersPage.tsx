@@ -41,7 +41,7 @@ export default function SuppliersPage() {
       <RestockNav />
       {error && <p className="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</p>}
       {money && (
-        <div className="mb-4 inline-flex gap-1 rounded-lg bg-tray p-1" role="tablist">
+        <div className="mb-4 inline-flex gap-1 rounded-md bg-tray p-0.5" role="tablist">
           {(['suppliers', 'deliveries'] as const).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setParams(t === 'deliveries' ? { tab: t } : {})}
               className={cn('h-8 rounded-md px-3 text-[13px] font-medium capitalize', tab === t ? 'bg-surface text-ink shadow-card ring-1 ring-line' : 'text-ink-2')}>{t}</button>

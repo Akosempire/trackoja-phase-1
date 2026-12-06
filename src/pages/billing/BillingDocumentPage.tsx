@@ -209,13 +209,13 @@ export default function BillingDocumentPage() {
             </ul>
           )}
 
-          <dl className="m-0 mt-4 rounded-lg bg-subtle px-4 py-3">
+          <dl className="m-0 mt-4 rounded-lg border border-line px-4 py-3">
             <div className="flex items-baseline justify-between gap-4 text-[13px] text-ink-2">
               <dt>Subtotal</dt>
               <dd className="m-0 tabular-nums">{amount(billingDocument.subtotalMinor)}</dd>
             </div>
             <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-line pt-2 text-ink">
-              <dt className="text-[15px] font-semibold">Total</dt>
+              <dt className="text-[14px] font-medium">Total</dt>
               <dd className="m-0 text-lg font-semibold tabular-nums">{amount(billingDocument.totalMinor)}</dd>
             </div>
           </dl>

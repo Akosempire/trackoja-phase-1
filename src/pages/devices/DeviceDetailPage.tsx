@@ -130,7 +130,7 @@ export default function DeviceDetailPage() {
   const meta = [device.provider, device.model].filter(Boolean).map((part) => ` · ${part}`).join('');
   const txnTone = (status: DeviceTransaction['status']) => status === 'success' ? 'success' : status === 'failed' || status === 'cancelled' ? 'danger' : 'neutral';
   const listHead = (id: string, title: string) => (
-    <h2 id={id} className="m-0 px-4 pb-3 pt-4 text-[15px] font-semibold text-ink sm:px-5">{title}</h2>
+    <h2 id={id} className="m-0 px-4 pb-3 pt-4 text-[14px] font-medium text-ink sm:px-5">{title}</h2>
   );
 
   return (
@@ -161,13 +161,13 @@ export default function DeviceDetailPage() {
                   <dl className="m-0 mb-4 space-y-2 rounded-lg bg-tray px-3.5 py-3">
                     {mySession.sessionToken && (
                       <div>
-                        <dt className="text-xs text-ink-3">Device pairing token</dt>
+                        <dt className="label-mono">Device pairing token</dt>
                         <dd className="m-0 mt-0.5 break-all font-mono text-[13px] text-ink">{mySession.sessionToken}</dd>
                       </div>
                     )}
                     {mySession.expiresAt && (
                       <div>
-                        <dt className="text-xs text-ink-3">Token expires</dt>
+                        <dt className="label-mono">Token expires</dt>
                         <dd className="m-0 mt-0.5 text-[13px] text-ink">{when(mySession.expiresAt)}</dd>
                       </div>
                     )}

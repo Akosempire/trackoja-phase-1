@@ -45,21 +45,24 @@ export function ThemeSelect() {
     };
   }, [preference]);
   return (
-    <label className="tl-theme flex items-center justify-between gap-2 text-[13px] text-ink-2">
-      <span>Appearance</span>
-      <select className="h-8 rounded-md border border-line-strong bg-surface px-2 text-[13px] text-ink" aria-label="Appearance" value={preference} onChange={event => {
-        const value = event.target.value as ThemePreference;
-        setPreference(value);
-        applyTheme(value);
-        try {
-          localStorage.setItem(key, value);
-          window.dispatchEvent(new Event('trackoja-theme-change'));
-        } catch { /* The selection still works for this visit. */ }
-      }}>
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>
+    <div className="tl-theme flex flex-wrap items-center justify-between gap-2">
+      <span className="text-sm font-medium text-ink" id="appearance-label">Appearance</span>
+      <div className="inline-flex gap-0.5 rounded-md bg-tray p-0.5" role="radiogroup" aria-labelledby="appearance-label">
+        {([['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']] as const).map(([value, label]) => (
+          <button key={value} type="button" role="radio" aria-checked={preference === value}
+            className={`min-h-[30px] rounded-[5px] px-3 text-[13px] font-medium max-sm:min-h-10 ${preference === value ? '' : 'text-ink-2 hover:text-ink'}`}
+            onClick={() => {
+              setPreference(value);
+              applyTheme(value);
+              try {
+                localStorage.setItem(key, value);
+                window.dispatchEvent(new Event('trackoja-theme-change'));
+              } catch { /* The selection still works for this visit. */ }
+            }}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

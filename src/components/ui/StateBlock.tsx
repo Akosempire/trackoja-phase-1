@@ -21,7 +21,8 @@ interface StateBlockProps {
  */
 export function StateBlock({ variant = 'empty', title, body, actions, centred, compact }: StateBlockProps) {
   const classes = ['state-block', `state-${variant}`, centred ? 'is-centred' : '', compact ? 'is-compact' : '',
-    'flex flex-col items-start gap-1', compact ? 'py-2' : 'py-6', centred && 'items-center text-center'].filter(Boolean).join(' ');
+    // full-size states sit in a dashed box, as in the reference; compact ones stay inline in a row
+    'flex flex-col items-start gap-1', compact ? 'py-2' : 'rounded-lg border border-dashed border-line-strong px-5 py-6', centred && 'items-center text-center'].filter(Boolean).join(' ');
   return (
     <div className={classes} role={variant === 'error' ? 'alert' : undefined}>
       {(variant === 'error' || variant === 'denied' || variant === 'unavailable') && (
@@ -29,8 +30,8 @@ export function StateBlock({ variant = 'empty', title, body, actions, centred, c
           <AlertIcon width={18} height={18} />
         </span>
       )}
-      <p className="state-title m-0 text-sm font-semibold text-ink">{title}</p>
-      {body && <p className="state-body m-0 max-w-md text-[13px] text-ink-2">{body}</p>}
+      <p className="state-title m-0 text-sm font-medium text-ink">{title}</p>
+      {body && <p className="state-body m-0 max-w-md text-[13px] text-ink-3">{body}</p>}
       {actions && <div className="state-actions mt-3 flex flex-wrap gap-2">{actions}</div>}
     </div>
   );

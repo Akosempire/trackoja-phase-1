@@ -48,7 +48,7 @@ export default function TillReportPage() {
     <Page width="form">
       {params.get('closed') && tone && (
         <div className={cn('no-print mb-4 rounded-xl p-4', tone === 'exact' ? 'bg-success-soft' : tone === 'over' ? 'bg-warn-soft' : 'bg-danger-soft')} role="status">
-          <p className="m-0 text-[15px] font-semibold text-ink">Till closed · {tone === 'exact' ? 'cash matches' : `${tone === 'over' ? 'over' : 'short'} by ${formatMoney(Math.abs(z.difference ?? 0))}`}</p>
+          <p className="m-0 text-[14px] font-medium text-ink">Till closed · {tone === 'exact' ? 'cash matches' : `${tone === 'over' ? 'over' : 'short'} by ${formatMoney(Math.abs(z.difference ?? 0))}`}</p>
           <p className="m-0 mt-0.5 text-[13px] text-ink-2">Print this report or keep it here. Open the till again for the next shift.</p>
         </div>
       )}

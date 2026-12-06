@@ -196,7 +196,7 @@ export default function ReceiptPage() {
           {isPending ? '…' : isVoided ? '✕' : '✓'}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="m-0 text-[15px] font-semibold text-ink">{isPending ? 'Awaiting verified payment' : isVoided ? 'Sale voided' : 'Sale complete'}</p>
+          <p className="m-0 text-[14px] font-medium text-ink">{isPending ? 'Awaiting verified payment' : isVoided ? 'Sale voided' : 'Sale complete'}</p>
           <p className="m-0 text-[13px] text-ink-2">Receipt #{sale.saleNumber} · {when}</p>
         </div>
         <p className="m-0 text-xl font-semibold tabular-nums text-ink">{formatMoney(sale.total)}</p>

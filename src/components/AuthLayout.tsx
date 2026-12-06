@@ -56,7 +56,7 @@ export function AuthFrame({ children, panel = true }: { children: ReactNode; pan
                     <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={2} />
                   </span>
                   <span>
-                    <span className="block text-[15px] font-semibold text-ink">{item.title}</span>
+                    <span className="block text-[14px] font-medium text-ink">{item.title}</span>
                     <span className="mt-0.5 block text-sm leading-5 text-ink-2">{item.body}</span>
                   </span>
                 </li>

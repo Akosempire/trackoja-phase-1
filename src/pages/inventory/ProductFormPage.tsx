@@ -249,8 +249,8 @@ export default function ProductFormPage() {
   const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
   const hint = 'mt-1 block text-xs text-ink-3';
   const section = (id: string, title: string, sub?: string) => (
-    <div className="mb-4">
-      <h2 className="m-0 text-[15px] font-semibold text-ink" id={id}>{title}</h2>
+    <div className="card-head mb-4">
+      <h2 className="m-0 text-[14px] font-medium text-ink" id={id}>{title}</h2>
       {sub && <p className="m-0 mt-0.5 text-[13px] text-ink-3">{sub}</p>}
     </div>
   );
@@ -393,7 +393,7 @@ export default function ProductFormPage() {
             <label className="flex cursor-pointer items-start gap-3">
               <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={packOn} onChange={(e) => setPackOn(e.target.checked)} />
               <span>
-                <span className="block text-[15px] font-semibold text-ink" id="pack-title">Also sell by the pack</span>
+                <span className="block text-[14px] font-medium text-ink" id="pack-title">Also sell by the pack</span>
                 {!packOn && <span className="block text-[13px] text-ink-3">For when customers can buy a whole pack, crate or dozen.</span>}
               </span>
             </label>
@@ -427,7 +427,7 @@ export default function ProductFormPage() {
                       {cartonOn ? (
                         <>
                           <div className="mb-3 flex items-baseline justify-between gap-2">
-                            <span className="text-[15px] font-semibold text-ink">Also sell by the {cartonOne}</span>
+                            <span className="text-[14px] font-medium text-ink">Also sell by the {cartonOne}</span>
                             {!readOnly && <button type="button" className="text-xs font-semibold text-ink-3 hover:text-ink" onClick={() => setCartonOn(false)}>Remove</button>}
                           </div>
                           <div className="grid grid-cols-2 gap-x-3">

@@ -3869,7 +3869,7 @@ export default function BillingArea() {
 
               <div className="!mt-6 border-t border-line pt-5">
                 <div>
-                  <h3 className="m-0 text-[15px] font-semibold text-ink">Revenue by plan</h3>
+                  <h3 className="m-0 text-[14px] font-medium text-ink">Revenue by plan</h3>
                   <p className="m-0 mt-0.5 text-[13px] text-ink-3">
                     Period total: {revenue.loading ? '—' : formatMoney(revenue.summary?.totalRevenue ?? null)}
                   </p>

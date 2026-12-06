@@ -111,7 +111,7 @@ export function PlatformLayout() {
           <DeveloperModeBanner />
           <OfflineBanner />
           <main className="min-w-0 flex-1" id="platform-content" tabIndex={-1}>
-            <div className={cn('mx-auto flex w-full min-w-0 flex-col gap-4 px-4 pb-16 pt-6 sm:px-6 lg:gap-6 lg:px-10 lg:pb-14 lg:pt-10', wide ? 'max-w-[1440px]' : 'max-w-[1200px]')}>
+            <div className={cn('mx-auto flex w-full min-w-0 flex-col gap-4 px-5 pb-16 pt-6 sm:px-6 lg:gap-6 lg:px-10 lg:pb-14 lg:pt-10', wide ? 'max-w-[1440px]' : 'max-w-[1200px]')}>
               <Outlet />
             </div>
           </main>

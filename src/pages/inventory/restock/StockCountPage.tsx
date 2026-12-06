@@ -129,9 +129,9 @@ export default function StockCountPage() {
       ) : (
         <>
           <div className="mb-4 grid grid-cols-3 gap-3">
-            <div className="rounded-xl border border-line bg-surface p-3 shadow-card"><p className="m-0 text-xs text-ink-3">Counted</p><p className="m-0 mt-1 text-lg font-semibold tabular-nums">{summary.counted} / {summary.total}</p></div>
-            <div className="rounded-xl border border-line bg-surface p-3 shadow-card"><p className="m-0 text-xs text-ink-3">Different</p><p className="m-0 mt-1 text-lg font-semibold tabular-nums">{summary.changed}</p></div>
-            <div className="rounded-xl border border-line bg-surface p-3 shadow-card"><p className="m-0 text-xs text-ink-3">Value change</p><p className={cn('m-0 mt-1 truncate text-lg font-semibold tabular-nums', summary.net < 0 ? 'text-danger' : 'text-ink')}>{signedMoney(summary.net, formatMoney)}</p></div>
+            <div className="rounded-xl border border-line bg-surface p-3 shadow-card"><p className="label-mono m-0">Counted</p><p className="m-0 mt-1 text-lg font-semibold tabular-nums">{summary.counted} / {summary.total}</p></div>
+            <div className="rounded-xl border border-line bg-surface p-3 shadow-card"><p className="label-mono m-0">Different</p><p className="m-0 mt-1 text-lg font-semibold tabular-nums">{summary.changed}</p></div>
+            <div className="rounded-xl border border-line bg-surface p-3 shadow-card"><p className="label-mono m-0">Value change</p><p className={cn('m-0 mt-1 truncate text-lg font-semibold tabular-nums', summary.net < 0 ? 'text-danger' : 'text-ink')}>{signedMoney(summary.net, formatMoney)}</p></div>
           </div>
           <Card padded={false} className="overflow-hidden">
             <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:items-center sm:p-4">
@@ -140,7 +140,7 @@ export default function StockCountPage() {
                   onKeyDown={(e) => { if (e.key === 'Enter' && search.trim()) focusCode(search); }} aria-label="Find a product" />
                 <button type="button" onClick={() => setScan(true)} className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold" aria-label="Scan"><ScanIcon width={18} height={18} /></button>
               </div>
-              <div className="inline-flex gap-1 rounded-lg bg-tray p-1">
+              <div className="inline-flex gap-1 rounded-md bg-tray p-0.5">
                 {([['all', 'All'], ['todo', 'Not counted'], ['diff', 'Different']] as const).map(([k, l]) => (
                   <button key={k} onClick={() => setFilter(k)} className={cn('h-8 rounded-md px-3 text-[13px] font-medium', filter === k ? 'bg-surface text-ink shadow-card ring-1 ring-line' : 'text-ink-2')}>{l}</button>
                 ))}
@@ -174,9 +174,9 @@ export default function StockCountPage() {
         description={`${summary.changed} product${summary.changed === 1 ? '' : 's'} will change. Products you didn't count stay as they are.`}
         footer={<><Button variant="ghost" onClick={() => setReview(false)}>Keep counting</Button><Button onClick={apply} loading={busy}>Apply to stock</Button></>}>
         <dl className="m-0 mb-3 grid grid-cols-3 gap-2 text-sm">
-          <div><dt className="text-xs text-ink-3">Missing</dt><dd className="m-0 font-semibold text-danger tabular-nums">{formatMoney(summary.missingValue)}</dd></div>
-          <div><dt className="text-xs text-ink-3">Extra found</dt><dd className="m-0 font-semibold tabular-nums">{formatMoney(summary.extraValue)}</dd></div>
-          <div><dt className="text-xs text-ink-3">Net</dt><dd className="m-0 font-semibold tabular-nums">{signedMoney(summary.net, formatMoney)}</dd></div>
+          <div><dt className="label-mono">Missing</dt><dd className="m-0 font-semibold text-danger tabular-nums">{formatMoney(summary.missingValue)}</dd></div>
+          <div><dt className="label-mono">Extra found</dt><dd className="m-0 font-semibold tabular-nums">{formatMoney(summary.extraValue)}</dd></div>
+          <div><dt className="label-mono">Net</dt><dd className="m-0 font-semibold tabular-nums">{signedMoney(summary.net, formatMoney)}</dd></div>
         </dl>
         <ul className="m-0 max-h-72 list-none divide-y divide-line overflow-y-auto p-0">
           {lines.filter((l) => countDifference(l).qty !== 0).map((l) => { const d = countDifference(l); return (

@@ -172,7 +172,7 @@ export default function CategoriesPage() {
           ) : (
             <Card padded={false} className="overflow-hidden" aria-label="All categories">
               <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-                <h2 className="m-0 text-[15px] font-semibold text-ink">All categories</h2>
+                <h2 className="m-0 text-[14px] font-medium text-ink">All categories</h2>
                 <span className="text-[13px] tabular-nums text-ink-3">{categories.length}</span>
               </div>
               <ul className="m-0 list-none divide-y divide-line p-0">

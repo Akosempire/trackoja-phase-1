@@ -244,7 +244,7 @@ export default function ExpensesPage() {
           >
             <Card className="border-brand-line">
               <div className="mb-4">
-                <h2 id="expense-form-title" className="m-0 text-[15px] font-semibold text-ink">Record an expense</h2>
+                <h2 id="expense-form-title" className="m-0 text-[14px] font-medium text-ink">Record an expense</h2>
                 <p className="m-0 mt-0.5 text-[13px] text-ink-3">Money that left the business: stock, rent, fuel, salaries.</p>
               </div>
               <div className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -350,7 +350,7 @@ export default function ExpensesPage() {
           {summary.length > 0 && (
             <Card className="min-w-0 self-start lg:col-start-3 lg:row-start-1" aria-labelledby="where-title">
               <div className="mb-4">
-                <h2 id="where-title" className="m-0 text-[15px] font-semibold text-ink">Where it went</h2>
+                <h2 id="where-title" className="m-0 text-[14px] font-medium text-ink">Where it went</h2>
                 <p className="m-0 mt-0.5 text-[13px] text-ink-3">Expense categories for the selected period</p>
               </div>
               <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
@@ -379,7 +379,7 @@ export default function ExpensesPage() {
 
           <div className={cn('min-w-0 lg:row-start-1', summary.length > 0 ? 'lg:col-span-2' : 'lg:col-span-3')}>
             <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
-              <h2 className="m-0 text-[15px] font-semibold text-ink">Recorded expenses</h2>
+              <h2 className="m-0 text-[14px] font-medium text-ink">Recorded expenses</h2>
               <p className="m-0 text-xs tabular-nums text-ink-3">{shortDate(range.from)} to {shortDate(range.to, true)}</p>
             </div>
             {expenses.length === 0 ? (

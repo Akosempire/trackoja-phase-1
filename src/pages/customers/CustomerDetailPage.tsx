@@ -219,7 +219,7 @@ export default function CustomerDetailPage() {
         <div className={cn('order-2 flex min-w-0 flex-col gap-4 lg:order-none lg:row-start-1 lg:gap-6', canManageCredit ? 'lg:col-span-2' : 'lg:col-span-3')}>
           <Card padded={false} className="overflow-hidden" aria-labelledby="credit-history-title">
             <div className="px-4 pb-3 pt-4 sm:px-5">
-              <h2 id="credit-history-title" className="m-0 text-[15px] font-semibold text-ink">Credit history</h2>
+              <h2 id="credit-history-title" className="m-0 text-[14px] font-medium text-ink">Credit history</h2>
             </div>
             {creditTxns.length === 0 ? (
               <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No credit sales or payments yet.</p>
@@ -245,7 +245,7 @@ export default function CustomerDetailPage() {
 
           <Card padded={false} className="overflow-hidden" aria-labelledby="loyalty-history-title">
             <div className="px-4 pb-3 pt-4 sm:px-5">
-              <h2 id="loyalty-history-title" className="m-0 text-[15px] font-semibold text-ink">Loyalty history</h2>
+              <h2 id="loyalty-history-title" className="m-0 text-[14px] font-medium text-ink">Loyalty history</h2>
             </div>
             {loyaltyTxns.length === 0 ? (
               <p className="m-0 px-4 pb-5 text-sm text-ink-3 sm:px-5">No points earned or used yet.</p>

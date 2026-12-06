@@ -55,12 +55,33 @@ export interface PaymentConfigReady {
   notices: string[];
 }
 
-export type PaymentConfig = PaymentConfigUnavailable | PaymentConfigReady;
+export type PaymentConfig = (PaymentConfigUnavailable | PaymentConfigReady) & { gateway: BillingGateway };
+
+/** Which company takes subscription payments. Chosen in the platform dashboard (BILLING_GATEWAY). */
+export type BillingGateway = 'paystack' | 'bachs';
+
+interface GatewayKeys {
+  liveVar: string;
+  testVar: string;
+  livePrefix: string;
+  testPrefix: string;
+}
+
+/** Where each gateway's keys live and what they start with. Bachs calls its test mode "sandbox". */
+export const GATEWAY_KEYS: Record<BillingGateway, GatewayKeys> = {
+  paystack: { liveVar: 'PAYSTACK_SECRET_KEY_LIVE', testVar: 'PAYSTACK_SECRET_KEY_TEST', livePrefix: 'sk_live_', testPrefix: 'sk_test_' },
+  bachs: { liveVar: 'BACHS_SECRET_KEY_LIVE', testVar: 'BACHS_SECRET_KEY_SANDBOX', livePrefix: 'sk_live_', testPrefix: 'sk_sandbox_' },
+};
 
 const LIVE_PREFIX = 'sk_live_';
 const TEST_PREFIX = 'sk_test_';
 
-function readEnv(...names: string[]): string | undefined {
+/** paystack unless BILLING_GATEWAY says bachs */
+export function billingGateway(): BillingGateway {
+  return (readEnv('BILLING_GATEWAY') ?? '').toLowerCase() === 'bachs' ? 'bachs' : 'paystack';
+}
+
+export function readEnv(...names: string[]): string | undefined {
   for (const name of names) {
     const value = env(name);
     if (value && value.trim() !== '') return value.trim();
@@ -68,7 +89,7 @@ function readEnv(...names: string[]): string | undefined {
   return undefined;
 }
 
-function declaredEnvironment(): { environment: PaymentEnvironment; declared: boolean } {
+export function declaredEnvironment(): { environment: PaymentEnvironment; declared: boolean } {
   const raw = (readEnv('PAYMENTS_ENVIRONMENT') ?? '').toLowerCase();
   if (raw === 'production' || raw === 'prod' || raw === 'live') {
     return { environment: 'production', declared: true };
@@ -93,7 +114,7 @@ function declaredEnvironment(): { environment: PaymentEnvironment; declared: boo
  */
 export function redactSecrets(value: unknown): string {
   return String(value ?? '')
-    .replace(/sk_(live|test)_[A-Za-z0-9]+/g, 'sk_$1_[redacted]')
+    .replace(/sk_(live|test|sandbox)_[A-Za-z0-9]+/g, 'sk_$1_[redacted]')
     .replace(/pk_(live|test)_[A-Za-z0-9]+/g, 'pk_$1_[redacted]')
     .replace(/whsec_[A-Za-z0-9]+/g, 'whsec_[redacted]');
 }
@@ -105,13 +126,19 @@ export function redactSecrets(value: unknown): string {
  * decide what to tell the user, and a thrown error makes it too easy to write a
  * catch block that activates anyway.
  */
-export function resolvePaymentConfig(): PaymentConfig {
+export function resolvePaymentConfig(gateway: BillingGateway = billingGateway()): PaymentConfig {
+  const result = resolveForGateway(gateway);
+  return { ...result, gateway } as PaymentConfig;
+}
+
+function resolveForGateway(gateway: BillingGateway): PaymentConfigUnavailable | PaymentConfigReady {
   const { environment, declared } = declaredEnvironment();
   const notices: string[] = [];
+  const { liveVar, testVar, livePrefix, testPrefix } = GATEWAY_KEYS[gateway];
 
-  const liveKey = readEnv('PAYSTACK_SECRET_KEY_LIVE');
-  const testKey = readEnv('PAYSTACK_SECRET_KEY_TEST');
-  const legacyKey = readEnv('PAYSTACK_SECRET_KEY');
+  const liveKey = readEnv(liveVar);
+  const testKey = readEnv(testVar);
+  const legacyKey = gateway === 'paystack' ? readEnv('PAYSTACK_SECRET_KEY') : undefined;
   const mockEnabled = (readEnv('PAYMENTS_MOCK_ENABLED') ?? '').toLowerCase() === 'true';
 
   if (!declared) {
@@ -131,15 +158,15 @@ export function resolvePaymentConfig(): PaymentConfig {
     );
   }
 
-  if (liveKey && !liveKey.startsWith(LIVE_PREFIX)) {
-    notices.push('PAYSTACK_SECRET_KEY_LIVE does not begin with sk_live_, so it is not a live key.');
+  if (liveKey && !liveKey.startsWith(livePrefix)) {
+    notices.push(`${liveVar} does not begin with ${livePrefix}, so it is not a live key.`);
   }
-  if (testKey && !testKey.startsWith(TEST_PREFIX)) {
-    notices.push('PAYSTACK_SECRET_KEY_TEST does not begin with sk_test_, so it is not a test key.');
+  if (testKey && !testKey.startsWith(testPrefix)) {
+    notices.push(`${testVar} does not begin with ${testPrefix}, so it is not a test key.`);
   }
 
-  const usableLive = liveKey && liveKey.startsWith(LIVE_PREFIX) ? liveKey : undefined;
-  const usableTest = testKey && testKey.startsWith(TEST_PREFIX) ? testKey : undefined;
+  const usableLive = liveKey && liveKey.startsWith(livePrefix) ? liveKey : undefined;
+  const usableTest = testKey && testKey.startsWith(testPrefix) ? testKey : undefined;
 
   // ----------------------------------------------------------
   // Production: the live key, or nothing at all.
@@ -150,8 +177,8 @@ export function resolvePaymentConfig(): PaymentConfig {
         available: false,
         code: PAYMENTS_UNAVAILABLE,
         reason: liveKey
-          ? 'PAYSTACK_SECRET_KEY_LIVE is set but is not a live key (it must begin with sk_live_).'
-          : 'PAYSTACK_SECRET_KEY_LIVE is not configured on this deployment.',
+          ? `${liveVar} is set but is not a live key (it must begin with ${livePrefix}).`
+          : `${liveVar} is not configured on this deployment.`,
         environment,
         notices,
       };
@@ -204,8 +231,8 @@ export function resolvePaymentConfig(): PaymentConfig {
     code: PAYMENTS_UNAVAILABLE,
     reason: usableLive
       ? 'Only a live key is configured. A live key is refused in a non-production environment, because it would ' +
-        'charge real cards from a rehearsal. Set PAYSTACK_SECRET_KEY_TEST.'
-      : 'PAYSTACK_SECRET_KEY_TEST is not configured on this deployment.',
+        `charge real cards from a rehearsal. Set ${testVar}.`
+      : `${testVar} is not configured on this deployment.`,
     environment,
     notices,
   };
@@ -217,6 +244,7 @@ export function publicPaymentConfig(config: PaymentConfig) {
     return {
       available: false as const,
       code: PAYMENTS_UNAVAILABLE,
+      gateway: config.gateway,
       environment: config.environment,
       reason: config.reason,
     };
@@ -224,6 +252,7 @@ export function publicPaymentConfig(config: PaymentConfig) {
 
   return {
     available: true as const,
+    gateway: config.gateway,
     mode: config.mode,
     environment: config.environment,
     testMode: config.testMode,
@@ -241,12 +270,11 @@ export function publicPaymentConfig(config: PaymentConfig) {
  * where no gateway session was ever created, and null when the key for that mode
  * is not present on this deployment.
  */
-export function secretKeyForMode(mode: PaymentMode): string | null {
+export function secretKeyForMode(mode: PaymentMode, gateway: BillingGateway = billingGateway()): string | null {
   if (mode === 'mock') return null;
-  const key = mode === 'live'
-    ? readEnv('PAYSTACK_SECRET_KEY_LIVE')
-    : readEnv('PAYSTACK_SECRET_KEY_TEST');
-  const prefix = mode === 'live' ? LIVE_PREFIX : TEST_PREFIX;
+  const g = GATEWAY_KEYS[gateway];
+  const key = mode === 'live' ? readEnv(g.liveVar) : readEnv(g.testVar);
+  const prefix = mode === 'live' ? g.livePrefix : g.testPrefix;
   return key && key.startsWith(prefix) ? key : null;
 }
 
@@ -279,7 +307,8 @@ export function candidateKeys(config: PaymentConfig): { mode: PaymentMode; key: 
     if (liveKey?.startsWith(LIVE_PREFIX)) candidates.push({ mode: 'live', key: liveKey });
   }
 
-  if (candidates.length === 0 && config.secretKey) {
+  // Only Paystack signs with its secret key; never offer another gateway's key here.
+  if (candidates.length === 0 && config.secretKey && config.gateway === 'paystack') {
     candidates.push({ mode: config.mode, key: config.secretKey });
   }
 

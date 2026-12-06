@@ -398,6 +398,10 @@ verify_jwt = false
 [functions.opay-webhook]
 verify_jwt = false
 
+# Bachs calls its webhook directly too (no user JWT); it checks the Bachs signature instead.
+[functions.bachs-webhook]
+verify_jwt = false
+
 # Called only by a trusted scheduler carrying MONIEPOINT_RECONCILE_TOKEN.
 # merchant-moniepoint keeps JWT verification enabled for signed-in users.
 [functions.merchant-pos-reconcile]

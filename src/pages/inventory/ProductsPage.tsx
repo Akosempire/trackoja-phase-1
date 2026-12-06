@@ -143,7 +143,7 @@ export default function ProductsPage() {
             <option value="">All categories</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <div className="inline-flex shrink-0 rounded-lg bg-tray p-1" role="group" aria-label="Stock filter">
+          <div className="inline-flex shrink-0 rounded-md bg-tray p-0.5" role="group" aria-label="Stock filter">
             {([['all', 'All'], ['low', 'Low stock'], ['out', 'Out of stock']] as const).map(([key, label]) => {
               const active = key === 'low' ? lowStockOnly : key === 'out' ? stockFilter === 'out' : !lowStockOnly && stockFilter !== 'out';
               return (

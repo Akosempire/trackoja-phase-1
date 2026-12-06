@@ -26,7 +26,7 @@ export function MetricStrip({ metrics }: { metrics: Metric[] }) {
       {metrics.map((metric) => {
         const body = (
           <>
-            <span className="block truncate text-[13px] font-medium text-ink-2">{metric.label}</span>
+            <span className="label-mono block truncate">{metric.label}</span>
             <span className={`mt-1 block truncate text-xl font-semibold tabular-nums leading-7 ${VALUE_TONE[metric.tone ?? 'default']}`}>{metric.value}</span>
             {metric.foot && <span className="mt-0.5 block text-xs text-ink-3">{metric.foot}</span>}
           </>

@@ -15,7 +15,7 @@ const TONE = { default: 'text-ink', warning: 'text-warn-ink', danger: 'text-dang
 export function OverviewMetricCard({ label, value, detail, to, tone = 'default', loading }: OverviewMetricCardProps) {
   const content = (
     <>
-      <h2 className="m-0 text-[13px] font-medium text-ink-2">{label}</h2>
+      <h2 className="label-mono m-0">{label}</h2>
       {loading ? (
         <span className="mt-2 block h-7 w-24 animate-pulse rounded-md bg-tray" role="status" aria-label={`Loading ${label}`} />
       ) : (
