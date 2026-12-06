@@ -38,8 +38,8 @@ export function PlatformPageHead({ area, description, parent, current, actions }
             <span className="min-w-0 truncate">{current ?? area.label}</span>
           </nav>
         )}
-        <h1 className="m-0 break-words text-2xl font-semibold leading-8 tracking-tight text-ink lg:text-[28px] lg:leading-9">{current ?? area.label}</h1>
-        {description && <p className="m-0 mt-1 text-sm text-ink-2">{description}</p>}
+        <h1 className="m-0 break-words text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">{current ?? area.label}</h1>
+        {description && <p className="m-0 mt-1 text-[13px] text-ink-3">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

@@ -15,7 +15,11 @@ export interface DataTableColumn<T> {
   /** Supplying this makes the column sortable using the built-in comparator. */
   sortValue?: (row: T) => string | number;
   className?: string;
+  /** Leave this column out on phones, or below 1280px wide, to keep the table readable */
+  hide?: 'phone' | 'narrow';
 }
+
+const HIDE = { phone: 'max-[900px]:hidden', narrow: 'max-[1279px]:hidden' } as const;
 
 export interface DataTableProps<T> {
   columns: DataTableColumn<T>[];
@@ -109,7 +113,7 @@ export function DataTable<T,>({
                 <th
                   key={column.key}
                   scope="col"
-                  className={[column.numeric ? 'is-numeric' : '', column.nowrap ? 'is-nowrap' : '']
+                  className={[column.numeric ? 'is-numeric' : '', column.nowrap ? 'is-nowrap' : '', column.hide ? HIDE[column.hide] : '']
                     .filter(Boolean)
                     .join(' ')}
                   aria-sort={active ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}
@@ -135,7 +139,7 @@ export function DataTable<T,>({
                   <td
                     key={column.key}
                     data-label={column.label ?? headerText(column.header, '')}
-                    className={column.numeric ? 'is-numeric' : undefined}
+                    className={[column.numeric ? 'is-numeric' : '', column.hide ? HIDE[column.hide] : ''].filter(Boolean).join(' ') || undefined}
                   >
                     <span className="skeleton skeleton-text" />
                   </td>
@@ -177,6 +181,7 @@ export function DataTable<T,>({
                       column.numeric ? 'is-numeric' : '',
                       column.nowrap ? 'is-nowrap' : '',
                       column.className ?? '',
+                      column.hide ? HIDE[column.hide] : '',
                     ]
                       .filter(Boolean)
                       .join(' ')}

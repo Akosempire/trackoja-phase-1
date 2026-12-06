@@ -15,7 +15,6 @@ import { FormField } from '../ui/FormField';
 import { SectionHead } from '../ui/SectionHead';
 import { SectionState } from '../ui/StateBlock';
 import { useToast } from '../ui/Toast';
-import { type DefRow } from '../ui/DefList';
 import { tableBleed } from './ui';
 import { APP_NAME } from '../../config/brand';
 import { formatDateTime, formatRelative } from '../../utils/format';
@@ -160,46 +159,40 @@ export function PlatformRolesSection() {
         sortValue: (row) => row.level,
         render: (row) => (
           <div>
-            <StatusBadge status={row.level} />
-            <p className="m-0 text-xs text-ink-3 break-words">
-              {PLATFORM_LEVELS.find((entry) => entry.level === row.level)?.label ?? row.level}
-            </p>
+            <Badge tone="info">{PLATFORM_LEVELS.find((entry) => entry.level === row.level)?.label ?? row.level}</Badge>
           </div>
         ),
       },
       { key: 'status', header: 'Status', sortValue: (row) => row.status, render: (row) => <StatusBadge status={row.status} /> },
       {
         key: 'permissions',
-        header: 'Effective permissions',
+        header: 'Permissions',
         numeric: true,
+        hide: 'narrow',
         sortValue: (row) => row.permissionCount,
         render: (row) => (
           <div>
             <span className="font-medium text-ink break-words">
               {row.level === 'super_admin' ? 'All' : row.permissionCount}
             </span>
-            <p className="m-0 text-xs text-ink-3 break-words">
-              {row.level === 'super_admin' ? 'implicit to the level' : 'granted keys'}
-            </p>
           </div>
         ),
       },
       {
         key: 'developer',
         header: 'Developer mode',
+        hide: 'narrow',
         render: (row) =>
           row.developerMode ? <Badge tone="workspace">active</Badge> : <span className="m-0 block text-xs text-ink-3 break-words">Not granted</span>,
       },
       {
         key: 'granted',
         header: 'Granted',
+        hide: 'phone',
         sortValue: (row) => row.grantedAt,
         render: (row) => (
           <div>
             <span className="font-medium text-ink whitespace-nowrap">{formatRelative(row.grantedAt)}</span>
-            <p className="m-0 text-xs text-ink-3 break-words">
-              {row.grantedByEmail ? `by ${row.grantedByEmail}` : 'no granter recorded'}
-            </p>
             {row.revokedAt && <p className="m-0 text-xs text-ink-3 break-words">Revoked {formatDateTime(row.revokedAt)}</p>}
           </div>
         ),
@@ -209,7 +202,7 @@ export function PlatformRolesSection() {
         header: 'Actions',
         label: '',
         render: (row) => (
-          <div className="data-table-cell-actions flex flex-wrap items-center justify-end gap-2">
+          <div className="data-table-cell-actions flex flex-nowrap items-center justify-end gap-2">
             {row.status === 'active' ? (
               <>
                 <Button
@@ -237,24 +230,18 @@ export function PlatformRolesSection() {
     [],
   );
 
-  const explainerRows: DefRow[] = PLATFORM_LEVELS.map((entry) => ({
-    term: entry.label,
-    value: entry.summary,
-  }));
-
   return (
     <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="platform-roles">
       <SectionHead
         id="platform-roles"
-        title="Platform users and roles"
-        sub={`Who can operate ${APP_NAME} across all customer businesses, and what each of them can do.`}
+        title="Platform team"
+        sub={`People who can run ${APP_NAME} for every business.`}
         actions={
           <Button variant="outline" className="btn-sm" onClick={() => { setAppointOpen(true); setAppointError(null); }}>
             Appoint an admin
           </Button>
         }
       />
-
 
       <SectionState
         loading={loading && accounts.length === 0}
@@ -274,16 +261,6 @@ export function PlatformRolesSection() {
           />
         </div>
       </SectionState>
-
-      <h3 className="m-0 mb-3 mt-6 text-sm font-semibold text-ink">What each level starts with</h3>
-      <dl className="m-0 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {explainerRows.map((row) => (
-          <div key={row.term} className="min-w-0 rounded-lg bg-subtle p-3.5">
-            <dt className="text-[13px] font-semibold text-ink">{row.term}</dt>
-            <dd className="m-0 mt-1 text-[13px] text-ink-2">{row.value}</dd>
-          </div>
-        ))}
-      </dl>
 
       {/* ── Appoint ─────────────────────────────────────────────── */}
       <Dialog
@@ -435,11 +412,6 @@ export function PlatformRolesSection() {
         }
       />
 
-      <p className="m-0 mt-4 text-xs text-ink-3">
-        Every appointment, level change and revocation is written to the audit trail with the reason given. The
-        platform refuses to demote or revoke its last owner, and refuses self-revocation, so the console cannot be
-        locked out of its own administration.
-      </p>
     </section>
   );
 }

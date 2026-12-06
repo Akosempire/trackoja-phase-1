@@ -21,7 +21,6 @@ import { ConfirmDialog, Dialog } from '../../../components/ui/Dialog';
 import { DataTable, type DataTableColumn } from '../../../components/ui/DataTable';
 import { DefList } from '../../../components/ui/DefList';
 import { FormField } from '../../../components/ui/FormField';
-import { MetricStrip } from '../../../components/ui/MetricStrip';
 import { SectionHead } from '../../../components/ui/SectionHead';
 import { StateBlock } from '../../../components/ui/StateBlock';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -513,10 +512,6 @@ function IssueKeyDialog({
         placeholder="Bank transfer reference, receipt number"
         disabled={busy}
       />
-      <p className="m-0 text-xs text-ink-3">
-        Written onto the key row but not returned by list_activation_keys, so it cannot be read back here. Record it
-        wherever the money is reconciled as well.
-      </p>
 
       <label className="flex items-center gap-2 text-sm text-ink-2" htmlFor="issue-sandbox">
         <input
@@ -528,12 +523,6 @@ function IssueKeyDialog({
         />
         Sandbox key — test only, never counts as revenue
       </label>
-      {!developerMode && (
-        <p className="m-0 text-xs text-ink-3">
-          Developer mode is not active, so the server refuses sandbox issuance: &ldquo;Developer mode is required to issue
-          sandbox activation keys&rdquo;. The control stays visible and disabled.
-        </p>
-      )}
 
       {formError && (
         <p className="m-0 text-xs text-danger" role="alert">
@@ -547,7 +536,7 @@ function IssueKeyDialog({
 // ------------------------------------------------------------------- screen
 
 export default function ActivationArea() {
-  const { can, access, environment } = usePlatform();
+  const { can, access } = usePlatform();
   const toast = useToast();
 
   const allowed = can(MANAGE_PERMISSION);
@@ -614,11 +603,11 @@ export default function ActivationArea() {
       {
         key: 'product',
         header: 'Product',
+        hide: 'narrow',
         sortValue: (key) => key.productName,
         render: (key) => (
           <div>
             <span className="font-medium text-ink break-words">{key.productName}</span>
-            <p className="m-0 font-mono text-xs text-ink-3 break-words">{key.productKey}</p>
           </div>
         ),
       },
@@ -657,7 +646,6 @@ export default function ActivationArea() {
                 <>
                   {' '}
                   <Badge tone="warning">past its window</Badge>
-                  <p className="m-0 text-xs text-ink-3 break-words">Nothing sweeps keys; still reads Issued.</p>
                 </>
               )}
             </div>
@@ -715,12 +703,14 @@ export default function ActivationArea() {
       {
         key: 'sandbox',
         header: 'Environment',
+        hide: 'narrow',
         sortValue: (key) => (key.isSandbox ? 'sandbox' : 'live'),
         render: (key) => <Badge tone={key.isSandbox ? 'workspace' : 'neutral'}>{key.isSandbox ? 'sandbox' : 'live'}</Badge>,
       },
       {
         key: 'issued',
         header: 'Issued',
+        hide: 'narrow',
         sortValue: (key) => key.createdAt,
         render: (key) => (
           <div>
@@ -756,17 +746,13 @@ export default function ActivationArea() {
     );
   }
 
-  const lapsedCount = keys.rows.filter((key) => key.status === 'issued' && (daysUntil(key.validUntil) ?? 1) < 0).length;
-  const sandboxCount = keys.rows.filter((key) => key.isSandbox).length;
   const filtersActive = Boolean(productFilter || statusFilter);
 
   return (
     <>
       <PlatformPageHead
         area={AREA}
-        description={`Signed in as ${
-          access?.isSuperAdmin ? 'platform owner' : 'platform admin'
-        } in ${environment.label.toLowerCase()}.`}
+        description="Keys that turn a payment into access."
         actions={
           <>
             <RefreshButton onClick={load} loading={keys.loading} />
@@ -777,31 +763,11 @@ export default function ActivationArea() {
         }
       />
 
-      {/* ── Keys ──────────────────────────────────────────────────── */}
-        <MetricStrip
-          metrics={[
-            { id: 'shown', label: 'Keys shown', value: formatNumber(keys.rows.length) },
-            {
-              id: 'lapsed',
-              label: 'Past validity',
-              value: lapsedCount > 0 ? formatNumber(lapsedCount) : 'None',
-              foot: lapsedCount > 0 ? 'still marked Issued' : undefined,
-              tone: lapsedCount > 0 ? 'warning' : 'muted',
-            },
-            {
-              id: 'sandbox',
-              label: 'Sandbox keys',
-              value: sandboxCount > 0 ? formatNumber(sandboxCount) : 'None',
-              tone: 'muted',
-            },
-          ]}
-        />
-
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="activation-keys">
         <SectionHead
           id="activation-keys"
           title="Activation keys"
-          sub="Newest first. Codes are masked by the server."
+          sub="Newest first."
           actions={
             <div className="flex flex-wrap gap-2">
               <button
@@ -922,9 +888,6 @@ export default function ActivationArea() {
           </div>
         )}
 
-        <p className="m-0 text-xs text-ink-3">
-          Newest {formatNumber(limit)} rows; no offset and no total, so there is no page count.
-        </p>
       </section>
 
       {/* ── How a key becomes access ──────────────────────────────── */}

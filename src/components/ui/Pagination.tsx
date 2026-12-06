@@ -34,11 +34,13 @@ export function Pagination({
   if (knownTotal === 0) {
     status = `No ${noun}`;
   } else if (knownTotal === null) {
-    // Say the count is not available rather than implying these are all of them.
-    status = `${noun[0].toUpperCase()}${noun.slice(1)}`;
+    status = '';
   } else {
     status = `Showing ${first.toLocaleString()}–${Math.min(last, knownTotal).toLocaleString()} of ${knownTotal.toLocaleString()} ${noun}`;
   }
+
+  // one page only: nothing to page through, and no unknown count to state
+  if (cannotGoBack && cannotGoForward && knownTotal === null) return null;
 
   return (
     <div className="pager mt-4 flex flex-wrap items-center justify-between gap-3">

@@ -121,8 +121,7 @@ export default function BusinessesArea() {
             <Link className="font-medium text-ink no-underline break-words hover:text-brand-ink hover:underline" to={`/platform/businesses/${row.orgId}`}>
               {row.name}
             </Link>
-            <p className="m-0 text-xs text-ink-3 break-words">{row.ownerEmail ?? 'No owner email'}</p>
-            <p className="m-0 text-xs text-ink-3 break-words">{categoryLabel(row.businessCategory)}</p>
+            <p className="m-0 text-xs text-ink-3 break-words">{row.ownerEmail ?? 'No owner email'} · {categoryLabel(row.businessCategory)}</p>
           </div>
         ),
       },
@@ -133,7 +132,6 @@ export default function BusinessesArea() {
         render: (row) => (
           <div>
             <span className="font-medium text-ink break-words">{row.planName ?? 'No plan'}</span>
-            <p className="m-0 text-xs text-ink-3 break-words">{row.productName}</p>
           </div>
         ),
       },
@@ -150,7 +148,6 @@ export default function BusinessesArea() {
                 <Badge tone="workspace">sandbox</Badge>
               </>
             )}
-            <p className="m-0 text-xs text-ink-3 break-words">Billing: {row.billingStatus ?? '—'}</p>
           </div>
         ),
       },
@@ -158,6 +155,7 @@ export default function BusinessesArea() {
         key: 'seats',
         header: 'Seats',
         numeric: true,
+        hide: 'phone',
         sortValue: (row) => row.seatUsed,
         render: (row) => (
           <div>
@@ -193,12 +191,14 @@ export default function BusinessesArea() {
         key: 'stores',
         header: 'Stores',
         numeric: true,
+        hide: 'narrow',
         sortValue: (row) => row.storeCount,
         render: (row) => formatNumber(row.storeCount),
       },
       {
         key: 'created',
         header: 'Signed up',
+        hide: 'phone',
         sortValue: (row) => row.createdAt,
         render: (row) => (
           <div>
@@ -231,10 +231,10 @@ export default function BusinessesArea() {
 
 
       <Card aria-labelledby="businesses-title">
-        <SectionHead id="businesses-title" title={`Businesses${visibleRows.length > 0 ? ` (${visibleRows.length})` : ''}`} sub="Find a business by name, owner email or slug, then open it for detail." />
+        <SectionHead id="businesses-title" title={`Businesses${visibleRows.length > 0 ? ` (${visibleRows.length})` : ''}`} />
 
         <form
-          className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]"
+          className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_auto]"
           onSubmit={(event) => {
             event.preventDefault();
             setFilter('q', searchDraft.trim());
@@ -262,7 +262,7 @@ export default function BusinessesArea() {
               value={productKey}
               onChange={(event) => setFilter('product', event.target.value)}
             >
-              <option value="">All products</option>
+              <option value="">All</option>
               {products.map((product) => (
                 <option key={product.key} value={product.key}>
                   {product.name}
@@ -273,7 +273,7 @@ export default function BusinessesArea() {
 
           <div className="flex min-w-0 flex-col gap-1.5">
             <label className="text-[13px] font-medium text-ink-2" htmlFor="business-access">
-              Access status
+              Access
             </label>
             <select
               id="business-access"
@@ -281,7 +281,7 @@ export default function BusinessesArea() {
               value={status}
               onChange={(event) => setFilter('status', event.target.value)}
             >
-              <option value="">Any access status</option>
+              <option value="">All</option>
               {ENTITLEMENT_STATUSES.map((value) => (
                 <option key={value} value={value}>
                   {value.replace(/_/g, ' ')}
@@ -292,7 +292,7 @@ export default function BusinessesArea() {
 
           <div className="flex min-w-0 flex-col gap-1.5">
             <label className="text-[13px] font-medium text-ink-2" htmlFor="business-billing">
-              Billing status
+              Billing
             </label>
             <select
               id="business-billing"
@@ -300,7 +300,7 @@ export default function BusinessesArea() {
               value={billing}
               onChange={(event) => setFilter('billing', event.target.value)}
             >
-              <option value="">Any billing status</option>
+              <option value="">All</option>
               {BILLING_STATUSES.map((value) => (
                 <option key={value} value={value}>
                   {value.replace(/_/g, ' ')}
@@ -328,11 +328,6 @@ export default function BusinessesArea() {
           )}
           </div>
         </form>
-        {billing && (
-          <p className="m-0 mt-3 text-xs text-ink-3">
-            Billing status is filtered in this browser, so a page can show fewer rows than the page size.
-          </p>
-        )}
         <div className="mt-5">
         {error ? (
           <StateBlock
@@ -378,9 +373,6 @@ export default function BusinessesArea() {
         </div>
       </Card>
 
-      {/* Platform accounts live in this area because it is the one named for
-          users; the ten-area structure deliberately does not gain an eleventh.
-          The component renders nothing unless the operator can manage users. */}
       <PlatformRolesSection />
     </>
   );

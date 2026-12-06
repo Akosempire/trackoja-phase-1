@@ -292,15 +292,15 @@ export default function BusinessDetailArea() {
   ];
 
   const paymentColumns: DataTableColumn<Record<string, unknown>>[] = [
+    { key: 'created', header: 'Recorded', render: (row) => formatDateTime(str(row, 'created_at')) },
+    { key: 'status', header: 'Status', render: (row) => <StatusBadge status={str(row, 'status')} /> },
+    { key: 'reference', header: 'Reference', render: (row) => <span className="font-mono text-[0.92em]">{str(row, 'reference') ?? '—'}</span> },
     {
       key: 'amount',
       header: 'Amount',
       numeric: true,
       render: (row) => formatMoney(num(row, 'amount')),
     },
-    { key: 'status', header: 'Status', render: (row) => <StatusBadge status={str(row, 'status')} /> },
-    { key: 'reference', header: 'Reference', render: (row) => <span className="font-mono text-[0.92em]">{str(row, 'reference') ?? '—'}</span> },
-    { key: 'created', header: 'Recorded', render: (row) => formatDateTime(str(row, 'created_at')) },
   ];
 
   const noteEntries: TimelineEntry[] = (detail?.supportNotes ?? []).map((note, index) => ({
@@ -341,11 +341,10 @@ export default function BusinessDetailArea() {
           operator would expect here cannot be offered. Saying so is the honest
           alternative to a disabled button with no explanation. */}
 
-            <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 lg:gap-6">
+            <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-6">
 <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0">
         <SectionHead
           title="Business"
-          sub="Identity and billing"
           actions={
             can('platform:manage_payments') && (
               <Button variant="outline" className="btn-sm" onClick={() => setAdjustOpen(true)}>
@@ -359,8 +358,7 @@ export default function BusinessDetailArea() {
 
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0">
         <SectionHead
-          title="Access & entitlement"
-          sub="What grants access. The seat limit is enforced against it."
+          title="Access"
         />
         {subscriptionRows.length > 0 ? (
           <>
@@ -408,7 +406,7 @@ export default function BusinessDetailArea() {
       </section>
       </div>
 
-            <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 lg:gap-6">
+            <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-6">
 <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0">
         <SectionHead title="Stores" />
         <div className={tableBleed}>
@@ -430,7 +428,6 @@ export default function BusinessDetailArea() {
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0">
         <SectionHead
           title={`Staff (${formatNumber(seatUsed)} seats used)`}
-          sub="Across this business's stores"
         />
         <div className={tableBleed}>
           <DataTable
@@ -446,7 +443,7 @@ export default function BusinessDetailArea() {
       </div>
 
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0">
-        <SectionHead title="Payments" sub="Most recent first" />
+        <SectionHead title="Payments" />
         <div className={tableBleed}>
           <DataTable
             columns={paymentColumns}
@@ -459,11 +456,10 @@ export default function BusinessDetailArea() {
         </div>
       </section>
 
-            <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 lg:gap-6">
+            <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-6">
 <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0">
         <SectionHead
           title="Support history"
-          sub="Append-only. A correction is another note."
           actions={
             can('platform:support') && (
               <Button variant="outline" className="btn-sm" onClick={() => setNoteOpen(true)}>
@@ -478,10 +474,9 @@ export default function BusinessDetailArea() {
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0">
         <SectionHead
           title="Subscription changes"
-          sub="Manual changes, with the reason given"
           actions={
             can('platform:manage_payments') && (
-              <Button variant="ghost" className="btn-sm" onClick={() => setAdjustOpen(true)}>
+              <Button variant="outline" className="btn-sm" onClick={() => setAdjustOpen(true)}>
                 Record a change
               </Button>
             )

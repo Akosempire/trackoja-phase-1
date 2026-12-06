@@ -277,20 +277,19 @@ export default function AuditArea() {
         render: (row) => (
           <div>
             <span className="font-medium text-ink break-words">{humaniseToken(row.action)}</span>
-            <p className="m-0 font-mono text-xs text-ink-3 break-words">{row.action}</p>
           </div>
         ),
       },
       {
         key: 'resource',
         header: 'Resource',
+        hide: 'narrow',
         sortValue: (row) => row.resourceType,
         render: (row) => (
           <div>
             <span className="font-medium text-ink break-words">{row.resourceName ?? humaniseToken(row.resourceType)}</span>
             <p className="m-0 text-xs text-ink-3 break-words">
               {humaniseToken(row.resourceType)}
-              {row.resourceId ? ` · ${row.resourceId}` : ''}
             </p>
           </div>
         ),
@@ -306,12 +305,6 @@ export default function AuditArea() {
         header: 'Status',
         sortValue: (row) => row.status ?? '',
         render: (row) => <StatusBadge status={row.status} />,
-      },
-      {
-        key: 'environment',
-        header: 'Environment (this session)',
-        nowrap: true,
-        render: () => <EnvironmentBadge environment={environment} />,
       },
       {
         key: 'detail',
@@ -368,7 +361,7 @@ export default function AuditArea() {
     <>
       <PlatformPageHead
         area={AREA}
-        description={`Search changes by actor, action, business and date.`}
+        description="Every change made in the console, newest first."
         actions={<RefreshButton onClick={load} loading={loading} />}
       />
 
@@ -379,7 +372,6 @@ export default function AuditArea() {
         <SectionHead
           id="audit-filters"
           title="Filter the trail"
-          sub="Dates cover whole days in this browser’s timezone."
         />
 
         <form
@@ -585,7 +577,6 @@ export default function AuditArea() {
         <SectionHead
           id="audit-table"
           title="Audit entries"
-          sub="Newest first. The page count covers the whole filtered set."
         />
 
         {error ? (
@@ -641,10 +632,6 @@ export default function AuditArea() {
           </>
         )}
 
-        <p className="m-0 mt-0.5 text-[13px] text-ink-3">
-          An actor of &ldquo;Not recorded&rdquo; means the row has no actor id: a server-side action, or an account since
-          deleted.
-        </p>
       </section>
 
       {/* ── Coverage ────────────────────────────────────────────────── */}

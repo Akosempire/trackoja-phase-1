@@ -154,7 +154,7 @@ export function PlatformSideNav({ mobile = false, onClose, onLogout, loggingOut 
         )}
       </nav>
 
-      {!compact && (
+      {!compact && environment.mismatch && (
         <div className="px-3 pb-2">
           <EnvironmentMarker environment={environment} />
         </div>
