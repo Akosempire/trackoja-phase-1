@@ -8,7 +8,6 @@ import {
 } from '../../../services/platformAdmin.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
 import {
-  AreaCoverage,
   PermissionDenied,
   PlatformPageHead,
   RefreshButton,
@@ -246,7 +245,6 @@ export default function SupportArea() {
         }
       />
 
-      <AreaCoverage gaps={AREA.gaps} title="What this page cannot do yet" />
 
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
       <Card aria-labelledby="support-business-title">
@@ -395,15 +393,6 @@ export default function SupportArea() {
           />
         ) : selected ? (
           <>
-            <div className="mb-5 flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-brand-line bg-brand-soft/60">
-              <div>
-                <p className="m-0 text-sm font-semibold text-ink">Notes are append-only</p>
-                <p className="m-0 text-[13px] text-ink-2">
-                  There is no edit and no delete path, so a correction means another note — the original stays
-                  in the history.
-                </p>
-              </div>
-            </div>
 
             {notesLoading ? (
               <div className="py-1" role="status" aria-label="Loading notes">

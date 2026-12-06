@@ -11,7 +11,6 @@ import {
 } from '../../../services/platformAdmin.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
 import {
-  AreaCoverage,
   PermissionDenied,
   PlatformPageHead,
   RefreshButton,
@@ -21,7 +20,6 @@ import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog, Dialog } from '../../../components/ui/Dialog';
 import { DataTable, type DataTableColumn } from '../../../components/ui/DataTable';
 import { DefList } from '../../../components/ui/DefList';
-import { Disclosure } from '../../../components/ui/Disclosure';
 import { FormField } from '../../../components/ui/FormField';
 import { MetricStrip } from '../../../components/ui/MetricStrip';
 import { SectionHead } from '../../../components/ui/SectionHead';
@@ -39,92 +37,6 @@ const MANAGE_PERMISSION = 'platform:manage_activation';
 const KEY_STATUSES = ['issued', 'redeemed', 'expired', 'revoked'] as const;
 
 const LIMIT_OPTIONS = [25, 50, 100, 200] as const;
-
-/**
- * The verbs redeem_activation_key raises, quoted word for word.
- *
- * They are the customer's errors rather than this screen's — the console issues
- * and revokes, it never redeems — but they are listed here because "the key does
- * not work" is the support call this screen exists to answer, and paraphrasing
- * them would hide the one detail that identifies the cause. Source:
- * 20260926000071_platform_activation_support_functions.sql, lines 144-194.
- */
-const REDEMPTION_FAILURES: { message: string; means: string }[] = [
-  {
-    message: 'That activation key is not valid',
-    means: 'No key matches the code: mistyped, or from another environment.',
-  },
-  {
-    message: 'That activation key has already been used',
-    means: 'Already redeemed; one-shot. Renew with a new key or an extend_expiry adjustment.',
-  },
-  {
-    message: 'That activation key is no longer usable',
-    means: 'Revoked or expired. Revocation usually follows a refund.',
-  },
-  {
-    message: 'That activation key is not active yet',
-    means: 'valid_from is in the future: a key written outside this screen.',
-  },
-  {
-    message: 'That activation key has expired',
-    means: 'valid_until has passed; nothing sweeps keys, so it reads Issued above.',
-  },
-  {
-    message: 'That activation key was issued for a different business',
-    means: 'Bound to another organisation; a bound key cannot be redirected.',
-  },
-  {
-    message: 'A sandbox key can only activate a sandbox business, and a live key only a live business',
-    means: 'The key and the redeeming business disagree about sandbox.',
-  },
-  {
-    message: 'Only the business owner can redeem an activation key',
-    means: 'A staff member tried; the owner must enter the code.',
-  },
-  {
-    message: 'Your account belongs to more than one business. Select a store before redeeming an activation key',
-    means: 'The account is not tied to exactly one business.',
-  },
-  {
-    message: 'No business is linked to your account',
-    means: 'The account has no organisation: signup unfinished, or the owner was removed.',
-  },
-];
-
-/**
- * Capabilities with no backend behind them.
- *
- * Each is verified against the migrations rather than assumed, and each is stated
- * in the interface so nothing here looks like a control that was merely hidden.
- */
-const NOT_BUILT: { title: string; detail: string }[] = [
-  {
-    title: 'No key re-display',
-    detail:
-      'A key is never returned again: the list masks it from right(key_code, 4).',
-  },
-  {
-    title: 'No validity extension',
-    detail: 'Nothing extends valid_until after issuance.',
-  },
-  {
-    title: 'No expiry sweep',
-    detail: 'Nothing sets a key to expired; a lapsed key still reads Issued.',
-  },
-  {
-    title: 'No per-key event history endpoint',
-    detail: 'Key events are recorded but no endpoint returns them.',
-  },
-  {
-    title: 'No bulk issue',
-    detail: 'One key per call, from outside this console.',
-  },
-  {
-    title: 'No approval workflow',
-    detail: 'Keys become redeemable immediately; nothing reviews them.',
-  },
-];
 
 // ------------------------------------------------------------------ helpers
 
@@ -526,7 +438,6 @@ function IssueKeyDialog({
             <SearchInput className="mb-0" aria-label="Search businesses"
               id="issue-business-search"
 
-
               value={businessQuery}
               placeholder="Search by name, owner email or slug"
               onChange={(event) => setBusinessQuery(event.target.value)}
@@ -866,8 +777,6 @@ export default function ActivationArea() {
         }
       />
 
-      <AreaCoverage gaps={AREA.gaps} title="What this page cannot do yet" />
-
       {/* ── Keys ──────────────────────────────────────────────────── */}
         <MetricStrip
           metrics={[
@@ -917,7 +826,6 @@ export default function ActivationArea() {
             </div>
           }
         />
-
 
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-0 flex-col gap-1.5">
@@ -971,7 +879,6 @@ export default function ActivationArea() {
           )}
         </div>
 
-
         {keys.error ? (
           isPermissionDenied(keys.error) ? (
             <StateBlock
@@ -1018,114 +925,13 @@ export default function ActivationArea() {
         <p className="m-0 text-xs text-ink-3">
           Newest {formatNumber(limit)} rows; no offset and no total, so there is no page count.
         </p>
-        <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-warn/30 bg-warn-soft">
-          <div>
-            <p className="m-0 text-sm font-semibold text-ink">Two columns are not readable from here</p>
-            <p className="m-0 text-[13px] text-ink-2">
-              payment_reference is written at issue but not returned by list_activation_keys; bound_email and
-              subscription_transaction_id are never written, so they are left out.
-            </p>
-          </div>
-        </div>
       </section>
 
       {/* ── How a key becomes access ──────────────────────────────── */}
-      <Disclosure summary="How activation interacts with subscription status"><section className="min-w-0 [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="activation-model">
-        <h2 id="activation-model" className="sr-only">How activation interacts with subscription status</h2>
-        <Disclosure summary="How a key becomes access">
-          <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-            <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-              <div>
-                <p className="m-0 text-sm font-medium text-ink break-words">The entitlement is the access, not the key</p>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">
-                  organization_products grants access; the seat-limit trigger reads it.
-                </p>
-              </div>
-            </li>
-            <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-              <div>
-                <p className="m-0 text-sm font-medium text-ink break-words">Redemption upserts that row</p>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">
-                  Status active, prices snapshotted from the plan, seat limit from the key. An existing deal is
-                  overwritten, not stacked.
-                </p>
-              </div>
-            </li>
-            <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-              <div>
-                <p className="m-0 text-sm font-medium text-ink break-words">The key&rsquo;s expiry becomes the entitlement&rsquo;s expiry</p>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">
-                  Extending access means an extend_expiry adjustment; the key cannot be edited.
-                </p>
-              </div>
-            </li>
-            <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-              <div>
-                <p className="m-0 text-sm font-medium text-ink break-words">The seat limit travels with the key</p>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">
-                  Captured at issue; a later plan edit cannot widen it.
-                </p>
-              </div>
-            </li>
-            <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-              <div>
-                <p className="m-0 text-sm font-medium text-ink break-words">An unbound key is bound by whoever redeems it</p>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">The first business to redeem it wins; the key then closes.</p>
-              </div>
-            </li>
-            <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-              <div>
-                <p className="m-0 text-sm font-medium text-ink break-words">Only the owner of a single business can redeem</p>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">
-                  They must also agree about sandbox. This screen never redeems.
-                </p>
-              </div>
-            </li>
-          </ul>
-        </Disclosure>
-      </section>
-      </Disclosure>
 
       {/* ── Failure states ────────────────────────────────────────── */}
-      <Disclosure summary="When a redemption fails"><section className="min-w-0 [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="activation-failures">
-        <h2 id="activation-failures" className="sr-only">When a redemption fails</h2>
-        <Disclosure summary="The exact sentences a customer sees">
-          <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-            {REDEMPTION_FAILURES.map((failure) => (
-              <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={failure.message}>
-                <div>
-                  <p className="m-0 text-sm font-medium text-ink break-words">&ldquo;{failure.message}&rdquo;</p>
-                  <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">{failure.means}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Disclosure>
-        <p className="m-0 text-xs text-ink-3">The issue form above refuses the same conditions.</p>
-      </section>
-      </Disclosure>
 
       {/* ── Not built yet ─────────────────────────────────────────── */}
-      <Disclosure summary="Not built yet"><section className="min-w-0 [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="activation-not-built">
-        <h2 id="activation-not-built" className="sr-only">Not built yet</h2>
-        <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-          {NOT_BUILT.map((item) => (
-            <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={item.title}>
-              <div>
-                <p className="m-0 text-sm font-medium text-ink break-words">
-                  {item.title} <StatusBadge status="not_configured" />
-                </p>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">{item.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p className="m-0 text-xs text-ink-3">
-          Gated on <span className="font-mono text-[0.92em]">{MANAGE_PERMISSION}</span> in the database, so hiding a control is never the
-          control. The audit trail records only the last four characters.
-        </p>
-      </section>
-      </Disclosure>
 
       <IssueKeyDialog
         open={issueOpen}

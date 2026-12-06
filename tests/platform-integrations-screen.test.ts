@@ -3,14 +3,14 @@ import { act, createElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import IntegrationsArea from '../src/pages/platform/areas/IntegrationsArea';
+import { IntegrationsSection } from '../src/components/platform/IntegrationsSection';
 
 vi.mock('../src/hooks/useBillingAvailability', () => ({ useBillingAvailability: () => ({ billing: null, error: null, reload: vi.fn() }) }));
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
 
 vi.mock('../src/components/platform/PlatformContext', () => ({
-  usePlatform: () => ({ environment: { label: 'Production' }, can: () => true }),
+  usePlatform: () => ({ environment: { label: 'Production' }, can: () => true, access: { isSuperAdmin: true } }),
 }));
 // the Keys section has its own tests (integration-keys.test.ts)
 vi.mock('../src/components/platform/IntegrationKeys', () => ({ IntegrationKeys: () => null }));
@@ -26,7 +26,7 @@ async function renderScreen() {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root?.render(createElement(MemoryRouter, {}, createElement(IntegrationsArea))));
+  await act(async () => root?.render(createElement(MemoryRouter, {}, createElement(IntegrationsSection))));
   return host;
 }
 
@@ -38,16 +38,15 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('platform integrations screen', () => {
-  it('shows real merchant diagnostics and concise service setup without the obsolete read-only specification', async () => {
+describe('integrations section in settings', () => {
+  it('shows real merchant diagnostics without the long explanations', async () => {
     mocks.rpc.mockResolvedValue({ data: { liveConnections: 2, liveTransactionsToday: 3 }, error: null });
     const screen = await renderScreen();
 
     expect(mocks.rpc).toHaveBeenCalledWith('platform_moniepoint_health');
     const terms = Array.from(screen.querySelectorAll('dt'));
     expect(terms.find((term) => term.textContent === 'Live merchant connections')?.nextElementSibling?.textContent).toBe('2');
-    expect(screen.querySelectorAll('section[aria-labelledby="integrations-services"] tbody tr')).toHaveLength(3);
-    expect(screen.textContent).toContain('No webhook delivery history');
+    expect(screen.textContent).not.toContain('No webhook delivery history');
     expect(screen.textContent).not.toContain('The write path does not exist');
     expect(screen.textContent).not.toContain('CREATE TABLE');
   });

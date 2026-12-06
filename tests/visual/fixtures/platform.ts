@@ -107,7 +107,8 @@ export default (mock: Mock) => {
     invoiceNumber: status === 'success' ? `INV-${ref.slice(-4)}` : null, receiptNumber: status === 'success' ? `RCT-${ref.slice(-4)}` : null, subscriptionStatus: 'active', entitlementStatus: 'active', entitlementExpiresAt: ahead(20), auditEventCount: 2, webhookEventCount: 1, ...extra,
   });
   mock('PlatformAdminService', 'listCommercialTransactions', [
-    trx('TRX-88213', 1, 'success', 22500, 12 * DAY), trx('TRX-88240', 2, 'success', 45000, 6 * DAY, { planName: 'Growth' }), trx('TRX-88251', 4, 'failed', 22500, 45), trx('TRX-88262', 6, 'pending', 22500, 20),
+    trx('TRX-88213', 1, 'success', 22500, 12 * DAY), trx('TRX-88240', 2, 'success', 22500, 6 * DAY, { planName: 'Growth' }), trx('TRX-88244', 3, 'success', 22500, 3 * DAY, { planName: 'Growth' }),
+    trx('TRX-88247', 5, 'success', 22500, 20 * DAY), trx('TRX-88249', 6, 'success', 22500, 26 * DAY), trx('TRX-88251', 4, 'failed', 22500, 45), trx('TRX-88262', 6, 'pending', 22500, 20),
   ]);
   mock('PlatformAdminService', 'listAdjustments', [
     { id: 'adj-1', orgId: 'org-1', orgName: 'Mama Put Kitchen', adjustmentType: 'extend', reason: 'Goodwill after outage', previousValues: null, newValues: { days: 7 }, performedByEmail: 'ops@usetally.example', isSandbox: false, createdAt: iso(20 * DAY) },

@@ -5,14 +5,11 @@ import { btn } from '../../../components/kit';
 import { PlatformService } from '../../../services/platform.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
 import {
-  AreaCoverage,
   PermissionDenied,
   PlatformPageHead,
   RefreshButton,
 } from '../../../components/platform/PlatformPageHead';
 import { DataTable, type DataTableColumn } from '../../../components/ui/DataTable';
-import { DefList } from '../../../components/ui/DefList';
-import { Disclosure } from '../../../components/ui/Disclosure';
 import { SectionHead } from '../../../components/ui/SectionHead';
 import { StateBlock } from '../../../components/ui/StateBlock';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -97,62 +94,6 @@ function useHealthData(enabled: boolean) {
 
   return { health, recentErrors, failed, loadedAt, loading, reload: load };
 }
-
-/**
- * Signals that are declared here rather than fetched: nothing measures any of
- * them, so there is no endpoint to call and no row to read. Listing them is the
- * point — the absence has to be as visible as the four numbers that do exist.
- */
-const UNINSTRUMENTED_SIGNALS: { key: string; name: string; meaning: string; needed: string }[] = [
-  {
-    key: 'uptime',
-    name: 'Application uptime',
-    meaning: 'Whether the API and the web application are reachable at all.',
-    needed:
-      'An external probe writing a check result on a schedule. Nothing in this repository pings anything, so an outage is discovered by a user.',
-  },
-  {
-    key: 'api_error_rate',
-    name: 'API error rate and latency',
-    meaning: 'The share of requests failing server-side, and how slow the successful ones are.',
-    needed:
-      'Request-level telemetry with a p95 latency series. Postgres has no such table here, and Edge Function logs are not queryable from this database.',
-  },
-  {
-    key: 'database',
-    name: 'Database connectivity',
-    meaning: 'Whether the database the whole product depends on is accepting connections.',
-    needed:
-      'A probe that connects and records the result — the obvious one is circular, because these counters are themselves a database query.',
-  },
-  {
-    key: 'auth_failures',
-    name: 'Authentication failures',
-    meaning: 'Failed sign-ins and refused permissions, where credential stuffing would first show.',
-    needed:
-      'A record of refused authentication. Permission denials leave no audit row today, and Supabase Auth logs live outside this database.',
-  },
-  {
-    key: 'background_jobs',
-    name: 'Background jobs',
-    meaning: 'Whether the sweeps and scheduled work the platform depends on actually ran.',
-    needed: 'A job_runs table and a scheduler to write to it. Nothing schedules anything.',
-  },
-  {
-    key: 'webhooks',
-    name: 'Webhook processing',
-    meaning: 'Whether provider webhooks are arriving, verifying and being processed.',
-    needed:
-      'A webhook_events ledger written by paystack-webhook and opay-webhook. Both discard unknown events and never persist a signature failure, so a broken webhook looks identical to a quiet one.',
-  },
-  {
-    key: 'email',
-    name: 'Email delivery',
-    meaning: 'Whether verification and notification email is being accepted and delivered.',
-    needed:
-      'A sender and its delivery results. There is no application email sender in this repository, and SMTP is configured in the Supabase project outside this database.',
-  },
-];
 
 /**
  * Grade for a real counter.
@@ -260,18 +201,7 @@ export default function HealthArea() {
       ),
     ];
 
-    const absent: SignalRow[] = UNINSTRUMENTED_SIGNALS.map((signal) => ({
-      key: signal.key,
-      name: signal.name,
-      meaning: signal.meaning,
-      status: 'not_instrumented',
-      // The literal words, not a dash and not a zero: a zero is a measurement.
-      reading: <span className="m-0 block text-xs text-ink-3 break-words">Not configured</span>,
-      checked: <span className="m-0 block text-xs text-ink-3 break-words">Never</span>,
-      diagnostics: <span className="m-0 block text-xs text-ink-3 break-words">No route</span>,
-    }));
-
-    return [...real, ...absent];
+    return real;
   }, [health, loading, loadedAt]);
 
   const signalColumns = useMemo<DataTableColumn<SignalRow>[]>(
@@ -411,7 +341,7 @@ export default function HealthArea() {
     <>
       <PlatformPageHead
         area={AREA}
-        description="What is measured, what is not, and what that leaves unknown."
+        description="Failed payments and events, and businesses that need a look."
         actions={<RefreshButton onClick={() => void reload()} loading={loading} />}
       />
 
@@ -420,21 +350,18 @@ export default function HealthArea() {
           <div>
             <p className="m-0 text-sm font-semibold text-ink">Some readings could not be loaded</p>
             <p className="m-0 text-[13px] text-ink-2">
-              {failed.length} of 2 sources failed to return ({failed.join(', ')}). The figures below are
-              partial; the missing source is unknown rather than zero.
+              Some figures below may be missing. Refresh to try again.
             </p>
           </div>
         </div>
       )}
-
-      <AreaCoverage gaps={AREA.gaps} title="What this page cannot measure yet" />
 
       {/* ── Signals ───────────────────────────────────────────────── */}
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="health-signals">
         <SectionHead
           id="health-signals"
           title="Signals"
-          sub="Four are read from the database; seven are not measured at all. Last checked is the browser clock at page load — the server timestamps nothing."
+          sub="Read each time you open or refresh this page."
         />
         <div className={tableBleed}>
           <DataTable
@@ -444,76 +371,18 @@ export default function HealthArea() {
             stacked
             loading={loading}
             skeletonRows={6}
-            caption="Platform health signals, instrumented and uninstrumented"
+            caption="Platform health signals"
           />
         </div>
 
-        <p className="m-0 text-xs text-ink-3">
-          OK on a counter means no matching row was written, not that the platform is healthy. Unknown means
-          no value has been read yet — a blank is not a zero.
-        </p>
-
-        <Disclosure summary="How to read the statuses">
-          <DefList
-            rows={[
-              {
-                term: 'ok',
-                value: 'The query answered and the counter is zero — "no matching row", not "the platform is healthy".',
-              },
-              {
-                term: 'degraded',
-                value:
-                  'The query answered and the counter is above zero. Not a breached threshold: no threshold exists to breach.',
-              },
-              {
-                term: 'failing',
-                value:
-                  'Kept in the vocabulary for a real alerting rule. Nothing sets it today, because nothing compares a measurement to a limit.',
-              },
-              {
-                term: 'not_instrumented',
-                value:
-                  'Nothing measures this signal — no endpoint, no table and no probe. Shown as Not configured and never as ok.',
-              },
-              {
-                term: 'unknown',
-                value: 'No value has been read: the query has not returned yet, or it failed. A blank is not a zero.',
-              },
-            ]}
-          />
-        </Disclosure>
-
-        <Disclosure summary="What each missing signal would need">
-          <DefList
-            rows={UNINSTRUMENTED_SIGNALS.map((signal) => ({
-              term: signal.name,
-              value: signal.needed,
-            }))}
-          />
-        </Disclosure>
       </section>
-
-      {/* ── The limit of the four real counters ───────────────────── */}
-      <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-danger/30 bg-danger-soft">
-        <div>
-          <p className="m-0 text-sm font-semibold text-ink">&quot;0 failed events&quot; is not proof of health</p>
-          <p className="m-0 text-[13px] text-ink-2">
-            The four counters come from <span className="font-mono text-[0.92em]">get_platform_system_health()</span>:
-            audit and subscription rows with <span className="font-mono text-[0.92em]">status = &apos;failed&apos;</span> over a
-            fixed 24-hour window, plus two current billing-state counts. Almost nothing in this application
-            writes that status, so zeros are the normal reading and mean only that no row was written. A job
-            that never ran, a webhook never delivered and an email never sent leave no trace. Treat these
-            four numbers as a floor on known failures.
-          </p>
-        </div>
-      </div>
 
       {/* ── Recent failures, grouped ──────────────────────────────── */}
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="health-failures">
         <SectionHead
           id="health-failures"
           title="Recent failed events, grouped"
-          sub={`Grouped in the browser from the most recent ${formatNumber(RECENT_ERROR_LIMIT)} audit rows with status failed or attempted.`}
+          sub="The latest failed or attempted actions, grouped."
           actions={
             <Link className={btn('ghost', 'sm')} to="/platform/audit?status=failed">
               Open audit logs
@@ -546,175 +415,15 @@ export default function HealthArea() {
                   <StateBlock
                     variant="empty"
                     title="No failed or attempted audit rows"
-                    body="The query returned no rows. Given how little writes a failed status, this is the expected reading and is not evidence that nothing failed."
+                    body="Nothing has failed recently."
                   />
                 }
               />
             </div>
-            <p className="m-0 text-xs text-ink-3">
-              Occurrences are counted within those {formatNumber(RECENT_ERROR_LIMIT)} rows, not over a
-              period: <span className="font-mono text-[0.92em]">list_platform_recent_errors</span> accepts a limit and no date
-              range. The 24-hour figures above come from a different query and the two will not agree.
-            </p>
           </>
         )}
       </section>
 
-      {/* ── Incidents ─────────────────────────────────────────────── */}
-      <Disclosure summary="Incidents"><section className="min-w-0 [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="health-incidents">
-        <h2 id="health-incidents" className="sr-only">Incidents</h2>
-
-        <StateBlock
-          variant="unavailable"
-          title="Not configured"
-          body={
-            <>
-              There is no incident table, so there is nothing to acknowledge, assign or resolve — and no
-              incident list is rendered, because an empty list would read as &quot;no incidents&quot; when
-              the truth is that incidents cannot be recorded.
-            </>
-          }
-        />
-
-        <Disclosure summary="What the backend would need">
-          <pre className="m-0 max-h-[360px] min-w-0 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-subtle p-3 font-mono text-xs leading-5 text-ink-2 break-words">{`-- NOT PRESENT IN THIS REPOSITORY. Specification only.
-CREATE TABLE public.platform_incidents (
-  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  reference       TEXT NOT NULL UNIQUE,      -- quotable, e.g. INC-2026-0007
-  title           TEXT NOT NULL,
-  severity        TEXT NOT NULL
-    CHECK (severity IN ('low','normal','high','urgent')),
-  status          TEXT NOT NULL DEFAULT 'open'
-    CHECK (status IN ('open','acknowledged','resolved')),
-  summary         TEXT NOT NULL,             -- what is happening, in operator language
-  signal_keys     TEXT[] NOT NULL DEFAULT '{}',  -- which signals opened / belong to it
-  opened_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
-  acknowledged_at TIMESTAMPTZ,
-  acknowledged_by UUID REFERENCES public.users(id),
-  resolved_at     TIMESTAMPTZ,
-  resolved_by     UUID REFERENCES public.users(id),
-  resolution_note TEXT,
-  -- The workflow is enforced by the table, not by the screen:
-  CHECK (status <> 'acknowledged' OR acknowledged_at IS NOT NULL),
-  CHECK (status <> 'resolved' OR (resolved_at IS NOT NULL AND resolution_note IS NOT NULL))
-);
-
-CREATE INDEX idx_platform_incidents_open
-  ON public.platform_incidents(status, severity, opened_at DESC)
-  WHERE status <> 'resolved';`}</pre>
-          <DefList
-            rows={[
-              {
-                term: 'open_platform_incident',
-                value:
-                  'p_title, p_severity, p_summary, p_signal_keys → one incident from a group of failures, so the same failure arriving 300 times opens one incident rather than 300.',
-              },
-              {
-                term: 'list_platform_incidents',
-                value: 'p_status, p_severity, p_limit, p_offset → the incident list, unresolved first.',
-              },
-              {
-                term: 'acknowledge_platform_incident',
-                value: 'p_incident_id → stamps acknowledged_at and acknowledged_by.',
-              },
-              {
-                term: 'resolve_platform_incident',
-                value:
-                  'p_incident_id, p_resolution_note → stamps resolved_at and resolved_by. The note is mandatory.',
-              },
-            ]}
-          />
-        </Disclosure>
-      </section>
-      </Disclosure>
-
-      {/* ── Scheduler: a real operational gap ─────────────────────── */}
-      <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="health-scheduler">
-        <SectionHead
-          id="health-scheduler"
-          title="Scheduled work"
-          sub="One sweep exists in the codebase; nothing calls it."
-        />
-
-        <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-danger/30 bg-danger-soft">
-          <div>
-            <p className="m-0 text-sm font-semibold text-ink">
-              <span className="font-mono text-[0.92em]">expire_stale_developer_state()</span> is never called by anything
-            </p>
-            <p className="m-0 text-[13px] text-ink-2">
-              The function exists and works — it expires lapsed developer grants, sessions that outlived their
-              grant and over-time impersonation sessions — but it has no caller: no{' '}
-              <span className="font-mono text-[0.92em]">cron.schedule</span>, no pg_cron extension and no job runner anywhere in
-              this repository. Until something calls it, a lapsed grant keeps reading as active.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-warn/30 bg-warn-soft">
-          <div>
-            <p className="m-0 text-sm font-semibold text-ink">Two more things nothing sweeps</p>
-            <p className="m-0 text-[13px] text-ink-2">
-              <span className="font-mono text-[0.92em]">organization_products.expires_at</span> is the date that gates a
-              business&apos;s access, and no function moves a row to{' '}
-              <span className="font-mono text-[0.92em]">expired</span> when it passes: access ends only when a seat check next
-              runs. An expired{' '}
-              <span className="font-mono text-[0.92em]">activation_keys</span> key is refused at redemption but its stored status
-              stays <span className="font-mono text-[0.92em]">issued</span> forever — nothing anywhere sets a key to{' '}
-              <span className="font-mono text-[0.92em]">expired</span>.
-            </p>
-          </div>
-        </div>
-
-        <Disclosure summary="What the backend would need">
-          <pre className="m-0 max-h-[360px] min-w-0 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-subtle p-3 font-mono text-xs leading-5 text-ink-2 break-words">{`-- NOT PRESENT IN THIS REPOSITORY. Specification only.
-CREATE TABLE public.job_runs (
-  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  job_key      TEXT NOT NULL,          -- 'expire_stale_developer_state', 'expire_lapsed_entitlements', ...
-  started_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-  finished_at  TIMESTAMPTZ,
-  status       TEXT NOT NULL DEFAULT 'running'
-    CHECK (status IN ('running','succeeded','failed')),
-  rows_changed INTEGER,                -- the sweep already returns this
-  error        TEXT
-);
-
-CREATE INDEX idx_job_runs_key ON public.job_runs(job_key, started_at DESC);`}</pre>
-          <DefList
-            rows={[
-              {
-                term: 'expire-stale-developer-state',
-                value: (
-                  <>
-                    Every 15 minutes:{' '}
-                    <span className="font-mono text-[0.92em]">SELECT public.expire_stale_developer_state()</span>, writing a{' '}
-                    <span className="font-mono text-[0.92em]">job_runs</span> row with the returned row count.
-                  </>
-                ),
-              },
-              {
-                term: 'expire-lapsed-entitlements',
-                value:
-                  'Daily: moves organization_products past expires_at to expired and records the count. That sweep does not exist either.',
-              },
-              {
-                term: 'expire-activation-keys',
-                value:
-                  'Daily: moves activation_keys past valid_until to expired, so the key list stops showing lapsed keys as issued.',
-              },
-              {
-                term: 'How this page would report it',
-                value:
-                  'From job_runs: last started_at and last status per job_key, so Background jobs gets a real Last checked instead of Not configured.',
-              },
-            ]}
-          />
-        </Disclosure>
-      </section>
-
-      <p className="m-0 mt-0.5 text-[13px] text-ink-3">
-        Nothing on this page alerts anyone: no threshold, no notification path and no history. Every reading
-        is taken when you press Refresh and is gone on the next load.
-      </p>
     </>
   );
 }

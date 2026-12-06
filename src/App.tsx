@@ -96,7 +96,6 @@ const BusinessDetailArea = lazyPage('./pages/platform/areas/BusinessDetailArea')
 const BillingArea = lazyPage('./pages/platform/areas/BillingArea');
 const ActivationArea = lazyPage('./pages/platform/areas/ActivationArea');
 const SupportArea = lazyPage('./pages/platform/areas/SupportArea');
-const IntegrationsArea = lazyPage('./pages/platform/areas/IntegrationsArea');
 const HealthArea = lazyPage('./pages/platform/areas/HealthArea');
 const DeveloperArea = lazyPage('./pages/platform/areas/DeveloperArea');
 const AuditArea = lazyPage('./pages/platform/areas/AuditArea');
@@ -229,7 +228,7 @@ export default function App() {
             <Route path="billing" element={<BillingArea />} />
             <Route path="activation" element={<ActivationArea />} />
             <Route path="support" element={<SupportArea />} />
-            <Route path="integrations" element={<IntegrationsArea />} />
+            <Route path="integrations" element={<Navigate to="/platform/settings" replace />} />
             <Route path="health" element={<HealthArea />} />
             <Route path="developer" element={<DeveloperArea />} />
             <Route path="audit" element={<AuditArea />} />

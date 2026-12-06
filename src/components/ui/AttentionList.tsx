@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode, SVGProps } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronRightIcon } from '../icons';
 
 export type AttentionTone = 'danger' | 'warning' | 'info' | 'ok' | 'muted';
 
@@ -11,7 +13,14 @@ export interface AttentionItem {
   meta?: ReactNode;
   /** What the operator can do about it. */
   action?: ReactNode;
+  /** Makes the whole row a link, shown with an icon chip and a chevron like the shop's home */
+  to?: string;
+  icon?: ComponentType<SVGProps<SVGSVGElement> & { width?: number; height?: number }>;
 }
+
+const CHIP: Record<AttentionTone, string> = {
+  danger: 'var(--color-danger)', warning: 'var(--color-warning)', info: 'var(--color-pay-transfer)', ok: 'var(--color-success)', muted: 'var(--color-pay-other)',
+};
 
 const DOT: Record<AttentionTone, string> = {
   danger: 'bg-danger', warning: 'bg-warn', info: 'bg-brand', ok: 'bg-success', muted: 'bg-ink-3',
@@ -26,8 +35,19 @@ const DOT: Record<AttentionTone, string> = {
  */
 export function AttentionList({ items }: { items: AttentionItem[] }) {
   return (
-    <ul className="m-0 list-none divide-y divide-line p-0">
-      {items.map((item) => (
+    <ul className={items.some((item) => item.to) ? 'm-0 list-none p-0' : 'm-0 list-none divide-y divide-line p-0'}>
+      {items.map((item) => item.to ? (
+        <li key={item.id}>
+          <Link to={item.to} className="-mx-1 flex min-h-12 items-center gap-3 rounded-lg px-1 py-2.5 text-inherit no-underline hover:bg-subtle">
+            {item.icon && <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ color: CHIP[item.tone], background: `color-mix(in srgb, ${CHIP[item.tone]} 12%, transparent)` }} aria-hidden="true"><item.icon width={16} height={16} /></span>}
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-ink">{item.title}</span>
+              {item.meta && <span className="block text-xs text-ink-3">{item.meta}</span>}
+            </span>
+            <ChevronRightIcon width={16} height={16} className="shrink-0 text-ink-3" aria-hidden="true" />
+          </Link>
+        </li>
+      ) : (
         <li className={`flex items-start gap-3 py-3 first:pt-0 last:pb-0`} key={item.id}>
           <span className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT[item.tone]}`} aria-hidden="true" />
           <div className="min-w-0 flex-1">

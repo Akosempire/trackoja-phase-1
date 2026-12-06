@@ -116,5 +116,7 @@ export function formatSeatLimit(limit: number | null | undefined): string {
 /** Turns a stored snake_case token into sentence case for headings. */
 export function humaniseToken(value: string | null | undefined): string {
   if (!value) return '—';
-  return value.replace(/[_-]+/g, ' ').replace(/^\w/, (character) => character.toUpperCase());
+  // SHOUTED_TOKENS read as sentences too: "SUBSCRIPTION_EXTENDED" -> "Subscription extended"
+  const text = value === value.toUpperCase() ? value.toLowerCase() : value;
+  return text.replace(/[_-]+/g, ' ').replace(/^\w/, (character) => character.toUpperCase());
 }

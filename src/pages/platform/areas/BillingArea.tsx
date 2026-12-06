@@ -3885,20 +3885,7 @@ export default function BillingArea() {
                 />
               )}
 
-              <Disclosure summary="How the revenue figures are grouped">
-                <p>
-                  Test businesses are left out. Payments are grouped by the older plan list, not the plan list, so a
-                  plan name can differ, and a payment with no older plan isn't in any bar.
-                </p>
-              </Disclosure>
 
-              <Disclosure summary="Payment record notes">
-                <p>Pending means the customer started checkout. Access only switches on once the payment is confirmed. Invoice and receipt numbers show in the table once they're issued.</p>
-                <p>
-                  The table shows the newest 100 payments that match your filters. Filters search every payment, so an
-                  empty table means nothing matches. Revenue totals use the selected period and leave out test businesses.
-                </p>
-              </Disclosure>
             </>
           )}
         </section>

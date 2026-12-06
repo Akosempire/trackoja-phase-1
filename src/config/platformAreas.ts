@@ -5,7 +5,6 @@ import {
   ReportsIcon,
   HomeIcon,
   KeyIcon,
-  PlugIcon,
   PulseIcon,
   SettingsIcon,
   ShieldIcon,
@@ -21,7 +20,6 @@ export type PlatformAreaId =
   | 'billing'
   | 'activation'
   | 'support'
-  | 'integrations'
   | 'health'
   | 'usage'
   | 'developer'
@@ -151,22 +149,6 @@ export const PLATFORM_AREAS: PlatformArea[] = [
     gaps: [
       'No ticket table exists — only flat, append-only business notes.',
       'No assignee, severity, category, reply threads, attachments or customer inbox.',
-    ],
-  },
-  {
-    id: 'integrations',
-    path: 'integrations',
-    label: 'Integrations',
-    short: 'Integrations',
-    description: 'Payment gateway, email delivery and platform service connections.',
-    icon: PlugIcon,
-    permissions: ['platform:manage_integrations'],
-    group: 'operations',
-    capability: 'specified',
-    gaps: [
-      'Paystack and OPay connection tests are not available in this dashboard.',
-      'Webhook delivery history is not available here; check provider and Edge Function logs.',
-      'Key values are never shown after they are saved; only a platform owner can change them.',
     ],
   },
   {

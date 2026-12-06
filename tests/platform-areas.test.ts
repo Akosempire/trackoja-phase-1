@@ -27,14 +27,13 @@ const appSource = readFileSync(join(process.cwd(), 'src', 'App.tsx'), 'utf8');
 const ROUTE_PATHS = new Set(Array.from(appSource.matchAll(/path="([^"]+)"/g)).map((match) => match[1]));
 const HAS_INDEX_ROUTE = /<Route\s+index\s/.test(appSource);
 
-/** The areas the console must cover: the brief's ten, plus Usage. */
+/** The areas the console must cover. Integrations now lives inside Settings. */
 const REQUIRED_AREA_IDS = [
   'overview',
   'businesses',
   'billing',
   'activation',
   'support',
-  'integrations',
   'health',
   'usage',
   'developer',
@@ -45,7 +44,7 @@ const REQUIRED_AREA_IDS = [
 describe('Platform console structure', () => {
   it('covers exactly the required areas', () => {
     expect(PLATFORM_AREAS.map((area) => area.id).sort()).toEqual([...REQUIRED_AREA_IDS].sort());
-    expect(PLATFORM_AREAS).toHaveLength(11);
+    expect(PLATFORM_AREAS).toHaveLength(10);
   });
 
   it('gives every area a unique id and a unique route', () => {
@@ -154,9 +153,8 @@ describe('Platform console honesty rules', () => {
 
   it('does not claim the missing areas are live', () => {
     const byId = (id: string) => PLATFORM_AREAS.find((area) => area.id === id)!;
-    // Support has no ticket table at all, and integrations has no registry.
+    // Support has no ticket table at all.
     expect(byId('support').capability).toBe('specified');
-    expect(byId('integrations').capability).toBe('specified');
   });
 });
 

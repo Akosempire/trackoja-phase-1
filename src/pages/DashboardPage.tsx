@@ -33,11 +33,7 @@ import type { SaleTime } from '../services/report.service';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { width?: number; height?: number }>;
 
-export function greetingForNow(name?: string, now = new Date()) {
-  const hour = now.getHours();
-  const time = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  return `${time}${name ? `, ${name}` : ''}`;
-}
+import { greetingForNow } from '../utils/greeting';
 
 function daysUntil(dateish: string | undefined): number | null {
   if (!dateish) return null;

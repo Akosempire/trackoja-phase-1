@@ -6,67 +6,23 @@ import {
   type PlatformSetting,
 } from '../../../services/platformAdmin.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
-import { AreaCoverage, PlatformPageHead, RefreshButton } from '../../../components/platform/PlatformPageHead';
+import { PlatformPageHead, RefreshButton } from '../../../components/platform/PlatformPageHead';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { DataTable, type DataTableColumn } from '../../../components/ui/DataTable';
-import { Disclosure } from '../../../components/ui/Disclosure';
 import { Dialog } from '../../../components/ui/Dialog';
+import { IntegrationsSection } from '../../../components/platform/IntegrationsSection';
 import { SectionHead } from '../../../components/ui/SectionHead';
 import { SectionState } from '../../../components/ui/StateBlock';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { useToast } from '../../../components/ui/Toast';
 import { PLATFORM_AREAS } from '../../../config/platformAreas';
-import { ENVIRONMENT_SETTING_KEY } from '../../../config/environment';
 import { formatDateTime, formatRelative } from '../../../utils/format';
 import { errorDetail } from '../../../utils/errors';
 
 const AREA = PLATFORM_AREAS.find((area) => area.id === 'settings')!;
 
 const TEMPLATE_CHANNELS = ['email', 'sms', 'in_app'] as const;
-
-/** Settings consumed by server-side access and billing rules. */
-const READ_BY_CODE: Record<string, string> = {
-  'billing.payment_system': 'Controls subscription checkout and trial expiry enforcement.',
-  'billing.trial_enabled': 'Controls whether eligible owners can start a trial.',
-  'billing.default_trial_days': 'Duration of new trials; existing trial dates are preserved.',
-  'developer.sandbox_required':
-    'assert_sandbox_override(), 20260926000072_platform_developer_mode_functions.sql',
-};
-
-/**
- * Why the keys no code reads are inert.
- *
- * Kept for the disclosure rather than the row: the badge is what the operator
- * needs while scanning, and the reason is what they need if they are about to
- * change the value anyway.
- */
-const INERT_NOTES: { key: string; note: string }[] = [
-  {
-    key: 'billing.trial_days',
-    note: 'Trial length comes from a plan entitlement’s own metadata, not from this key.',
-  },
-  {
-    key: 'billing.annual_months_free',
-    note: 'No code computes an annual price from this value.',
-  },
-  {
-    key: 'billing.currency',
-    note: 'Plans carry their own currency column, which is what billing uses.',
-  },
-  {
-    key: 'products.trackoja.visible',
-    note: 'Duplicates platform_products.visibility for the same product — two sources of truth for one question.',
-  },
-  {
-    key: 'activation.keys_enabled',
-    note: 'Issuing and redeeming activation keys is not gated on this key, so turning it off does not disable keys.',
-  },
-  {
-    key: 'products.trackoja.tiers_public',
-    note: 'Which tiers are advertised comes from product_plans.is_public, so editing this list changes nothing.',
-  },
-];
 
 /** Categories are grouped by whether the platform behaves according to them. */
 const GROUPS: { id: string; title: string; categories: string[] }[] = [
@@ -510,68 +466,13 @@ export default function SettingsArea() {
         area={AREA}
         description={
           canManage
-            ? 'Manage platform settings and notification templates.'
+            ? 'Payment and email keys, platform settings and email templates.'
             : 'View platform settings. Ask a platform owner for editing access.'
         }
         actions={<RefreshButton onClick={load} loading={loading} />}
       />
 
-      <AreaCoverage gaps={AREA.gaps} title="What this screen cannot do" />
-
-      {/* ── How these settings behave ───────────────────────────────── */}
-      <Disclosure summary="Setting constraints and reference"><section className="min-w-0 [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="settings-rules">
-        <SectionHead
-          id="settings-rules"
-          title="How these settings behave"
-          sub="A row marked read by nothing is stored and editable but changes no behaviour."
-        />
-
-        <Disclosure summary="What the server refuses, and which keys anything reads">
-          <p>
-            <span className="font-mono text-[0.92em]">set_platform_setting()</span> (rewritten in migration 089, section 7.5) cannot create a
-            setting: an unknown key is refused outright. It cannot add a key to an object value, because the replacement must not define a key the stored
-            value does not, and it refuses a value whose JSON type differs from the stored one. Any key or value matching{' '}
-            <span className="font-mono text-[0.92em]">secret|password|token|api_key|private_key|service_role</span> is refused — credentials
-            belong in server-side secret storage, which is why this screen offers no field for them. A refused save shows
-            the server&rsquo;s own message on the row.
-          </p>
-
-          <p className="m-0 mt-0.5 text-[13px] text-ink-3">
-            Billing availability, trial rules and sandbox restrictions use the operational settings shown above.
-            The legacy keys below are retained for compatibility and do not control those rules.
-          </p>
-          <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-            {INERT_NOTES.map((entry) => (
-              <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={entry.key}>
-                <div>
-                  <p className="m-0 text-sm font-medium text-ink break-words">
-                    <span className="font-mono text-[0.92em]">{entry.key}</span> <Badge tone="outline">read by nothing</Badge>
-                  </p>
-                  <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">{entry.note}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="m-0 mt-0.5 text-[13px] text-ink-3">
-            A key this build does not declare is not listed anywhere in the repository either: treat it as inert until a
-            migration or a service starts to read it.
-          </p>
-        </Disclosure>
-
-        {!canManage && (
-          <p className="m-0 break-words text-[13px] text-ink-3">
-            Read-only: values are visible, no control is offered, because this account lacks
-            platform:manage_settings.
-          </p>
-        )}
-
-        <p className="m-0 mt-0.5 text-[13px] text-ink-3">
-          <span className="font-mono text-[0.92em]">{ENVIRONMENT_SETTING_KEY}</span> is declared by no migration and cannot be created here
-          either, so the environment marker on the developer screen falls back to the build and reads &ldquo;Not
-          configured&rdquo;.
-        </p>
-      </section>
-      </Disclosure>
+      <IntegrationsSection />
 
       {/* ── Settings by category ────────────────────────────────────── */}
       {error && (
@@ -583,7 +484,7 @@ export default function SettingsArea() {
         </div>
       )}
 
-      {grouped.map((group) => (
+      {grouped.filter((group) => group.entries.length > 0 || (loading && settings.length === 0)).map((group) => (
         <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" key={group.id} aria-labelledby={`settings-${group.id}`}>
           <SectionHead id={`settings-${group.id}`} title={group.title} />
 
@@ -599,11 +500,9 @@ export default function SettingsArea() {
               return (
                 <div key={entry.category}>
                   <h3 className="m-0 text-[13px] font-semibold text-ink-2">{label ?? entry.category}</h3>
-                  {!label && <p className="m-0 mt-0.5 text-[13px] text-ink-3">This category is not described in this build.</p>}
 
                   <ul className="m-0 mt-2 flex list-none flex-col divide-y divide-line border-t border-line p-0 [&>li:first-child]:pt-4">
                     {entry.rows.map((setting) => {
-                      const readBy = READ_BY_CODE[setting.key];
                       const value = setting.value;
                       const isObject = value !== null && typeof value === 'object' && !Array.isArray(value);
                       const busyRow = savingKey === setting.key;
@@ -613,22 +512,11 @@ export default function SettingsArea() {
                         <li className="flex min-w-0 flex-col gap-3 py-4 first:pt-0 last:pb-0 md:flex-row md:items-start md:justify-between" key={setting.key}>
                           <div className="min-w-0 flex-1">
                             <p className="m-0 text-sm font-medium text-ink break-words">
-                              <span className="font-mono text-[0.92em]">{setting.key}</span>{' '}
-                              {readBy ? (
-                                <Badge tone="info">read by code</Badge>
-                              ) : (
-                                <Badge tone="outline">read by nothing</Badge>
-                              )}
+                              <span className="font-mono text-[0.92em]">{setting.key}</span>
                             </p>
                             <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">
                               {setting.description ?? 'No description recorded for this setting.'}
                             </p>
-                            {readBy && (
-                              <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">
-                                Fails closed: anything other than true refuses every override, and so does the absence of
-                                the row.
-                              </p>
-                            )}
                             <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">
                               Last updated {formatDateTime(setting.updatedAt)}
                               {setting.updatedAt ? ` (${formatRelative(setting.updatedAt)})` : ''}
@@ -716,7 +604,7 @@ export default function SettingsArea() {
         <SectionHead
           id="settings-templates"
           title="Notification templates"
-          sub="Stored message content. No application sender reads it."
+          sub="Message text for emails to businesses. Sending is not switched on yet."
           actions={
             <Button
               variant="outline"
@@ -739,26 +627,6 @@ export default function SettingsArea() {
           }
         />
 
-        <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-warn/30 bg-warn-soft">
-          <div>
-            <p className="m-0 text-sm font-semibold text-ink">No template is sent, and none is seeded</p>
-            <p className="m-0 text-[13px] text-ink-2">
-              A template saved here is stored, recorded in the audit trail, and never delivered. Treat this as content
-              preparation, not as message configuration.
-            </p>
-            <Disclosure summary="Why nothing sends these">
-              <p>
-                The <span className="font-mono text-[0.92em]">notification_templates</span> table is created by migration 066 and no migration
-                inserts a row into it, so a fresh database genuinely has none. No email or SMS <em>sender</em> exists
-                anywhere in this application either: the only Edge Functions are the payment and logout ones. The single
-                email the application can trigger is Supabase Auth&rsquo;s own verification resend (
-                <span className="font-mono text-[0.92em]">src/services/auth.service.ts</span>), which is not an application sender and cannot
-                read these templates.
-              </p>
-            </Disclosure>
-          </div>
-        </div>
-
         <SectionState
           loading={loading && templates.length === 0 && !templateError}
           error={templateError}
@@ -780,34 +648,13 @@ export default function SettingsArea() {
       </section>
 
       {/* ── Missing ─────────────────────────────────────────────────── */}
-      <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="settings-missing">
-        <SectionHead id="settings-missing" title="Not built for settings" />
-        <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-          {[
-            'No history: the previous value survives only in the PLATFORM_SETTING_UPDATED audit row.',
-            'No delete: no endpoint removes a setting or a template, so a declared key is permanent.',
-            'No per-product or per-org overrides: platform_settings is one key to one value.',
-            'No secrets management, deliberately: the server refuses credential-shaped keys and values.',
-            'No preview or dry run: a change takes effect immediately, today for a single key.',
-          ].map((item) => (
-            <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={item}>
-              <div>
-                <p className="m-0 text-sm font-medium text-ink break-words">
-                  <StatusBadge status="not_configured" /> <Badge tone="outline">no endpoint</Badge>
-                </p>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">{item}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {/* ── Template dialog ─────────────────────────────────────────── */}
       <Dialog
         open={templateDraft !== null}
         onClose={() => setTemplateDraft(null)}
         title={templateDraft?.existingKey ? `Edit ${templateDraft.existingKey}` : 'New notification template'}
-        description="Saved to notification_templates, where nothing reads it."
+        description="Saved now; used once email sending is switched on."
         footer={
           <>
             <Button variant="outline" onClick={() => setTemplateDraft(null)} disabled={savingTemplate}>

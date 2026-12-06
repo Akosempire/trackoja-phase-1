@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PlatformAdminService, type ProductBusiness, type PlatformProduct } from '../../../services/platformAdmin.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
-import { AreaCoverage, PermissionDenied, PlatformPageHead, RefreshButton } from '../../../components/platform/PlatformPageHead';
+import { PermissionDenied, PlatformPageHead, RefreshButton } from '../../../components/platform/PlatformPageHead';
 import { PlatformRolesSection } from '../../../components/platform/PlatformRolesSection';
 import { DataTable, type DataTableColumn } from '../../../components/ui/DataTable';
 import { Pagination } from '../../../components/ui/Pagination';
@@ -229,7 +229,6 @@ export default function BusinessesArea() {
         actions={<RefreshButton onClick={load} loading={loading} />}
       />
 
-      <AreaCoverage gaps={AREA.gaps} title="What this page cannot do yet" />
 
       <Card aria-labelledby="businesses-title">
         <SectionHead id="businesses-title" title={`Businesses${visibleRows.length > 0 ? ` (${visibleRows.length})` : ''}`} sub="Find a business by name, owner email or slug, then open it for detail." />

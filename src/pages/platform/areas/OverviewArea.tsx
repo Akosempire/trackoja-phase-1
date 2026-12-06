@@ -1,27 +1,27 @@
-import { DashboardRevenuePanel } from '../../../components/ui/DashboardRevenuePanel';
-import type { ReportDateRange } from '../../../utils/report-date-ranges';
+import { PlatformRevenuePanel } from '../../../components/platform/PlatformRevenuePanel';
+import { ExpiryIcon, KeyIcon, LockIcon, PaymentsIcon, PulseIcon, SubscriptionIcon } from '../../../components/icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { PlatformAdminService, type PlatformAuditLog } from '../../../services/platformAdmin.service';
 import { PlatformService } from '../../../services/platform.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
-import { AreaCoverage, PlatformPageHead, RefreshButton } from '../../../components/platform/PlatformPageHead';
+import { RefreshButton } from '../../../components/platform/PlatformPageHead';
+import { Box } from '../../../components/home/SalesPanel';
+import { useAuth } from '../../../contexts/AuthContext';
+import { greetingForNow } from '../../../utils/greeting';
 import { AttentionList, HealthyStrip, type AttentionItem } from '../../../components/ui/AttentionList';
 import { SectionHead } from '../../../components/ui/SectionHead';
 import { Timeline, type TimelineEntry } from '../../../components/ui/Timeline';
 import { Button } from '../../../components/ui/Button';
 import { StateBlock } from '../../../components/ui/StateBlock';
-import { PLATFORM_AREAS } from '../../../config/platformAreas';
 import { daysUntil, formatNumber, formatRelative, humaniseToken } from '../../../utils/format';
 import { getReportDateRange } from '../../../utils/report-date-ranges';
 import type { PlatformInventoryOverview, PlatformOrganization, PlatformOverview, PlatformRecentError, PlatformRevenueSummary } from '../../../types';
 import type { PlatformOverviewV2, ProductBusiness } from '../../../services/platformAdmin.service';
 import { MeterList, type MeterItem } from '../../../components/ui/MeterList';
-import { DefList, type DefRow } from '../../../components/ui/DefList';
-import { Card, Pill, Stat, btn, cn } from '../../../components/kit';
+import { Card, Pill, btn, cn } from '../../../components/kit';
 import { Notice, SkeletonLines, linkClass } from '../../../components/platform/ui';
 
-const AREA = PLATFORM_AREAS.find((area) => area.id === 'overview')!;
 
 interface OverviewData {
   v2: PlatformOverviewV2;
@@ -96,19 +96,10 @@ function useOverviewData(canSeeActivation: boolean) {
   return { data, failed, total, loading, reload: load };
 }
 
-async function loadPlatformRevenue({ from, to }: ReportDateRange) {
-  const [summary, plans] = await Promise.all([
-    PlatformService.getRevenueSummary(from, to),
-    PlatformService.getRevenueByPlan(from, to).catch(() => null),
-  ]);
-  return { total: summary.totalRevenue, count: summary.successfulCount,
-    rows: plans?.map(row => ({ key: row.planId, label: row.planName, amount: row.revenue })) ?? null };
-}
-
 export default function OverviewArea() {
-  const navigate = useNavigate();
   const [revenueRevision, setRevenueRevision] = useState(0);
   const { access, can } = usePlatform();
+  const { profile } = useAuth();
   const canSeeActivation = can('platform:manage_activation');
   const { data, failed, loading, reload } = useOverviewData(canSeeActivation);
 
@@ -175,11 +166,8 @@ export default function OverviewArea() {
         tone: 'danger',
         title: `${formatNumber(counts.failedPayments)} failed payment${counts.failedPayments === 1 ? '' : 's'}`,
         meta: `Last 30 days. ${formatNumber(counts.successfulPayments)} succeeded in the same period.`,
-        action: (
-          <Button variant="outline" className="btn-sm" onClick={() => navigate('/platform/billing?filter=failed')}>
-            Review
-          </Button>
-        ),
+        to: '/platform/billing?filter=failed',
+        icon: PaymentsIcon,
       });
     }
 
@@ -189,11 +177,8 @@ export default function OverviewArea() {
         tone: 'danger',
         title: `${formatNumber(counts.pastDueSubs)} subscription${counts.pastDueSubs === 1 ? '' : 's'} past due`,
         meta: 'Access continues until the seat check next runs.',
-        action: (
-          <Button variant="outline" className="btn-sm" onClick={() => navigate('/platform/billing?filter=past_due')}>
-            Review
-          </Button>
-        ),
+        to: '/platform/billing?filter=past_due',
+        icon: SubscriptionIcon,
       });
     }
 
@@ -205,11 +190,8 @@ export default function OverviewArea() {
         meta: counts.soonestExpiry
           ? `Soonest ${formatRelative(counts.soonestExpiry)}.`
           : 'Renewals to confirm.',
-        action: (
-          <Button variant="outline" className="btn-sm" onClick={() => navigate('/platform/billing?filter=expiring')}>
-            Review
-          </Button>
-        ),
+        to: '/platform/billing?filter=expiring',
+        icon: ExpiryIcon,
       });
     }
 
@@ -219,11 +201,8 @@ export default function OverviewArea() {
         tone: 'danger',
         title: `${formatNumber(counts.expired)} past their expiry date`,
         meta: 'Nothing sweeps these, so they still read as active in the counts below.',
-        action: (
-          <Button variant="outline" className="btn-sm" onClick={() => navigate('/platform/billing?filter=expired')}>
-            Review
-          </Button>
-        ),
+        to: '/platform/billing?filter=expired',
+        icon: ExpiryIcon,
       });
     }
 
@@ -233,11 +212,8 @@ export default function OverviewArea() {
         tone: 'warning',
         title: `${formatNumber(counts.suspendedBusinesses)} suspended`,
         meta: 'Billing status suspended.',
-        action: (
-          <Button variant="outline" className="btn-sm" onClick={() => navigate('/platform/businesses?billing=suspended')}>
-            Review
-          </Button>
-        ),
+        to: '/platform/businesses?billing=suspended',
+        icon: LockIcon,
       });
     }
 
@@ -247,16 +223,24 @@ export default function OverviewArea() {
         tone: 'warning',
         title: `${formatNumber(counts.unredeemedKeys)} activation key${counts.unredeemedKeys === 1 ? '' : 's'} not redeemed`,
         meta: 'Issued but unused — the customer may have paid and still have no access.',
-        action: (
-          <Button variant="outline" className="btn-sm" onClick={() => navigate('/platform/activation')}>
-            Review
-          </Button>
-        ),
+        to: '/platform/activation',
+        icon: KeyIcon,
+      });
+    }
+
+    if (counts.failedEvents > 0) {
+      items.push({
+        id: 'failed-events',
+        tone: 'warning',
+        title: `${formatNumber(counts.failedEvents)} recent failed event${counts.failedEvents === 1 ? '' : 's'}`,
+        meta: 'Errors recorded across businesses. Open System health to see them.',
+        to: '/platform/health',
+        icon: PulseIcon,
       });
     }
 
     return items;
-  }, [counts, navigate]);
+  }, [counts]);
 
   const activity = useMemo<TimelineEntry[]>(() => {
     if (data.audit && data.audit.length > 0) {
@@ -305,26 +289,19 @@ export default function OverviewArea() {
       ]
     : [];
 
-  const statusLink = (to: string, value: number) => <Link className={linkClass} to={to}>{formatNumber(value)}</Link>;
-  const subscriptionState: DefRow[] = [
-    { term: 'Paying businesses', value: data.organizations && data.entitlements ? statusLink('/platform/businesses?billing=active', counts.paying) : '—' },
-    { term: 'Businesses on trial', value: data.organizations && data.entitlements ? statusLink('/platform/businesses?billing=trial', counts.trial) : '—' },
-    { term: 'Trialing subscriptions', value: data.entitlements ? statusLink('/platform/billing?filter=trialing', counts.trialingSubs) : '—' },
-    { term: 'Expiring within 30 days', value: data.entitlements ? statusLink('/platform/billing?filter=expiring', counts.expiring) : '—' },
-    { term: 'Suspended businesses', value: data.organizations && data.entitlements ? statusLink('/platform/businesses?billing=suspended', counts.suspendedBusinesses) : '—' },
-    { term: 'Recent failed events', value: data.recentErrors ? statusLink('/platform/health', counts.failedEvents) : '—' },
-  ];
-
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
-      <PlatformPageHead
-        area={AREA}
-        description={`Signed in as ${access?.isSuperAdmin ? 'platform owner' : 'platform admin'}. Businesses, subscription activity and verified revenue.`}
-        actions={<>
+      {/* greeting and actions, laid out like the shop's home */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="m-0 truncate text-[13px] font-medium text-ink-3">{access?.isSuperAdmin ? 'Platform owner' : 'Platform admin'} · {new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="m-0 mt-0.5 text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">{greetingForNow(profile?.firstName)}</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <RefreshButton onClick={() => { setRevenueRevision(value => value + 1); void reload(); }} loading={loading} />
           <Link className={btn('outline', 'sm')} to="/platform/businesses">View businesses</Link>
-        </>}
-      />
+        </div>
+      </header>
 
       {failed > 0 && (
         <Notice tone="warn" role="status">
@@ -332,32 +309,19 @@ export default function OverviewArea() {
         </Notice>
       )}
 
-      <section aria-label="Platform overview">
-        {loading ? (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4" aria-label="Loading dashboard" aria-busy="true">
-            {Array.from({ length: 4 }, (_, index) => (
-              <div key={index} className="rounded-xl border border-line bg-surface p-4 shadow-card sm:p-5">
-                <span className="block h-3.5 w-20 animate-pulse rounded bg-tray" />
-                <span className="mt-3 block h-7 w-12 animate-pulse rounded-md bg-tray" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-            <Stat label="Businesses" value={data.organizations && data.entitlements ? formatNumber(counts.businesses) : '—'} hint={`${formatNumber(counts.new30d)} new in 30 days`} />
-            <Stat label="Active access" value={data.entitlements ? formatNumber(counts.activeSubs) : '—'} hint="Live product subscriptions" />
-            <Stat label="On trial" value={data.entitlements ? formatNumber(counts.trialingSubs) : '—'} hint="Trialing subscriptions" />
-            <Stat label="Failed payments" value={data.revenue ? <span className={counts.failedPayments > 0 ? 'text-danger' : undefined}>{formatNumber(counts.failedPayments)}</span> : '—'} hint="Last 30 days" />
-          </div>
-        )}
-      </section>
 
-      <div className="grid min-w-0 items-start gap-4 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_380px]" data-overview="main">
-        <DashboardRevenuePanel load={loadPlatformRevenue} refreshKey={revenueRevision} title="Subscription revenue" breakdownTitle="Revenue by recorded plan"
-          note="Successful payments only. Sandbox businesses are excluded. Plan grouping follows the plan recorded on each payment."
-          emptyDescription="Verified subscription payments will appear here. Choose another period to review earlier payments." />
+      <div className="grid min-w-0 gap-4 lg:grid-cols-5 lg:items-stretch" data-overview="main">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
+          <PlatformRevenuePanel refreshKey={revenueRevision} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-2 2xl:grid-cols-4" aria-label="Businesses and access">
+            <Box label="Businesses" value={loading || !data.organizations || !data.entitlements ? '—' : formatNumber(counts.businesses)}><span className="text-[12px] text-ink-3">{formatNumber(counts.new30d)} new in 30 days</span></Box>
+            <Box label="Active access" value={loading || !data.entitlements ? '—' : formatNumber(counts.activeSubs)}><span className="text-[12px] text-ink-3">Paid subscriptions</span></Box>
+            <Box label="On trial" value={loading || !data.entitlements ? '—' : formatNumber(counts.trialingSubs)}><span className="text-[12px] text-ink-3">Trialing</span></Box>
+            <Box label="Failed payments" value={loading || !data.revenue ? '—' : formatNumber(counts.failedPayments)}><span className={cn('text-[12px]', counts.failedPayments > 0 ? 'font-semibold text-danger' : 'text-ink-3')}>Last 30 days</span></Box>
+          </div>
+        </div>
 
-        <Card aria-labelledby="needs-attention" data-overview="side">
+        <Card className="min-w-0 lg:col-span-2" aria-labelledby="needs-attention" data-overview="side">
           <SectionHead
             id="needs-attention"
             title="Needs attention"
@@ -373,27 +337,12 @@ export default function OverviewArea() {
             <HealthyStrip>No failed payments, overdue subscriptions, or access expiring within 30 days.</HealthyStrip>
           )}
           <div className="mt-4">
-            <AreaCoverage title="Monitoring coverage" gaps={['Support tickets, integration incidents, and application incidents are not yet connected to the overview.']} />
           </div>
         </Card>
-      </div>
 
-      <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3 lg:gap-6">
-        <Card aria-labelledby="at-a-glance">
-          <SectionHead
-            id="at-a-glance"
-            title="Subscription state"
-            actions={<Button variant="ghost" className="btn-sm" onClick={() => navigate('/platform/health')}>System health</Button>}
-          />
-          {loading ? <SkeletonLines count={4} label="Loading subscriptions" /> : <DefList rows={subscriptionState} />}
-          <p className="m-0 mt-4 text-xs text-ink-3">
-            Business and subscription counts are current. Sandbox businesses are excluded
-            {counts.sandbox > 0 ? ` (${formatNumber(counts.sandbox)} excluded)` : ''}.
-          </p>
-        </Card>
-
-        <Card aria-labelledby="subs-by-status">
-          <SectionHead id="subs-by-status" title="Subscriptions by status" sub="Active, trialing and past-due product subscriptions." />
+        <Card className="min-w-0 lg:col-span-3" aria-labelledby="subs-by-status">
+          <SectionHead id="subs-by-status" title="Subscriptions by status" sub="Active, trialing and past-due product subscriptions."
+            actions={<Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/platform/billing">See billing</Link>} />
           {loading ? <SkeletonLines count={3} label="Loading subscriptions by status" /> : subSlices.length > 0 ? (
             <SplitBar slices={subSlices} total={totalSubs} />
           ) : (
@@ -401,29 +350,24 @@ export default function OverviewArea() {
           )}
         </Card>
 
-        <Card aria-labelledby="billing-status" className="md:col-span-2 xl:col-span-1">
+        <Card className="min-w-0 lg:col-span-2" aria-labelledby="billing-status">
           <SectionHead
             id="billing-status"
             title="Businesses by billing status"
-            sub={`Live businesses, excluding sandbox${counts.sandbox > 0 ? ` (${formatNumber(counts.sandbox)} excluded)` : ''}. ${formatNumber(counts.new30d)} new in 30 days.`}
+            sub={`Sandbox left out${counts.sandbox > 0 ? ` (${formatNumber(counts.sandbox)})` : ''}. ${formatNumber(counts.new30d)} new in 30 days.`}
           />
           {loading ? <SkeletonLines count={3} label="Loading billing status" /> : billingBars.length > 0 ? (
-            <>
-              <p className="m-0 mb-4 text-[28px] font-semibold leading-9 tabular-nums text-ink">{formatNumber(counts.businesses)}</p>
-              <MeterList items={billingBars} />
-            </>
+            <MeterList items={billingBars} />
           ) : (
             <p className="m-0 text-[13px] text-ink-3">No live businesses recorded yet.</p>
           )}
         </Card>
-      </div>
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
-        <Card aria-labelledby="recent-activity">
+        <Card className="min-w-0 lg:col-span-3" aria-labelledby="recent-activity">
           <SectionHead
             id="recent-activity"
             title="Recent activity"
-            actions={<Button variant="ghost" className="btn-sm" onClick={() => navigate('/platform/audit')}>All audit logs</Button>}
+            actions={<Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/platform/audit">See audit log</Link>}
           />
           {loading ? (
             <SkeletonLines count={2} label="Loading activity" />
@@ -436,8 +380,8 @@ export default function OverviewArea() {
           )}
         </Card>
 
-        <Card aria-labelledby="product-access">
-          <SectionHead id="product-access" title="Product access" actions={<Link className={btn('ghost', 'sm')} to="/platform/businesses">All businesses</Link>} />
+        <Card className="min-w-0 lg:col-span-2" aria-labelledby="product-access">
+          <SectionHead id="product-access" title="Product access" actions={<Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/platform/businesses">See businesses</Link>} />
           {loading ? (
             <SkeletonLines count={2} label="Loading products" />
           ) : !data.entitlements ? (

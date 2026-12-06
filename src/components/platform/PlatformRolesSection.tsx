@@ -255,17 +255,6 @@ export function PlatformRolesSection() {
         }
       />
 
-      <div className="mb-4 flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-brand-line bg-brand-soft/60">
-        <div>
-          <p className="m-0 text-sm font-semibold text-ink">A level is a starting point; the granted keys are the capability</p>
-          <p className="m-0 text-[13px] text-ink-2">
-            For every level except platform owner, this account can do exactly what its permission keys allow and
-            nothing more — so a platform admin, a support agent and a developer differ only by which keys they hold.
-            Platform owner is the exception: it holds every permission implicitly and is the only level that can
-            appoint admins, change levels, revoke access or grant developer mode.
-          </p>
-        </div>
-      </div>
 
       <SectionState
         loading={loading && accounts.length === 0}

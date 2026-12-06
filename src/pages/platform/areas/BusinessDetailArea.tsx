@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PlatformAdminService, type BusinessDetail } from '../../../services/platformAdmin.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
-import { AreaCoverage, PermissionDenied, PlatformPageHead, RefreshButton } from '../../../components/platform/PlatformPageHead';
+import { PermissionDenied, PlatformPageHead, RefreshButton } from '../../../components/platform/PlatformPageHead';
 import { DefList, type DefRow } from '../../../components/ui/DefList';
 import { SectionHead } from '../../../components/ui/SectionHead';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -340,14 +340,6 @@ export default function BusinessDetailArea() {
       {/* No create/edit/suspend endpoint exists, so the consequential actions an
           operator would expect here cannot be offered. Saying so is the honest
           alternative to a disabled button with no explanation. */}
-      <AreaCoverage
-        title="Actions this page cannot offer yet"
-        gaps={[
-          'No endpoint exists to edit a business, transfer ownership, suspend or reinstate it, or delete it.',
-          'Platform staff management — adding, removing or re-roling members — is not implemented server-side.',
-          'Suspension is therefore only reachable through a subscription change, which affects access but leaves the recorded billing status untouched.',
-        ]}
-      />
 
             <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 lg:gap-6">
 <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0">

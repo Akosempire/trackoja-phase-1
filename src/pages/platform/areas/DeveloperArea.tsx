@@ -12,13 +12,11 @@ import {
 } from '../../../services/platformAdmin.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
 import {
-  AreaCoverage,
   PermissionDenied,
   PlatformPageHead,
   RefreshButton,
 } from '../../../components/platform/PlatformPageHead';
 import { EnvironmentBadge } from '../../../components/platform/EnvironmentBadge';
-import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog, Dialog } from '../../../components/ui/Dialog';
 import { DataTable, type DataTableColumn } from '../../../components/ui/DataTable';
@@ -55,22 +53,6 @@ const SOURCE_LABEL: Record<string, string> = {
   build: 'This build (VITE_ENVIRONMENT, or the Vite build mode)',
   unknown: 'Nothing declared it',
 };
-
-/**
- * Capabilities this area cannot serve at all, because no backend exists for them.
- *
- * Kept in the UI rather than in a comment: an operator who cannot find webhook
- * replay will otherwise assume it is somewhere else in the dashboard.
- */
-const NOT_BUILT: string[] = [
-  'No webhook inspection or replay: nothing records a provider delivery.',
-  'No background-job status: no job table exists.',
-  'No error-log tail: audit rows only.',
-  'No API key management: no key store exists.',
-  'Feature flags are read-only, inside the diagnostics payload.',
-  'No cross-admin impersonation history.',
-  'No general-purpose SQL console, deliberately.',
-];
 
 interface DeveloperData {
   status: DeveloperStatus;
@@ -557,8 +539,6 @@ export default function DeveloperArea() {
         </div>
       )}
 
-      <AreaCoverage gaps={AREA.gaps} title="Diagnostic limits" />
-
       {/* ── Environment ─────────────────────────────────────────────── */}
       <Disclosure summary="Environment"><section className="min-w-0 [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="developer-environment">
         <h2 id="developer-environment" className="sr-only">Environment</h2>
@@ -570,17 +550,6 @@ export default function DeveloperArea() {
               Nothing here inspects the database or the deployed region, so an undeclared environment reads as{' '}
               <span className="font-mono text-[0.92em]">unknown</span> rather than being guessed.
             </p>
-            <Disclosure summary="Resolution order and caveats">
-              <p>
-                The order is the <span className="font-mono text-[0.92em]">{ENVIRONMENT_SETTING_KEY}</span> setting, then this build&rsquo;s{' '}
-                <span className="font-mono text-[0.92em]">VITE_ENVIRONMENT</span>, then the Vite build mode — and a plain production build
-                mode counts as no evidence. No migration declares{' '}
-                <span className="font-mono text-[0.92em]">{ENVIRONMENT_SETTING_KEY}</span>: the only inserts into{' '}
-                <span className="font-mono text-[0.92em]">platform_settings</span> are in migrations 068 and 074, and{' '}
-                <span className="font-mono text-[0.92em]">set_platform_setting()</span> refuses a key a migration has not declared. Unless
-                the row was inserted by hand, the marker falls back to the build.
-              </p>
-            </Disclosure>
           </div>
         </div>
       </section>
@@ -636,26 +605,6 @@ export default function DeveloperArea() {
             title="Developer mode grants"
             sub="Grantable only to an existing active platform admin."
           />
-
-          <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-brand-line bg-brand-soft/60">
-            <div>
-              <p className="m-0 text-sm font-semibold text-ink">What developer mode does and does not do</p>
-              <p className="m-0 text-[13px] text-ink-2">
-                Nothing here bypasses payment verification, tenant isolation or production permissions.
-              </p>
-              <Disclosure summary="Where the sandbox limits are enforced">
-                <p>
-                  <span className="font-mono text-[0.92em]">enforce_seat_limit()</span> returns early for a sandbox organisation so test
-                  staff can be added — verified in{' '}
-                  <span className="font-mono text-[0.92em]">supabase/migrations/20260926000069_platform_products_functions.sql</span>. Every
-                  other override path in{' '}
-                  <span className="font-mono text-[0.92em]">20260926000072_platform_developer_mode_functions.sql</span> raises unless the
-                  target organisation is a sandbox, and <span className="font-mono text-[0.92em]">assert_sandbox_override()</span> fails
-                  closed even if the <span className="font-mono text-[0.92em]">developer.sandbox_required</span> setting is absent.
-                </p>
-              </Disclosure>
-            </div>
-          </div>
 
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1.5">
@@ -749,16 +698,6 @@ export default function DeveloperArea() {
           }
         />
 
-        <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-warn/30 bg-warn-soft">
-          <div>
-            <p className="m-0 text-sm font-semibold text-ink">Sandboxes cannot be deleted</p>
-            <p className="m-0 text-[13px] text-ink-2">
-              <span className="font-mono text-[0.92em]">create_sandbox_business()</span> writes the organisation and its {APP_NAME} entitlement
-              and nothing else.
-            </p>
-          </div>
-        </div>
-
         <SectionState
           loading={loading && !data.sandboxes}
           /*
@@ -851,14 +790,6 @@ export default function DeveloperArea() {
                 <p className="m-0 mt-0.5 text-[13px] text-ink-3">
                   Redaction happens in the database: emails arrive masked, and nothing here acts as the customer.
                 </p>
-                <Disclosure summary="What the payload excludes">
-                  <p>
-                    Secret keys, API tokens, passwords, payment provider payloads, webhook signatures, raw metadata and
-                    transaction references are excluded — the payload&rsquo;s own <span className="font-mono text-[0.92em]">excluded</span>{' '}
-                    list names them, so withheld detail is not absent detail.{' '}
-                    <span className="font-mono text-[0.92em]">override_allowed</span> is true only for a sandbox organisation.
-                  </p>
-                </Disclosure>
               </>
             </SectionState>
           </>
@@ -878,27 +809,6 @@ export default function DeveloperArea() {
           title="Read-only support session"
           sub="Named, reasoned, time-limited; audited at both ends."
         />
-
-        <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-warn/30 bg-warn-soft">
-          <div>
-            <p className="m-0 text-sm font-semibold text-ink">How far read-only is actually enforced</p>
-            <p className="m-0 text-[13px] text-ink-2">
-              The guard covers 20 tenant business tables: writes outside them, and callers with no JWT, are not blocked.
-            </p>
-            <Disclosure summary="Origin of the guard">
-              <p>
-                <span className="font-mono text-[0.92em]">block_writes_while_impersonating()</span> was declared in{' '}
-                <span className="font-mono text-[0.92em]">20260926000065_platform_developer_mode_schema.sql</span> and attached to no table,
-                so the guarantee did not exist. Migration 089 (section 4) attached it to 20 tenant business tables but
-                exempted platform admins — the only callers that can own a session, so the exemption covered every caller
-                the predicate could match. Migration 090 removed it and asserts that all 20 triggers are still attached. A
-                caller with no JWT — a <span className="font-mono text-[0.92em]">service_role</span> webhook, a migration or the seed path —
-                is never blocked, because <span className="font-mono text-[0.92em]">auth.uid()</span> is NULL. The &ldquo;attached to no
-                table&rdquo; wording in the coverage notice above predates 090 and comes from the shared area registry.
-              </p>
-            </Disclosure>
-          </div>
-        </div>
 
         {impersonation ? (
           <>
@@ -993,22 +903,6 @@ export default function DeveloperArea() {
       </section>
 
       {/* ── Not built ───────────────────────────────────────────────── */}
-      <Disclosure summary="Not built in this area"><section className="min-w-0 [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="developer-not-built">
-        <h2 id="developer-not-built" className="sr-only">Not built in this area</h2>
-        <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-          {NOT_BUILT.map((item) => (
-            <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={item}>
-              <div>
-                <p className="m-0 text-sm font-medium text-ink break-words">
-                  <StatusBadge status="not_configured" /> <Badge tone="outline">no endpoint</Badge>
-                </p>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">{item}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-      </Disclosure>
 
       {/* ── Dialogs ─────────────────────────────────────────────────── */}
       <Dialog

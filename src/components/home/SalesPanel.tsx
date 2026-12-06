@@ -48,7 +48,7 @@ function Change({ now, before }: { now: number; before: number | null | undefine
 }
 
 /** A small box under the sales chart; all boxes share one height and padding */
-function Box({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
+export function Box({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-3 shadow-card min-[400px]:p-3.5 sm:p-5">
       <p className="m-0 min-h-[30px] text-[12px] font-medium leading-tight text-ink-2 sm:min-h-0 sm:text-[13px]">{label}</p>

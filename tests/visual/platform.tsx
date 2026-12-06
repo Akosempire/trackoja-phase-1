@@ -12,7 +12,6 @@ import BillingArea from '../../src/pages/platform/areas/BillingArea';
 import SupportArea from '../../src/pages/platform/areas/SupportArea';
 import DeveloperArea from '../../src/pages/platform/areas/DeveloperArea';
 import UsageArea from '../../src/pages/platform/areas/UsageArea';
-import IntegrationsArea from '../../src/pages/platform/areas/IntegrationsArea';
 import { IntegrationKeysService } from '../../src/services/integrationKeys.service';
 import { AccountService } from '../../src/services/account.service';
 import '../../src/styles/theme.css';
@@ -81,7 +80,6 @@ createRoot(document.getElementById('root')!).render(<MemoryRouter initialEntries
     <Route path="/platform/support" element={<SupportArea />} />
     <Route path="/platform/developer" element={<DeveloperArea />} />
     <Route path="/platform/usage" element={<UsageArea />} />
-    <Route path="/platform/integrations" element={<IntegrationsArea />} />
     <Route path="/platform/activation" element={<h1>Activation destination</h1>} />
     <Route path="/platform/settings" element={<h1>Settings destination</h1>} />
   </Routes></PageFrame>

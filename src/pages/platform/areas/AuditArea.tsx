@@ -10,13 +10,11 @@ import {
 } from '../../../services/platformAdmin.service';
 import { usePlatform } from '../../../components/platform/PlatformContext';
 import {
-  AreaCoverage,
   PermissionDenied,
   PlatformPageHead,
   RefreshButton,
 } from '../../../components/platform/PlatformPageHead';
 import { EnvironmentBadge } from '../../../components/platform/EnvironmentBadge';
-import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { DataTable, type DataTableColumn } from '../../../components/ui/DataTable';
 import { DefList, type DefRow } from '../../../components/ui/DefList';
@@ -56,38 +54,6 @@ const RESOURCE_TYPES = [
   'platform_setting',
   'notification_template',
 ] as const;
-
-/**
- * Which platform actions are recorded, and which are not.
- *
- * Taken from the create_audit_log() call sites rather than from the brief: the
- * products, plans and permission functions write their rows directly in
- * 20260926000069_platform_products_functions.sql, the developer functions in
- * 20260926000072_platform_developer_mode_functions.sql, and the activation,
- * support, settings and template functions in
- * 20260927000089_platform_owner_hardening.sql. The list is behind a disclosure:
- * what an operator acts on is the gap below it, not the inventory.
- */
-const AUDITED_ACTIONS = [
-  'PRODUCT_SAVED — a product row was created or edited (upsert_platform_product)',
-  'PLAN_CREATED, PLAN_UPDATED — a plan or price changed (upsert_product_plan)',
-  'PLATFORM_PERMISSION_GRANTED, PLATFORM_PERMISSION_REVOKED — an admin’s permission changed (set_platform_admin_permission)',
-  'DEVELOPER_MODE_GRANTED, DEVELOPER_MODE_REVOKED — developer access was given or withdrawn (grant_developer_mode, revoke_developer_mode)',
-  'SANDBOX_BUSINESS_CREATED — a sandbox organisation was created (create_sandbox_business)',
-  'IMPERSONATION_STARTED, IMPERSONATION_ENDED — a support session was opened or closed (start_impersonation, end_impersonation)',
-  'ACTIVATION_KEY_ISSUED, ACTIVATION_KEY_REVOKED — migration 089; the key code is stored masked to its last four characters',
-  'SUPPORT_NOTE_ADDED — migration 089; the note body is deliberately not copied into the audit row',
-  'SUBSCRIPTION_ADJUSTED — migration 089, with the subscription snapshotted before the change',
-  'PLATFORM_SETTING_UPDATED — migration 089, and the only place a setting’s previous value survives',
-  'NOTIFICATION_TEMPLATE_SAVED — migration 089; the template body and subject are excluded',
-];
-
-const UNAUDITED_ACTIONS = [
-  'Permission denials leave no record at all: require_platform_permission() raises and writes nothing.',
-  'Nothing records reads, so this is a change log rather than an access log.',
-  'Actions with no endpoint cannot be audited: business create, edit, suspend or delete, user suspension, and the integrations and feature-flag areas.',
-  'Developer session start and end are not their own events — they are journalled in developer_sessions, which has no read endpoint here.',
-];
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -406,25 +372,7 @@ export default function AuditArea() {
         actions={<RefreshButton onClick={load} loading={loading} />}
       />
 
-      <AreaCoverage gaps={AREA.gaps} title="What this trail does not cover" />
-
       {/* ── What the environment column means ───────────────────────── */}
-      <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border px-4 py-3 text-[13px] break-words border-warn/30 bg-warn-soft" role="status">
-        <div>
-          <p className="m-0 text-sm font-semibold text-ink">The environment column is this session, not the action</p>
-          <p className="m-0 text-[13px] text-ink-2">
-            <span className="font-mono text-[0.92em]">audit_logs</span> has no environment column, so every row carries the environment you
-            are reading from — it is not evidence of where a change was made.
-          </p>
-          <Disclosure summary="Where that is verified">
-            <p>
-              Verified in <span className="font-mono text-[0.92em]">supabase/migrations/20260612000005_audit_logging_schema.sql</span>, and no
-              later migration adds one. The value is resolved now by the platform context, so a row written by another
-              deployment of this database carries this session&rsquo;s label.
-            </p>
-          </Disclosure>
-        </div>
-      </div>
 
       {/* ── Filters ─────────────────────────────────────────────────── */}
       <section className="min-w-0 rounded-xl border border-line bg-surface p-5 shadow-card [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="audit-filters">
@@ -700,46 +648,6 @@ export default function AuditArea() {
       </section>
 
       {/* ── Coverage ────────────────────────────────────────────────── */}
-      <Disclosure summary="What is and is not recorded"><section className="min-w-0 [&>*+*]:mt-4 [&>.section-head+*]:mt-0" aria-labelledby="audit-coverage">
-        <h2 id="audit-coverage" className="sr-only">What is and is not recorded</h2>
-
-        <p className="m-0 mt-0.5 text-[13px] text-ink-3">
-          Not recorded: permission denials, reads, actions with no endpoint, and developer session start and end.
-        </p>
-
-        <Disclosure summary="Which actions write a row">
-          <h3 className="m-0 text-[15px] font-semibold text-ink">
-            Recorded <Badge tone="success">audited</Badge>
-          </h3>
-          <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-            {AUDITED_ACTIONS.map((item) => (
-              <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={item}>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">{item}</p>
-              </li>
-            ))}
-          </ul>
-
-          <h3 className="m-0 text-[15px] font-semibold text-ink">
-            Not recorded <Badge tone="outline">no audit row</Badge>
-          </h3>
-          <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
-            {UNAUDITED_ACTIONS.map((item) => (
-              <li className="flex min-w-0 items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={item}>
-                <p className="m-0 mt-0.5 text-xs text-ink-3 break-words">{item}</p>
-              </li>
-            ))}
-          </ul>
-
-          <p className="m-0 mt-0.5 text-[13px] text-ink-3">
-            Rows are read through a SECURITY DEFINER function on purpose: audit rows with no organisation — every
-            platform-scoped event, which is the set this screen exists to show — are invisible to every row-level security
-            policy. The same function redacts credential-looking keys from <span className="font-mono text-[0.92em]">changes</span> and{' '}
-            <span className="font-mono text-[0.92em]">details</span>, and <span className="font-mono text-[0.92em]">create_audit_log()</span> is no longer
-            executable by authenticated or anonymous callers after migration 089, so rows cannot be forged from a client.
-          </p>
-        </Disclosure>
-      </section>
-      </Disclosure>
 
       {/* ── Detail dialog ───────────────────────────────────────────── */}
       <Dialog
