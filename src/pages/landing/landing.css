@@ -29,7 +29,7 @@
 .lp-h1 { font-size: clamp(44px, 7.4vw, 92px); }
 .lp-h2 { font-size: clamp(36px, 5vw, 62px); }
 .lp-h3 { font-size: clamp(28px, 3.2vw, 40px); }
-.lp-brandtext { color: var(--lp-brand); font-style: italic; }
+.lp-brandtext { color: var(--lp-brand); }
 .lp-label { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--lp-ink-3); }
 .lp-lead { font-size: clamp(16px, 1.5vw, 19px); line-height: 1.6; color: var(--lp-ink-2); margin: 0; }
 .lp-section { padding: clamp(72px, 9vw, 120px) 0; position: relative; }
@@ -58,8 +58,8 @@
 
 /* the turning word in the headline */
 .lp-turn { position: relative; display: inline-block; vertical-align: top; height: 1.12em; padding: 0 .04em; margin: 0 -.04em; overflow: hidden; white-space: nowrap; text-align: left; transition: width .55s cubic-bezier(.2, .7, .2, 1); }
-.lp-turn-measure { position: absolute; left: 0; top: 0; visibility: hidden; font-style: italic; padding-right: .08em; pointer-events: none; user-select: none; }
-.lp-turn-word { display: inline-block; color: var(--lp-brand); font-style: italic; padding-right: .08em; animation: lp-turn-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+.lp-turn-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; user-select: none; }
+.lp-turn-word { display: inline-block; color: var(--lp-brand); animation: lp-turn-in .6s cubic-bezier(.2, .8, .2, 1) both; }
 .lp-turn-line { position: absolute; left: .04em; right: .1em; bottom: .06em; height: .07em; border-radius: 999px; background: var(--lp-amber); transform-origin: left; animation: lp-turn-line 2.6s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes lp-turn-in { from { opacity: 0; transform: translateY(65%); filter: blur(6px); } }
 @keyframes lp-turn-line { from { transform: scaleX(0); } 35%, to { transform: scaleX(1); } }

@@ -117,6 +117,19 @@ function useWide(): boolean {
 }
 
 /** Replace a controlled input's value (React sees it as typing). */
+/** Two letters for a product with no picture */
+function initialsOf(name: string): string {
+  const words = name.split(/[\s-]+/).filter((w) => /^[a-z]/i.test(w));
+  return (words.length ? words : [name]).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+}
+const TILE_COLOURS = ['bg-brand-soft text-brand-ink', 'bg-warn-soft text-warn-ink', 'bg-success-soft text-success-ink', 'bg-tray text-ink-2'];
+/** The same product always gets the same soft colour (theme colours, so dark mode works) */
+function tileColour(name: string): string {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return TILE_COLOURS[h % TILE_COLOURS.length];
+}
+
 function setFieldValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value);
@@ -203,6 +216,8 @@ export default function CheckoutPage() {
   const [heldOpen, setHeldOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Stars show on the rows only while a manager is choosing favourites */
+  const [editFavs, setEditFavs] = useState(false);
   const [tillOpen, setTillOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
@@ -823,7 +838,7 @@ export default function CheckoutPage() {
             <p className="m-0 hidden text-[12px] leading-4 text-ink-3 sm:block">Sell</p>
           </div>
           <button type="button" onClick={() => (till.open ? (isManagerRole && !acting ? navigate('/till') : toast.info(`Till open since ${new Date(till.open.openedAt).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}`)) : setTillOpen(true))}
-            className={cn('inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', till.open ? 'bg-success-soft text-success-ink' : 'bg-warn-soft text-warn-ink')}
+            className={cn('inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold max-[899px]:hidden', till.open ? 'bg-success-soft text-success-ink' : 'bg-warn-soft text-warn-ink')}
             aria-label={till.open ? 'Till open' : 'Till closed. Open the till'}>
             <span aria-hidden="true" className={cn('size-2 rounded-full', till.open ? 'bg-success' : 'bg-warn')} />
             <span className="max-[479px]:hidden">{till.open ? 'Till open' : 'Till closed'}</span><span className="min-[480px]:hidden">{till.open ? 'Open' : 'Closed'}</span>
@@ -840,6 +855,7 @@ export default function CheckoutPage() {
           {menuOpen && (
             <div role="menu" className="absolute right-0 top-12 z-40 w-64 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop" onClick={(e) => e.stopPropagation()}>
               <button role="menuitem" type="button" className="flex min-h-11 w-full items-center px-4 text-left text-sm text-ink hover:bg-hover" onClick={() => { setMenuOpen(false); setHelpOpen(true); }}>Keyboard shortcuts</button>
+              {canPin && <button role="menuitem" type="button" className="flex min-h-11 w-full items-center px-4 text-left text-sm text-ink hover:bg-hover" onClick={() => { setEditFavs((on) => !on); setMenuOpen(false); }}>{editFavs ? 'Done choosing favourites' : 'Choose favourites'}</button>}
               <button role="menuitem" type="button" className="flex min-h-11 w-full items-center px-4 text-left text-sm text-ink hover:bg-hover" onClick={() => { const v = view === 'list' ? 'grid' : 'list'; setView(v); writePref(VIEW_KEY, v); setMenuOpen(false); }}>Show products as {view === 'list' ? 'tiles' : 'a list'}</button>
               {isManagerRole && !acting && storeId && (
                 <button role="menuitemcheckbox" aria-checked={settings?.autoPrintReceipt ?? false} type="button" className="flex min-h-11 w-full items-center justify-between px-4 text-left text-sm text-ink hover:bg-hover"
@@ -887,7 +903,7 @@ export default function CheckoutPage() {
                   className={cn(inputClass, 'h-12 pl-10 text-[16px]')}
                   aria-label="Scan or search products by name, SKU or barcode"
                   aria-controls="register-products" aria-activedescendant={highlight >= 0 && shown[highlight] ? `p-${shown[highlight].id}` : undefined}
-                  placeholder="Scan or search name, SKU, barcode"
+                  placeholder="Search or scan"
                   value={search}
                   onChange={(e) => { if (done) { setDone(null); setSheetOpen(false); } setSearch(e.target.value); setNotice(null); }}
                   onKeyDown={onSearchKey}
@@ -971,7 +987,7 @@ export default function CheckoutPage() {
             <div className="mt-3">
               <Empty
                 title={products.length === 0 ? `No ${config.productLabel.toLowerCase()} yet` : categoryId === FAVOURITES ? 'No favourites yet' : 'No matching products'}
-                body={products.length === 0 ? 'Add your first item to start taking sales.' : categoryId === FAVOURITES ? (canPin ? 'Tap the ☆ on a product to pin it here.' : 'A manager can pin quick-sell items here.') : 'Change the search or category and try again.'}
+                body={products.length === 0 ? 'Add your first item to start taking sales.' : categoryId === FAVOURITES ? (canPin ? 'Choose favourites in the ⋯ menu, then tap ☆ on a product.' : 'A manager can pin quick-sell items here.') : 'Change the search or category and try again.'}
                 action={products.length === 0 && hasPermission('product:create') ? <Button variant="outline" onClick={() => navigate('/inventory/products/new')}>Add {config.productLabel.toLowerCase()}</Button> : undefined}
               />
             </div>
@@ -981,11 +997,17 @@ export default function CheckoutPage() {
                 const out = !allowNegative && p.trackInventory && p.stockQty <= 0;
                 const low = p.trackInventory && !out && p.stockQty <= p.reorderLevel;
                 const inCart = cart.filter((l) => l.productId === p.id).reduce((n, l) => n + l.quantity * (l.pack?.size ?? 1), 0);
+                // one plain line for this product: the row gets − and + right there
+                const only = cart.filter((l) => l.productId === p.id);
+                const plain = only.length === 1 && only[0].key === p.id ? only[0] : null;
                 return (
                   <li key={p.id} id={`p-${p.id}`} role="option" aria-selected={i === highlight}
-                    className={cn('flex min-h-16 items-center gap-2 pl-3 pr-2', i === highlight && 'bg-brand-soft', out && 'opacity-60')}>
+                    className={cn('flex min-h-16 items-center gap-2 pl-2.5 pr-2', i === highlight && 'bg-brand-soft', inCart > 0 && i !== highlight && 'bg-brand-soft/40', out && 'opacity-60')}>
                     <button type="button" className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 text-left" onClick={() => addToCart(p)}
                       aria-label={`${p.name}, ${formatMoney(p.sellingPrice)}${out ? ', out of stock' : ''}${inCart ? `, ${inCart} in sale` : ''}`}>
+                      {p.imageUrl
+                        ? <img src={p.imageUrl} alt="" className="size-11 shrink-0 rounded-lg object-cover" />
+                        : <span aria-hidden="true" className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-[13px] font-semibold', tileColour(p.name))}>{initialsOf(p.name)}</span>}
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 text-[15px] font-medium leading-5 text-ink">{p.name}</span>
                         <span className={cn('block text-[12.5px]', out ? 'font-semibold text-danger' : low ? 'font-semibold text-warn-ink' : 'text-ink-3')}>
@@ -994,17 +1016,25 @@ export default function CheckoutPage() {
                       </span>
                       <span className="shrink-0 text-[14px] font-medium tabular-nums text-ink">{formatMoney(p.sellingPrice)}</span>
                     </button>
-                    {canPin && (
+                    {canPin && editFavs && (
                       <button type="button" className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-lg', p.isFavourite ? 'text-warn' : 'text-ink-3 hover:text-ink')}
                         aria-pressed={Boolean(p.isFavourite)} aria-label={p.isFavourite ? `Unpin ${p.name}` : `Pin ${p.name} to Favourites`}
                         onClick={async () => { const fav = !p.isFavourite; setProducts((all) => all.map((x) => (x.id === p.id ? { ...x, isFavourite: fav } : x))); try { await ProductService.setFavourite(p.id, fav); } catch (x) { setProducts((all) => all.map((y) => (y.id === p.id ? { ...y, isFavourite: !fav } : y))); toast.error('Not pinned', { description: errorDetail(x) }); } }}>
                         {p.isFavourite ? '★' : '☆'}
                       </button>
                     )}
-                    <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => addToCart(p)}
-                      className={cn('relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-xl font-semibold', inCart ? 'bg-brand text-white' : 'bg-brand-soft text-brand-ink')}>
-                      {inCart ? <span className="text-[15px] tabular-nums">{inCart}</span> : '+'}
-                    </button>
+                    {plain ? (
+                      <span className="flex shrink-0 items-center rounded-lg bg-brand text-white">
+                        <button type="button" className="inline-flex size-11 items-center justify-center text-xl" onClick={() => changeQty(plain.key, plain.quantity - 1)} aria-label={`One less ${p.name}`}>−</button>
+                        <span key={plain.quantity} className="register-pop inline-block w-7 text-center text-[15px] font-semibold tabular-nums" aria-live="polite">{plain.quantity}</span>
+                        <button type="button" className="inline-flex size-11 items-center justify-center text-xl" onClick={() => addToCart(p)} aria-label={`One more ${p.name}`}>+</button>
+                      </span>
+                    ) : (
+                      <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => addToCart(p)}
+                        className={cn('relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-xl font-semibold', inCart ? 'bg-brand text-white' : 'bg-brand-soft text-brand-ink')}>
+                        {inCart ? <span className="text-[15px] tabular-nums">{inCart}</span> : '+'}
+                      </button>
+                    )}
                   </li>
                 );
               })}

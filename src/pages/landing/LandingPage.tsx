@@ -404,7 +404,6 @@ export default function LandingPage() {
                 <button key={w.id} type="button" role="tab" aria-selected={work === i} onClick={() => setWork(i)}
                   className={`relative overflow-hidden rounded-full px-5 py-2.5 text-[14px] font-semibold transition ${work === i ? 'bg-white text-[var(--lp-ink)]' : 'bg-white/[.07] text-white/70 hover:bg-white/[.14] hover:text-white'}`}>
                   {w.label}
-                  {work === i && !workPaused && <span key={`bar-${work}`} aria-hidden="true" className="lp-tabbar absolute inset-x-3 bottom-1 h-[2px] rounded-full bg-[var(--lp-brand)]" />}
                 </button>
               ))}
             </div>
@@ -458,16 +457,13 @@ export default function LandingPage() {
                     className={`lp-shop-photo absolute inset-0 !h-full !w-full object-cover ${n === shopIndex ? 'on' : ''}`} />
                 ))}
                 <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgb(8_12_20/0)_35%,rgb(8_12_20/.82))]" />
-                <div key={shop.id} className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-6 pb-9 sm:p-8 sm:pb-10">
+                <div key={shop.id} className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-6 sm:p-8">
                   <span className="lp-pop grid size-14 shrink-0 place-items-center rounded-2xl bg-white/95 backdrop-blur"><ShopArt id={shop.id} className="size-10" /></span>
                   <div className="min-w-0">
                     <h3 className="lp-h3 lp-fade !text-white">{shop.label}</h3>
                     <p className="lp-fade m-0 mt-1 text-[15.5px] text-white/80" style={{ animationDelay: '120ms' }}>{shop.line}</p>
                   </div>
                 </div>
-                <span aria-hidden="true" className="absolute inset-x-6 bottom-4 h-[3px] overflow-hidden rounded-full bg-white/20 sm:inset-x-8">
-                  {!shopPaused && <span key={`bar-${shopIndex}`} className="lp-tabbar block h-full rounded-full bg-[var(--lp-amber)]" style={{ animationDuration: '3.5s' }} />}
-                </span>
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5 lg:grid-cols-2" role="tablist" aria-label="Kinds of shop">
                 {SHOP_TYPES.map((t, i) => {
