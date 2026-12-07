@@ -66,8 +66,8 @@ function Phone({ src, alt }: { src: string; alt: string }) {
 }
 
 /** A same-page anchor, or a link to another page */
-function NavLink({ href, ...rest }: { href: string; className?: string; onClick?: () => void; children: ReactNode }) {
-  return href.startsWith('/') ? <Link to={href} {...rest} /> : <a href={href} {...rest} />;
+function NavLink({ href, current, ...rest }: { href: string; current?: boolean; className?: string; onClick?: () => void; children: ReactNode }) {
+  return href.startsWith('/') ? <Link to={href} {...rest} /> : <a href={href} aria-current={current ? 'location' : undefined} {...rest} />;
 }
 
 const d = (n: number) => ({ '--d': n } as CSSProperties);
@@ -75,6 +75,24 @@ const d = (n: number) => ({ '--d': n } as CSSProperties);
 /** Reveals .lp-reveal as it scrolls in; drives the top progress bar */
 function useScrollEffects() {
   const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    // glide to a section when a menu link is pressed, unless motion is turned down
+    const root = document.documentElement;
+    const before = root.style.scrollBehavior;
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) root.style.scrollBehavior = 'smooth';
+    // light up the menu item for the section in the middle of the screen
+    let spy: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window) {
+      spy = new IntersectionObserver((entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(`#${e.target.id}`);
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      document.querySelectorAll('.lp-anchor').forEach((el) => spy?.observe(el));
+    }
+    const top = () => { if (window.scrollY < 200) setActive(null); };
+    window.addEventListener('scroll', top, { passive: true });
+    return () => { root.style.scrollBehavior = before; spy?.disconnect(); window.removeEventListener('scroll', top); };
+  }, []);
   useEffect(() => {
     const items = Array.from(document.querySelectorAll('.lp-reveal'));
     let observer: IntersectionObserver | null = null;
@@ -93,7 +111,7 @@ function useScrollEffects() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { observer?.disconnect(); window.removeEventListener('scroll', onScroll); };
   }, []);
-  return scrolled;
+  return { scrolled, active };
 }
 
 /** Counts up to `to` the first time it scrolls into view */
@@ -138,6 +156,32 @@ function useTilt<T extends HTMLElement>(max = 5) {
   return { ref, onMouseMove: onMove, onMouseLeave: onLeave };
 }
 
+/** The word in the headline: one at a time, sliding up, the box easing to its width */
+function TurningWord({ words }: { words: readonly string[] }) {
+  const [i, setI] = useState(0);
+  const [width, setWidth] = useState<number | null>(null);
+  const measure = useRef<(HTMLSpanElement | null)[]>([]);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const t = window.setInterval(() => setI((n) => (n + 1) % words.length), 2600);
+    return () => window.clearInterval(t);
+  }, [words.length]);
+  useEffect(() => {
+    const fit = () => setWidth(measure.current[i]?.offsetWidth ?? null);
+    fit();
+    document.fonts?.ready.then(fit).catch(() => {});
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [i]);
+  return (
+    <span className="lp-turn" style={width ? { width } : undefined}>
+      {words.map((w, n) => <span key={w} ref={(el) => { measure.current[n] = el; }} className="lp-turn-measure">{w}</span>)}
+      <span key={i} className="lp-turn-word">{words[i]}</span>
+      <span key={`u${i}`} className="lp-turn-line" />
+    </span>
+  );
+}
+
 function SectionHead({ label, title, accent, copy, center = true }: { label?: string; title: string; accent?: string; copy?: string; center?: boolean }) {
   return (
     <div className={`lp-reveal ${center ? 'mx-auto max-w-[760px] text-center' : 'max-w-[620px]'}`}>
@@ -150,7 +194,7 @@ function SectionHead({ label, title, accent, copy, center = true }: { label?: st
 
 export default function LandingPage() {
   const { billing: availability } = useBillingAvailability();
-  const scrolled = useScrollEffects();
+  const { scrolled, active } = useScrollEffects();
   const tilt = useTilt<HTMLDivElement>(4);
   const [menuOpen, setMenuOpen] = useState(false);
   const [billing, setBilling] = useState<BillingCycle>('annual');
@@ -201,7 +245,7 @@ export default function LandingPage() {
             <span className="text-[19px] font-semibold tracking-[-0.02em]">{APP_NAME}</span>
           </a>
           <nav className="lp-nav hidden lg:flex" aria-label="Primary">
-            {NAV_LINKS.map((l) => <NavLink key={l.href} href={l.href}>{l.label}</NavLink>)}
+            {NAV_LINKS.map((l) => <NavLink key={l.href} href={l.href} current={active === l.href}>{l.label}</NavLink>)}
           </nav>
           <div className="hidden items-center gap-2 lg:flex">
             <Link to="/login" className="px-3 text-[14px] font-semibold no-underline transition hover:text-[var(--lp-brand)]">Sign in</Link>
@@ -234,10 +278,9 @@ export default function LandingPage() {
                 <b className="font-semibold text-[var(--lp-ink)]">{SOCIAL_PROOF}</b> sell with {APP_NAME}
               </span>
             </div>
-            <h1 className="lp-h1 lp-reveal mx-auto mt-7 max-w-[1000px]" style={d(1)}>
-              Know where every{' '}
-              <span className="lp-turn" aria-hidden="true">{HERO_WORDS.map((w) => <span key={w}>{w}</span>)}</span>
-              <span className="sr-only">{HERO_WORDS[0]}</span>{' '}in your shop goes.
+            <h1 className="lp-h1 lp-reveal mx-auto mt-7 max-w-[1140px]" style={d(1)} aria-label={`Know where every ${HERO_WORDS[0]} in your shop goes.`}>
+              <span className="block" aria-hidden="true">Know where every <TurningWord words={HERO_WORDS} /></span>
+              <span className="block" aria-hidden="true">in your shop goes.</span>
             </h1>
             <p className="lp-lead lp-reveal mx-auto mt-6 max-w-[660px]" style={d(2)}>You run the shop. {APP_NAME} keeps the count: what you sold, what's left on the shelf, who still owes you, and the cash that should be in your till. On the phone you already have.</p>
             <div className="lp-reveal mt-9 flex flex-wrap items-center justify-center gap-3" style={d(3)}>
@@ -282,7 +325,7 @@ export default function LandingPage() {
         </div>
 
         {/* the counter, the shelf and the books */}
-        <section className="lp-section scroll-mt-20" id="features">
+        <section className="lp-section lp-anchor" id="features">
           <div className="lp-wrap">
             <SectionHead label="One sale, three updates" title="The counter, the shelf and the books." accent="All talking to each other." copy="When you sell something, the shelf count goes down and the money goes in your books. You don't write anything twice." />
             <div className="mt-14 grid gap-6 lg:grid-cols-3">
@@ -320,7 +363,7 @@ export default function LandingPage() {
         </section>
 
         {/* your day */}
-        <section className="lp-section scroll-mt-20" id="story">
+        <section className="lp-section lp-anchor" id="story">
           <div className="lp-wrap">
             <SectionHead label="Opening to closing" title="Your day, from the first customer" accent="to the last naira." />
             <div className="mt-14 space-y-8">
@@ -349,7 +392,7 @@ export default function LandingPage() {
         </section>
 
         {/* one interactive block for offline, the counter, receipts and screens */}
-        <section className="lp-section scroll-mt-20 bg-[var(--lp-night)] text-white" id="works" onMouseEnter={() => setWorkPaused(true)} onMouseLeave={() => setWorkPaused(false)}>
+        <section className="lp-section lp-anchor bg-[var(--lp-night)] text-white" id="works" onMouseEnter={() => setWorkPaused(true)} onMouseLeave={() => setWorkPaused(false)}>
           <div className="lp-wrap">
             <div className="lp-reveal mx-auto max-w-[760px] text-center">
               <p className="lp-label m-0 mb-4 !text-white/50">Built for real shops</p>
@@ -404,7 +447,7 @@ export default function LandingPage() {
         </section>
 
         {/* whatever you sell: one shop in focus at a time */}
-        <section className="lp-section scroll-mt-20" id="shops" onMouseEnter={() => setShopPaused(true)} onMouseLeave={() => setShopPaused(false)}>
+        <section className="lp-section lp-anchor" id="shops" onMouseEnter={() => setShopPaused(true)} onMouseLeave={() => setShopPaused(false)}>
           <div className="lp-wrap">
             <SectionHead label="Made for your kind of shop" title="Whatever you sell," accent="it fits your counter." copy={`Tell us what kind of shop you run when you sign up, and ${APP_NAME} shows the fields and words that fit.`} />
             <div className="lp-reveal mt-12 grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]" style={d(1)}>
@@ -438,7 +481,7 @@ export default function LandingPage() {
         </section>
 
         {/* pricing */}
-        <section className="lp-section scroll-mt-20" id="pricing">
+        <section className="lp-section lp-anchor" id="pricing">
           <div className="lp-wrap">
             <SectionHead label="Pricing" title="Simple plans." accent="Room to grow." copy={trialDays > 0 ? `Try any plan free for ${trialDays} days. No card needed to start.` : 'No card needed to start.'} />
             <div className="mt-8 flex flex-col items-center gap-2">
@@ -498,7 +541,7 @@ export default function LandingPage() {
         </section>
 
         {/* FAQ, compact */}
-        <section className="scroll-mt-20 pb-20 pt-4" id="faq">
+        <section className="lp-anchor lp-anchor-tight pb-20 pt-4" id="faq">
           <div className="lp-wrap">
             <div className="lp-reveal mx-auto max-w-[900px]">
               <div className="flex flex-wrap items-end justify-between gap-3">

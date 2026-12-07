@@ -52,13 +52,17 @@
 .lp-nav a { position: relative; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--lp-ink-2); text-decoration: none; transition: background .2s ease, color .2s ease; }
 .lp-nav a:hover { background: var(--lp-brand-soft); color: var(--lp-brand); }
 
+/* where a menu link lands: the section's title sits just under the header, not a screen of padding below it */
+.lp-anchor { scroll-margin-top: calc(84px - clamp(72px, 9vw, 120px)); }
+.lp-anchor-tight { scroll-margin-top: 84px; }
+
 /* the turning word in the headline */
-.lp-turn { display: inline-grid; vertical-align: bottom; overflow: hidden; height: 1.06em; }
-.lp-turn > span { grid-area: 1 / 1; color: var(--lp-brand); font-style: italic; animation: lp-turn 10s infinite; opacity: 0; transform: translateY(100%); padding-right: .06em; }
-.lp-turn > span:nth-child(2) { animation-delay: 2.5s; }
-.lp-turn > span:nth-child(3) { animation-delay: 5s; }
-.lp-turn > span:nth-child(4) { animation-delay: 7.5s; }
-@keyframes lp-turn { 0% { opacity: 0; transform: translateY(100%); } 4%, 22% { opacity: 1; transform: none; } 26%, 100% { opacity: 0; transform: translateY(-100%); } }
+.lp-turn { position: relative; display: inline-block; vertical-align: top; height: 1.12em; padding: 0 .04em; margin: 0 -.04em; overflow: hidden; white-space: nowrap; text-align: left; transition: width .55s cubic-bezier(.2, .7, .2, 1); }
+.lp-turn-measure { position: absolute; left: 0; top: 0; visibility: hidden; font-style: italic; padding-right: .08em; pointer-events: none; user-select: none; }
+.lp-turn-word { display: inline-block; color: var(--lp-brand); font-style: italic; padding-right: .08em; animation: lp-turn-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+.lp-turn-line { position: absolute; left: .04em; right: .1em; bottom: .06em; height: .07em; border-radius: 999px; background: var(--lp-amber); transform-origin: left; animation: lp-turn-line 2.6s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes lp-turn-in { from { opacity: 0; transform: translateY(65%); filter: blur(6px); } }
+@keyframes lp-turn-line { from { transform: scaleX(0); } 35%, to { transform: scaleX(1); } }
 
 /* marquee */
 .lp-marquee { background: var(--lp-brand); color: #fff; overflow: hidden; }
@@ -115,11 +119,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lp-reveal { opacity: 1; transform: none; transition: none; }
-  .lp-float, .lp-sway, .lp-marquee-track, .lp-turn > span, .lp-shimmer, .lp-tabbar { animation: none; }
-  .lp-turn > span:first-child { opacity: 1; transform: none; }
+  .lp-float, .lp-sway, .lp-marquee-track, .lp-turn-word, .lp-turn-line, .lp-shimmer, .lp-tabbar { animation: none; }
   .lp-grow, .lp-fill { transform: none; }
 }
 }
+
+/* The menu sits outside the layer too, so the global link colour doesn't turn it all blue. */
+.lp-nav a { color: var(--lp-ink-2); }
+.lp-nav a:hover, .lp-nav a[aria-current] { color: var(--lp-brand); background: var(--lp-brand-soft); }
 
 /* Buttons sit outside the layer so the global button reset does not flatten them; ! utilities still win. */
 .lp-cta { display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 8px 0 24px; border-radius: 999px; background: var(--lp-ink); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; border: 0; cursor: pointer; }
