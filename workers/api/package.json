@@ -6,7 +6,8 @@
     "deploy": "wrangler d1 migrations apply trackoja --remote && wrangler deploy",
     "db:local": "wrangler d1 migrations apply trackoja --local",
     "dev": "wrangler dev",
-    "check": "wrangler deploy --dry-run --outdir=.wrangler/dry"
+    "check": "wrangler deploy --dry-run --outdir=.wrangler/dry",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0"

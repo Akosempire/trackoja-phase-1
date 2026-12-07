@@ -59,7 +59,7 @@ function lagosToday(nowMs: number): [string, string] {
 }
 
 /** _can_see_sale: all sales with sales:view_all, else your own sales from today */
-export async function salesPred(a: Access, alias: string, nowMs = Date.now()): Promise<Pred> {
+export async function salesPred(a: Access, alias: string, nowMs = a.nowMs()): Promise<Pred> {
   const parts: Pred[] = [];
   const [from, to] = lagosToday(nowMs);
   for (const store of await a.activeStoreIds()) {

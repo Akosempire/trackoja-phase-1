@@ -19,11 +19,14 @@ beforeEach(() => {
   ins("INSERT INTO organizations (id, name, slug, owner_id) VALUES ('org1', 'Ada Stores', 'ada', 'owner'), ('org2', 'Other', 'other', 'stranger')");
   ins("INSERT INTO organization_members (org_id, user_id) VALUES ('org1', 'owner'), ('org1', 'cashier'), ('org2', 'stranger')");
   ins("INSERT INTO stores (id, org_id, name, slug, created_by) VALUES ('s1', 'org1', 'Yaba', 'yaba', 'owner'), ('s2', 'org2', 'Ikeja', 'ikeja', 'stranger')");
-  ins("INSERT INTO roles (id, name, is_system) VALUES ('r_owner', 'Owner', 1), ('r_cashier', 'Cashier', 1)");
+  // test roles, using the seeded permission names
+  ins("INSERT INTO roles (id, name, is_system) VALUES ('r_owner', 'Test owner', 1), ('r_cashier', 'Test cashier', 1)");
   const perms = ['sales:view', 'sales:view_all', 'product:create', 'product:update', 'product:delete', 'customer:view', 'inventory:view'];
-  perms.forEach((p, i) => ins('INSERT INTO permissions (id, name, resource, action) VALUES (?, ?, ?, ?)', `p${i}`, p, p.split(':')[0], p.split(':')[1]));
-  perms.forEach((_p, i) => ins("INSERT INTO role_permissions (role_id, permission_id) VALUES ('r_owner', ?)", `p${i}`));
-  ins("INSERT INTO role_permissions (role_id, permission_id) VALUES ('r_cashier', 'p0')");
+  for (const p of perms) {
+    ins('INSERT OR IGNORE INTO permissions (id, name, resource, action) VALUES (?, ?, ?, ?)', `p_${p}`, p, p.split(':')[0], p.split(':')[1]);
+    ins("INSERT INTO role_permissions (role_id, permission_id) SELECT 'r_owner', id FROM permissions WHERE name = ?", p);
+  }
+  ins("INSERT INTO role_permissions (role_id, permission_id) SELECT 'r_cashier', id FROM permissions WHERE name = 'sales:view'");
   ins("INSERT INTO store_members (store_id, user_id, role_id, status) VALUES ('s1', 'owner', 'r_owner', 'active'), ('s1', 'cashier', 'r_cashier', 'active'), ('s2', 'stranger', 'r_owner', 'active')");
   ins("INSERT INTO products (id, store_id, name, sku, selling_price, cost_price, stock_qty, created_by, is_favourite) VALUES ('pA', 's1', 'Fanta 50cl', 'FAN', 500, 380, 96, 'owner', 1), ('pB', 's1', 'Coke 50cl', 'COK', 500, 370, 0, 'owner', 0), ('pX', 's2', 'Theirs', 'X', 1, 1, 1, 'stranger', 1)");
   ins("INSERT INTO sales (id, store_id, sale_number, created_by, cashier_id, total, created_at) VALUES ('sale_today', 's1', 'S-1', 'cashier', 'cashier', 500, '2026-12-06T09:00:00.000Z'), ('sale_old', 's1', 'S-0', 'cashier', 'cashier', 1000, '2026-12-01T09:00:00.000Z'), ('sale_owner', 's1', 'S-2', 'owner', 'owner', 700, '2026-12-06T10:00:00.000Z')");
@@ -78,7 +81,7 @@ describe('reading', () => {
 
   it('embeds a many-to-one link as an object', async () => {
     const r = await run('owner', { table: 'store_members', action: 'select', select: 'user_id, roles(name)', filters: [{ column: 'user_id', op: 'eq', value: 'cashier' }], single: 'one' });
-    expect(r.data).toEqual({ user_id: 'cashier', roles: { name: 'Cashier' } });
+    expect(r.data).toEqual({ user_id: 'cashier', roles: { name: 'Test cashier' } });
   });
 
   it('!inner drops parents with no matching child', async () => {
@@ -107,9 +110,8 @@ describe('reading', () => {
   });
 
   it('a business whose trial ran out is locked', async () => {
-    ins("INSERT INTO platform_products (id, key, name) VALUES ('pp', 'trackoja', 'TrackOja')");
-    ins("INSERT INTO organization_products (org_id, product_id, status, source, trial_started_at, trial_ends_at) VALUES ('org1', 'pp', 'trialing', 'trial', '2026-11-01T00:00:00Z', '2026-11-15T00:00:00Z')");
-    ins("INSERT INTO platform_settings (key, value) VALUES ('billing.payment_system', '\"LIVE\"')");
+    ins("INSERT INTO organization_products (org_id, product_id, status, source, trial_started_at, trial_ends_at) SELECT 'org1', id, 'trialing', 'trial', '2026-11-01T00:00:00Z', '2026-11-15T00:00:00Z' FROM platform_products WHERE key = 'trackoja'");
+    ins("INSERT OR REPLACE INTO platform_settings (key, value) VALUES ('billing.payment_system', '\"LIVE\"')");
     expect((await run('owner', { table: 'products', action: 'select' })).data).toEqual([]);
   });
 });

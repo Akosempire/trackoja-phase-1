@@ -4,6 +4,7 @@
 // update and delete. Every query goes through RULES (rules.ts).
 import schemaJson from '../schema.json';
 import type { Access } from './access';
+import type { D1PreparedStatement, D1Result } from '../db';
 import { and, DENY, RULES, type Pred } from './rules';
 
 interface ColumnInfo { kind: string; nullable: boolean; hasDefault?: boolean }
@@ -12,6 +13,8 @@ interface Relation { name: string; table: string; columns: string[]; refTable: s
 const SCHEMA = schemaJson as unknown as { tables: Record<string, TableInfo>; relations: Relation[] };
 
 type Row = Record<string, unknown>;
+const SUPPORT_READ_ONLY = new Set(['customers', 'devices', 'expenses', 'inventory_movements', 'material_quotes', 'organization_members', 'organizations',
+  'product_categories', 'product_variants', 'products', 'purchases', 'refunds', 'sale_items', 'sale_payments', 'sales', 'stock_lots', 'store_members', 'stores', 'suppliers', 'tailoring_jobs']);
 
 export type FilterOp = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'is' | 'like' | 'ilike';
 export interface Filter { column: string; op: FilterOp; value: unknown; negate?: boolean }
@@ -258,6 +261,15 @@ function singleOut(rows: unknown[], mode: QuerySpec['single']): unknown {
 }
 
 // ---------- writes ----------
+/** Runs writes as one batch with the acting user in _ctx, for triggers */
+async function withCtx(a: Access, statements: D1PreparedStatement[]): Promise<D1Result[]> {
+  // 'direct' marks a change made straight from the app (Postgres: current_user = 'authenticated'),
+  // which some triggers check more strictly than TrackOja's own server code
+  const head = [a.db.prepare("INSERT OR REPLACE INTO _ctx (k, v) VALUES ('uid', ?)").bind(a.userId), a.db.prepare("INSERT OR REPLACE INTO _ctx (k, v) VALUES ('direct', '1')")];
+  const results = await a.db.batch([...head, ...statements, a.db.prepare('DELETE FROM _ctx')]);
+  return results.slice(head.length, head.length + statements.length);
+}
+
 function cleanRow(t: string, row: Row): Row {
   const out: Row = {};
   for (const [k, v] of Object.entries(row)) { checkColumn(t, k); out[k] = v; }
@@ -278,7 +290,7 @@ async function insertRows(a: Access, spec: QuerySpec): Promise<Row[]> {
       : `INSERT INTO ${q(t)} DEFAULT VALUES RETURNING *`;
     return a.db.prepare(sql).bind(...cols.map((c) => toDb(t, c, row[c])));
   });
-  const results = await a.db.batch(statements);
+  const results = await withCtx(a, statements);
   for (const r of results) for (const row of r.results as Row[]) out.push(fromDb(t, row));
   a.reset();
   return out;
@@ -300,7 +312,7 @@ async function updateRows(a: Access, spec: QuerySpec): Promise<Row[]> {
   const cols = Object.keys(values);
   const statements = targets.map((row) => a.db.prepare(`UPDATE ${q(t)} SET ${cols.map((c) => `${q(c)} = ?`).join(', ')} WHERE ${pk.map((k) => `${q(k)} = ?`).join(' AND ')} RETURNING *`)
     .bind(...cols.map((c) => toDb(t, c, values[c])), ...pk.map((k) => row[k])));
-  const results = await a.db.batch(statements);
+  const results = await withCtx(a, statements);
   a.reset();
   return results.flatMap((r) => (r.results as Row[]).map((row) => fromDb(t, row)));
 }
@@ -311,9 +323,9 @@ async function deleteRows(a: Access, spec: QuerySpec): Promise<Row[]> {
   if (!using) return [];
   const where = and(await using(a, 't'), ...(spec.filters ?? []).map((f) => filterSql(t, 't', f)));
   if (where.sql === '0') return [];
-  const { results } = await a.db.prepare(`DELETE FROM ${q(t)} AS "t" WHERE ${where.sql} RETURNING *`).bind(...where.params).all<Row>();
+  const [r] = await withCtx(a, [a.db.prepare(`DELETE FROM ${q(t)} AS "t" WHERE ${where.sql} RETURNING *`).bind(...where.params)]);
   a.reset();
-  return results.map((r) => fromDb(t, r));
+  return (r.results as Row[]).map((row) => fromDb(t, row));
 }
 
 // ---------- entry point ----------
@@ -327,6 +339,8 @@ export async function runQuery(a: Access, spec: QuerySpec): Promise<QueryResult>
     const rows = await readRows(a, t, parseSelect(spec.select), { filters: spec.filters ?? [], or: spec.or ?? [], order: spec.order, limit: spec.limit, offset: spec.offset });
     return { data: singleOut(rows, spec.single), count, status: 200 };
   }
+  // a platform admin in a read-only support session can't change business data
+  if (SUPPORT_READ_ONLY.has(t) && (await a.isImpersonating())) throw new QueryError('Impersonation is read-only', 403, 'P0001');
   let written: Row[];
   if (spec.action === 'insert') written = await insertRows(a, spec);
   else if (spec.action === 'update') written = await updateRows(a, spec);

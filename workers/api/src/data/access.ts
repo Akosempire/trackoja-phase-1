@@ -18,6 +18,9 @@ export class Access {
 
   private nowIso() { return new Date(this.now()).toISOString(); }
 
+  /** This request's clock (tests set it), in milliseconds */
+  nowMs() { return this.now(); }
+
   /** Forget cached answers, after a write that changes membership or roles */
   reset() { this.cache.clear(); }
 
@@ -142,6 +145,14 @@ export class Access {
       const u = await this.db.prepare('SELECT is_platform_admin, is_platform_super_admin FROM users WHERE id = ?').bind(this.userId).first<{ is_platform_admin: number; is_platform_super_admin: number }>();
       const pa = await this.db.prepare('SELECT level, status FROM platform_admins WHERE user_id = ? LIMIT 1').bind(this.userId).first<{ level: string; status: string }>();
       return { legacy: Boolean(u?.is_platform_admin), superFlag: Boolean(u?.is_platform_super_admin), level: pa?.level ?? null, status: pa?.status ?? null };
+    });
+  }
+
+  /** is_impersonating: a platform admin in a read-only support session */
+  isImpersonating(): Promise<boolean> {
+    return this.memo('impersonating', async () => {
+      if (!this.userId) return false;
+      return Boolean(await this.db.prepare("SELECT 1 AS ok FROM impersonation_sessions WHERE admin_user_id = ? AND status = 'active' AND expires_at > ?").bind(this.userId, this.nowIso()).first());
     });
   }
 

@@ -4,7 +4,10 @@ import type { Auth } from '../auth/service';
 import { bearer, CORS, json, readJson } from '../http';
 import { Access } from './access';
 import { QueryError, runQuery, type QuerySpec } from './query';
-import { RpcError, runRpc } from './rpc';
+import { registerRpcs, RpcError, runRpc } from './rpc';
+import { ALL_RPCS } from '../rpc/index';
+
+registerRpcs(ALL_RPCS);
 
 /** SQLite's own errors, in the words the app's errorMessage() already knows */
 function friendlySql(message: string): { message: string; code: string; status: number } | null {
@@ -36,7 +39,7 @@ export async function handleData(req: Request, path: string, db: D1Database, aut
   } catch (err) {
     if (err instanceof QueryError || err instanceof RpcError) return json({ message: err.message, code: err.code }, err.status);
     const msg = err instanceof Error ? err.message : String(err);
-    const friendly = friendlySql(msg);
+    const friendly = friendlySql(msg.replace(/^D1_ERROR:\s*/i, ''));
     if (friendly) return json({ message: friendly.message, code: friendly.code }, friendly.status);
     console.error('data call failed', path, msg);
     return json({ message: 'Something went wrong. Try again.', code: 'XX000' }, 500);
