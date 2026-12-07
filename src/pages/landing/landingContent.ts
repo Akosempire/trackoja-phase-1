@@ -394,53 +394,38 @@ export const NAV_LINKS = [
 ];
 
 // ------------------------------------------------------------- the new page
-// Everything below describes what TrackOja does today. No app-store listing,
-// language count or integration is claimed that the product doesn't have.
+// Written to the shop owner, in plain words. Everything here is something
+// TrackOja does today: no app-store listing, language count or integration we
+// don't have.
+
+/** The pill above the headline (the owner's own figure) */
+export const SOCIAL_PROOF = 'Over 50 shops and business owners';
+
+/** The word that turns in the headline: "Know where every ___ in your shop goes." */
+export const HERO_WORDS = ['naira', 'carton', 'sachet', 'bottle'];
 
 /** The scrolling strip under the hero */
 export const MARQUEE = [
-  'Receipts on WhatsApp',
-  'Customer credit',
-  'Low-stock alerts',
+  'Know what you made today',
+  'Stock that counts itself',
+  'See who owes you',
+  'Remind them on WhatsApp',
+  'Keep selling when the network goes',
   'Packs and cartons',
-  'Wholesale prices',
-  'Barcode scanning',
-  'Keeps selling offline',
-  'Staff roles and PINs',
-  'Till open and close',
+  'Staff sell, you see everything',
+  'Cash in the till, checked',
   'Moniepoint card terminals',
-  'Suppliers and deliveries',
-  'Daily sales email',
+  'Receipts printed or on WhatsApp',
 ];
 
-/** "The counter, the shelf, and the books" */
+/** The counter, the shelf and the books */
 export const CONNECTED = [
-  {
-    id: 'counter',
-    eyebrow: 'At the counter',
-    title: 'Keep the queue moving.',
-    cta: 'Try a sample sale',
-    href: '#demo',
-  },
-  {
-    id: 'shelf',
-    eyebrow: 'On the shelf',
-    title: "Know what's running low.",
-    cta: 'See how stock works',
-    href: '#story',
-  },
-  {
-    id: 'books',
-    eyebrow: 'In the books',
-    title: 'Remember every payment.',
-    cta: "See what's included",
-    href: '#pricing',
-  },
+  { id: 'counter', eyebrow: 'At the counter', title: 'Serve the next customer faster.', copy: 'Search or scan, tap, take the money. Done before the queue gets long.', cta: 'Try a sale', href: '#demo' },
+  { id: 'shelf', eyebrow: 'On the shelf', title: 'Know before it runs out.', copy: 'Every sale takes stock off the shelf, so you see what is running low.', cta: 'See how', href: '#story' },
+  { id: 'books', eyebrow: 'In the books', title: 'Never forget who owes you.', copy: 'Credit sales are written down for you, with a reminder ready for WhatsApp.', cta: "What's included", href: '#pricing' },
 ];
 
 export interface StoryStep {
-  number: string;
-  label: string;
   title: string;
   copy: string;
   bullets: string[];
@@ -451,114 +436,72 @@ export interface StoryStep {
 
 export const STORY: StoryStep[] = [
   {
-    number: '01',
-    label: 'At the counter',
     title: 'Sell, print, done.',
-    copy: 'Find a product by name or barcode, take cash, transfer or card, and hand over a receipt in seconds.',
-    bullets: [
-      "Scan barcodes with your phone's camera or a scanner",
-      'Split one sale across cash, transfer and card',
-      'Print the receipt or send it on WhatsApp',
-    ],
-    cta: { label: 'Try the selling demo', href: '#demo' },
+    copy: "Your customer is waiting. Find the item by name or barcode, take cash, transfer or card, and hand them a receipt. That's it.",
+    bullets: ["Scan with your phone's camera or a scanner", 'Part cash, part transfer? No problem', 'Print the receipt or send it on WhatsApp'],
+    cta: { label: 'Try it now', href: '#demo' },
     toast: 'Sale recorded. Stock updated.',
     screen: 'sell',
   },
   {
-    number: '02',
-    label: 'On the shelf',
     title: 'Stock that keeps up.',
-    copy: 'Every sale takes stock off the shelf, in pieces, packs or cartons, so the count is always right.',
-    bullets: [
-      'See what is running low before it runs out',
-      'Receive deliveries and record what you owe suppliers',
-      'Count stock and move it between your shops',
-    ],
-    cta: { label: 'See it for your shop', href: '#shops' },
-    toast: 'Peak Milk Tin: 3 left. Time to restock.',
+    copy: "No more guessing what's left. Every sale takes stock off, by the piece, the pack or the carton, so the count is right.",
+    bullets: ["See what's running low before it runs out", 'Record deliveries and what you owe suppliers', 'Move stock between your shops'],
+    cta: { label: 'Start free', href: '/signup' },
+    toast: 'Peak Milk Tin: only 3 left.',
     screen: 'stock',
   },
   {
-    number: '03',
-    label: 'In the books',
     title: 'Close the day clearly.',
-    copy: 'Sales, profit, expenses and who owes you, in one place, on the day it happens.',
-    bullets: [
-      'Close the till and count the cash against the sales',
-      'See profit after what your products cost you',
-      'Get yesterday summed up in your email each morning',
-    ],
-    cta: { label: 'Find your plan', href: '#pricing' },
+    copy: 'At closing time, know exactly how the day went: what you sold, what you made, and whether the cash in the till matches.',
+    bullets: ['Count the till against the sales', 'See your profit after what things cost you', 'Get yesterday summed up in your email each morning'],
+    cta: { label: 'See the plans', href: '#pricing' },
     toast: 'Till closed. Cash matches.',
     screen: 'reports',
   },
 ];
+
+/** One interactive block instead of four long ones */
+export const WORKS = [
+  { id: 'offline', label: 'Network down', title: 'Network gone? Keep selling.', copy: "When the internet drops, your sales are kept on your phone and sent the moment it's back. Each one is recorded once, even if it's sent twice." },
+  { id: 'counter', label: 'Your counter', title: 'Start with just your phone.', copy: 'Add a barcode scanner, a receipt printer or a Moniepoint card terminal whenever you are ready. Nothing to install from a store.' },
+  { id: 'receipts', label: 'Receipts', title: 'A receipt they can keep.', copy: "Print it on any printer your phone or computer can use, or send it to the customer's WhatsApp in one tap." },
+  { id: 'screens', label: 'Any screen', title: 'Phone, tablet or computer.', copy: 'Sell at the counter on a computer and check today\'s sales on your phone. Same shop, same numbers.' },
+] as const;
 
 export interface ShopType {
   /** A BusinessCategory key, which also names its picture */
   id: string;
   label: string;
   line: string;
-  features: string[];
 }
 
 export const SHOP_TYPES: ShopType[] = [
-  { id: 'supermarket', label: 'Supermarkets', line: 'Busy counters, thousands of items.', features: ['Scan barcodes to sell fast', 'Sell by the piece, pack or carton', 'Low-stock list before you run out'] },
-  { id: 'general_retail', label: 'Retail shops', line: 'Everything a neighbourhood shop sells.', features: ['Prices start from the piece', 'Customer credit with WhatsApp reminders', 'Wholesale prices for big buyers'] },
-  { id: 'restaurant', label: 'Restaurants and food', line: 'Orders straight to the kitchen.', features: ['Menu items for dine-in or takeaway', 'Kitchen queue: new, preparing, ready', 'Daily sales and best sellers'] },
-  { id: 'fashion_store', label: 'Fashion and footwear', line: 'Sizes and colours, sorted.', features: ['Sizes and colours on each item', 'Stock by variant', 'Receipts on WhatsApp'] },
-  { id: 'pharmacy', label: 'Pharmacies', line: 'Batches and expiry dates in view.', features: ['Batch number and expiry on each medicine', 'Expiry alerts before it is too late', 'Manufacturer and dosage on file'] },
-  { id: 'electronics_gadget', label: 'Phones and gadgets', line: 'Serial numbers and warranties.', features: ['IMEI or serial number on each item', 'New, used or refurbished', 'Warranty end dates'] },
-  { id: 'beauty_cosmetics', label: 'Beauty and cosmetics', line: 'Shades and brands on the shelf.', features: ['Shade and brand on each product', 'Loyalty points for regulars', 'Low-stock alerts'] },
-  { id: 'fabric_textile', label: 'Fabric and textiles', line: 'Sell by the yard or the roll.', features: ['Fabric type, width and roll length', 'Sell by the yard', 'Stock counts that add up'] },
-  { id: 'building_materials', label: 'Building materials', line: 'Bags, bundles and bulk orders.', features: ['Wholesale prices', 'Customer credit for contractors', 'Deliveries from suppliers'] },
-  { id: 'tailor', label: 'Tailors and designers', line: 'Jobs, fittings and quotes.', features: ['Jobs from measurement to pickup', 'Material quotes for customers', 'Customer records'] },
+  { id: 'supermarket', label: 'Supermarkets', line: 'Busy counters, thousands of items.' },
+  { id: 'general_retail', label: 'Retail shops', line: 'Everything a neighbourhood shop sells.' },
+  { id: 'restaurant', label: 'Restaurants', line: 'Orders straight to the kitchen.' },
+  { id: 'fashion_store', label: 'Fashion', line: 'Sizes and colours, sorted.' },
+  { id: 'pharmacy', label: 'Pharmacies', line: 'Batches and expiry dates in view.' },
+  { id: 'electronics_gadget', label: 'Phones and gadgets', line: 'Serial numbers and warranties.' },
+  { id: 'beauty_cosmetics', label: 'Beauty', line: 'Shades and brands on the shelf.' },
+  { id: 'fabric_textile', label: 'Fabrics', line: 'Sell by the yard.' },
+  { id: 'building_materials', label: 'Building materials', line: 'Bags, bundles and bulk orders.' },
+  { id: 'tailor', label: 'Tailors', line: 'Jobs, fittings and quotes.' },
 ];
 
-/** Section 12: true numbers only */
-export const FACTS = [
-  { value: '₦', label: 'Naira first', copy: 'Prices, receipts and reports in naira, from the piece up.' },
-  { value: '0', label: 'Internet needed to keep selling', copy: 'Sales are kept on the phone and sent when you are back online.' },
-  { value: '4', label: 'Staff roles', copy: 'Owner, manager, cashier and inventory officer, each seeing only what they need.' },
-  { value: `${12}`, label: 'Kinds of shop', copy: 'Labels and fields set up for the way your business sells.' },
-  { value: '3', label: 'Kinds of device', copy: 'Phone, tablet and computer, all in step.' },
-];
+export interface Review { quote: string; name: string; shop: string; city: string }
+
+/**
+ * Real words from real shop owners only. The reviews block stays hidden until
+ * this list has entries: add them as you collect them (with each person's OK).
+ */
+export const REVIEWS: Review[] = [];
 
 export const FAQ = [
-  {
-    q: 'Does it work without internet?',
-    a: 'You can keep selling. If the connection drops, sales are kept on your phone and sent as soon as you are back online. Adding products, changing settings and reports need a connection.',
-  },
-  {
-    q: 'Where is my data kept? Is it private?',
-    a: 'Online, in a secure database, behind your sign-in. Each business only ever sees its own records, and staff only see what their role allows: a cashier can sell without seeing your reports.',
-  },
-  {
-    q: 'Which printers does it work with?',
-    a: 'Receipts print from your phone or computer like any document, so any printer it can use works, including small receipt printers. You can also send the receipt on WhatsApp instead.',
-  },
-  {
-    q: 'Does it handle tax?',
-    a: 'Yes. Set a tax rate on a product and it is added when you sell it.',
-  },
-  {
-    q: 'Can I use it on more than one device?',
-    a: 'Yes. Sign in on any phone, tablet or computer. Your staff can sell on their own phones while you check sales on yours.',
-  },
-  {
-    q: 'Can I take card payments?',
-    a: 'Yes. Record card, cash and transfer at checkout, or connect a Moniepoint card terminal so the amount goes straight to it.',
-  },
-  {
-    q: 'Can I stop any time?',
-    a: 'Yes. You pay for a month or a year at a time and nothing renews on its own, so there is nothing to cancel.',
-  },
-  {
-    q: 'Do I need to create an account?',
-    a: 'Yes, a free one with your email. It keeps your records safe and lets you sign in on any device.',
-  },
-  {
-    q: 'Can I bring in the products I already sell?',
-    a: 'Yes. Fill in our Excel template or upload a CSV, check the preview, and nothing is saved until you import.',
-  },
+  { q: 'What if the internet goes?', a: "Keep selling. Sales wait on your phone and go up as soon as you're back online. Adding products, settings and reports need a connection." },
+  { q: 'Can my staff see my profit?', a: 'Only if you let them. Each person gets a role: a cashier can sell without seeing your reports or your money.' },
+  { q: 'Do I need a special machine?', a: 'No. Your phone is enough. Add a scanner, a receipt printer or a Moniepoint card terminal later if you like.' },
+  { q: 'Can I bring in the products I already sell?', a: 'Yes. Fill in our Excel template or upload a CSV. You see every row before anything is saved.' },
+  { q: 'Can I stop any time?', a: 'Yes. You pay for a month or a year at a time and nothing renews on its own, so there is nothing to cancel.' },
+  { q: 'Is my shop data private?', a: 'Yes. It is kept online behind your sign-in, and each business only ever sees its own records.' },
 ];

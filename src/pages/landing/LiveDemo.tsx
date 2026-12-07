@@ -59,7 +59,7 @@ export function LiveDemo() {
       </div>
       <div className="grid min-h-[560px] lg:grid-cols-[200px_minmax(0,1fr)_320px]">
         {/* sidebar */}
-        <aside className="hidden flex-col bg-[#12142b] p-3 text-white lg:flex">
+        <aside className="hidden flex-col bg-[#080c14] p-3 text-white lg:flex">
           <div className="flex items-center gap-2 rounded-xl bg-white/5 p-2"><BrandMark className="size-7" /><span className="min-w-0 leading-tight"><span className="block truncate text-[13px] font-semibold">Ada Supermarket</span><span className="block text-[11px] text-white/55">Ikeja</span></span></div>
           <button type="button" className="mt-3 flex h-9 items-center justify-between rounded-lg bg-[#4a52e0] px-3 text-[13px] font-semibold" onClick={() => { setCart({}); setDone(null); }}>+ New sale <kbd className="rounded bg-white/20 px-1.5 text-[10px] font-medium">F2</kbd></button>
           <nav className="mt-4 space-y-0.5 text-[13px]">
@@ -87,7 +87,7 @@ export function LiveDemo() {
               const left = stock[p.id] - (cart[p.id] ?? 0);
               return (
                 <button key={p.id} type="button" onClick={() => change(p.id, 1)} disabled={left <= 0}
-                  className="group flex flex-col rounded-2xl border border-[#ececf4] bg-white p-2.5 text-left transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-16px_rgba(22,24,43,.4)] disabled:opacity-50">
+                  className="group flex flex-col rounded-2xl border border-[#ececf4] bg-white p-2.5 text-left transition duration-200 hover:-translate-y-1 hover:border-[#c9ccff] hover:shadow-[0_16px_30px_-18px_rgba(74,82,224,.55)] active:scale-[.96] disabled:opacity-50">
                   <span className="grid aspect-[4/3] place-items-center rounded-xl text-[20px] font-extrabold text-[#16182b]/70" style={{ background: p.tint }}>{initials(p.name)}</span>
                   <span className="mt-2 line-clamp-2 text-[13px] font-semibold leading-tight text-[#16182b]">{p.name}</span>
                   <span className={`mt-0.5 text-[11.5px] ${left <= 4 ? 'font-semibold text-[#c2410c]' : 'text-[#7a7e94]'}`}>{left} {p.unit}{left === 1 ? '' : 's'} left</span>
@@ -109,7 +109,7 @@ export function LiveDemo() {
           <div className="mt-3 rounded-xl border border-[#ececf4] px-3 py-2 text-[13px] text-[#7a7e94]">Walk-in customer</div>
           <ul className="m-0 mt-3 flex-1 list-none space-y-2 overflow-y-auto p-0">
             {lines.map((l) => (
-              <li key={l.id} className="flex items-center gap-2 rounded-xl bg-[#fafafd] p-2">
+              <li key={l.id} className="lp-slide-in flex items-center gap-2 rounded-xl bg-[#fafafd] p-2">
                 <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-[#16182b]">{l.name}</span><span className="text-[11.5px] text-[#7a7e94]">{formatNaira(l.price)} each</span></span>
                 <span className="flex items-center rounded-full border border-[#e1e2ee] bg-white">
                   <button type="button" aria-label={`One less ${l.name}`} className="grid size-7 place-items-center text-[15px] text-[#4b4f66]" onClick={() => change(l.id, -1)}>−</button>
@@ -123,7 +123,7 @@ export function LiveDemo() {
           </ul>
           <div className="mt-3 border-t border-[#ececf4] pt-3">
             <div className="flex justify-between text-[13px] text-[#7a7e94]"><span>Subtotal</span><span className="tabular-nums">{formatNaira(total)}</span></div>
-            <div className="mt-1 flex justify-between text-[18px] font-extrabold text-[#16182b]"><span>Total</span><span className="tabular-nums">{formatNaira(total)}</span></div>
+            <div className="mt-1 flex justify-between text-[18px] font-extrabold text-[#16182b]"><span>Total</span><span key={total} className="lp-pop tabular-nums">{formatNaira(total)}</span></div>
             <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-[#f1f1f7] p-1" role="group" aria-label="How they paid">
               {METHODS.map((m) => (
                 <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)}
@@ -131,14 +131,14 @@ export function LiveDemo() {
               ))}
             </div>
             <button type="button" onClick={charge} disabled={!total}
-              className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#4a52e0] text-[15px] font-bold text-white transition hover:bg-[#3f47d1] disabled:opacity-40">
+              className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#4a52e0] text-[15px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-[#343bb8] hover:shadow-[0_14px_28px_-14px_rgba(74,82,224,.8)] active:scale-[.98] disabled:opacity-40">
               Charge {formatNaira(total)}
             </button>
           </div>
 
           {done && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/95 p-6 text-center backdrop-blur-sm" role="status">
-              <span className="grid size-14 place-items-center rounded-full bg-[#dcfce7] text-[26px] text-[#15803d]">✓</span>
+              <span className="lp-pop grid size-14 place-items-center rounded-full bg-[#dcfce7] text-[26px] text-[#15803d]">✓</span>
               <p className="m-0 text-[18px] font-extrabold text-[#16182b]">Sale recorded</p>
               <p className="m-0 text-[13px] text-[#4b4f66]">Receipt #{String(done.number).padStart(6, '0')} · {formatNaira(done.total)} by {done.method.toLowerCase() === 'pos' ? 'POS' : done.method.toLowerCase()}</p>
               <p className="m-0 text-[12px] text-[#7a7e94]">Stock went down on the shelf as you sold.</p>

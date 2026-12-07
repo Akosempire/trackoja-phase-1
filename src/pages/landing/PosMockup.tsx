@@ -1,5 +1,5 @@
-// A shop-counter POS: a touchscreen showing the real TrackOja dashboard, a card
-// terminal and a receipt printer. All drawn in CSS around a real screenshot.
+// A shop-counter POS: a touchscreen showing the real TrackOja dashboard and a
+// receipt printer. All drawn in CSS around a real screenshot.
 import dashboard from '../../assets/landing-dash.webp';
 import { BrandMark } from '../../components/BrandMark';
 
@@ -8,7 +8,7 @@ export function PosMockup({ className = '' }: { className?: string }) {
     <div className={`relative mx-auto w-full max-w-[980px] ${className}`}>
       {/* the screen */}
       <div className="relative mx-auto w-[86%]">
-        <div className="rounded-[26px] bg-[#15172a] p-[10px] shadow-[0_50px_100px_-40px_rgba(22,24,43,.6),inset_0_0_0_2px_#2c2f48] sm:p-[14px]">
+        <div className="rounded-[26px] bg-[#080c14] p-[10px] shadow-[0_50px_100px_-40px_rgba(22,24,43,.6),inset_0_0_0_2px_#23283a] sm:p-[14px]">
           <div className="relative overflow-hidden rounded-[16px] bg-white">
             <img src={dashboard} alt="The TrackOja dashboard: today's sales, money in by payment method, and what needs attention" className="block aspect-[16/10] w-full object-cover object-top" />
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,.22)_0%,rgba(255,255,255,0)_32%)]" />
@@ -19,8 +19,8 @@ export function PosMockup({ className = '' }: { className?: string }) {
           </div>
         </div>
         {/* neck and base */}
-        <div aria-hidden="true" className="mx-auto h-[38px] w-[16%] bg-[linear-gradient(90deg,#1c1f36,#2b2e4a,#1c1f36)] sm:h-[56px]" />
-        <div aria-hidden="true" className="mx-auto h-[14px] w-[42%] rounded-t-[10px] rounded-b-[18px] bg-[linear-gradient(180deg,#2b2e4a,#15172a)] shadow-[0_24px_40px_-18px_rgba(22,24,43,.6)]" />
+        <div aria-hidden="true" className="mx-auto h-[38px] w-[16%] bg-[linear-gradient(90deg,#0d1220,#23283a,#0d1220)] sm:h-[56px]" />
+        <div aria-hidden="true" className="mx-auto h-[14px] w-[42%] rounded-t-[10px] rounded-b-[18px] bg-[linear-gradient(180deg,#23283a,#080c14)] shadow-[0_24px_40px_-18px_rgba(22,24,43,.6)]" />
       </div>
 
       {/* receipt printer, front left */}
@@ -35,23 +35,11 @@ export function PosMockup({ className = '' }: { className?: string }) {
           </div>
         </div>
         <div className="relative h-[54px] rounded-[14px] bg-[linear-gradient(180deg,#f4f4f8,#dcdde8)] shadow-[0_24px_40px_-18px_rgba(22,24,43,.55),inset_0_1px_0_#fff] sm:h-[72px]">
-          <div className="absolute left-[12%] right-[12%] top-[10px] h-[4px] rounded-full bg-[#15172a]/70" />
+          <div className="absolute left-[12%] right-[12%] top-[10px] h-[4px] rounded-full bg-[#080c14]/70" />
           <div className="absolute bottom-3 right-4 size-2 rounded-full bg-[#22c55e] shadow-[0_0_8px_#22c55e]" />
         </div>
       </div>
 
-      {/* card terminal, front right */}
-      <div aria-hidden="true" className="absolute bottom-[-6%] right-[-1%] w-[16%] rotate-[8deg] sm:right-[3%]">
-        <div className="rounded-[18px] bg-[linear-gradient(180deg,#26294a,#15172a)] p-[8%] shadow-[0_30px_50px_-20px_rgba(22,24,43,.7)]">
-          <div className="rounded-[8px] bg-[#e9fbef] px-[8%] py-[10%] text-center">
-            <p className="m-0 text-[6px] font-semibold uppercase tracking-wider text-[#15803d] sm:text-[8px]">Approved</p>
-            <p className="m-0 text-[9px] font-extrabold text-[#16182b] sm:text-[13px]">₦22,200</p>
-          </div>
-          <div className="mt-[10%] grid grid-cols-3 gap-[6%]">
-            {Array.from({ length: 12 }, (_, i) => <span key={i} className={`block aspect-[1.4] rounded-[3px] ${i === 11 ? 'bg-[#22c55e]' : i === 9 ? 'bg-[#ef4444]' : 'bg-white/15'}`} />)}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

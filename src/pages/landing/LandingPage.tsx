@@ -1,19 +1,22 @@
 // The public landing page. Copy lives in landingContent.ts; prices come only
 // from the published catalogue (SubscriptionService.getPublishedPlans()).
 import { useBillingAvailability } from '../../hooks/useBillingAvailability';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from '../../routes/nav';
 import {
   ANNUAL_SAVINGS_LABEL,
   COMPANY_NAME,
   CONNECTED,
   CONTACT_EMAIL,
-  FACTS,
   FAQ,
+  HERO_WORDS,
   MARQUEE,
   NAV_LINKS,
+  REVIEWS,
   SHOP_TYPES,
+  SOCIAL_PROOF,
   STORY,
+  WORKS,
   billingNote,
   formatNaira,
   monthsFree,
@@ -36,11 +39,15 @@ import phSell from '../../assets/landing-ph-sell.webp';
 import phStock from '../../assets/landing-ph-stock.webp';
 import phOwing from '../../assets/landing-ph-owing.webp';
 import phReports from '../../assets/landing-ph-reports.webp';
+import sceneCounter from '../../assets/landing-scene-counter.webp';
+import sceneShelf from '../../assets/landing-scene-shelf.webp';
+import sceneBooks from '../../assets/landing-scene-books.webp';
 import './landing.css';
 
 const SHOP_PICTURES = import.meta.glob<string>('../../assets/landing-shop-*.webp', { eager: true, import: 'default' });
 const shopPicture = (id: string) => SHOP_PICTURES[`../../assets/landing-shop-${id}.webp`];
 const STORY_SCREENS = { sell: phSell, stock: phStock, reports: phReports } as const;
+const SCENES = { counter: sceneCounter, shelf: sceneShelf, books: sceneBooks } as const;
 
 type PricingState =
   | { status: 'loading' }
@@ -57,15 +64,13 @@ function Cta({ to, children, small }: { to: string; children: ReactNode; small?:
   return to.startsWith('#') ? <a className={cls} href={to}>{inner}</a> : <Link className={cls} to={to}>{inner}</Link>;
 }
 
-function Pill({ children, dot }: { children: ReactNode; dot?: boolean }) {
-  return <span className="lp-pill">{dot && <span className="lp-pill-dot" />}{children}</span>;
+function Phone({ src, alt }: { src: string; alt: string }) {
+  return <div className="lp-phone"><img src={src} alt={alt} loading="lazy" /></div>;
 }
 
-function Phone({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
-  return <div className={`lp-phone ${className}`}><img src={src} alt={alt} loading="lazy" /></div>;
-}
+const d = (n: number) => ({ '--d': n } as CSSProperties);
 
-/** Adds .in to every .lp-reveal as it scrolls into view; drives the top progress bar */
+/** Reveals .lp-reveal as it scrolls in; drives the top progress bar */
 function useScrollEffects() {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -89,15 +94,54 @@ function useScrollEffects() {
   return scrolled;
 }
 
-function RotatingBadge() {
-  const text = 'KEEPS SELLING OFFLINE • NAIRA FIRST • PHONE AND COMPUTER • ';
+/** Counts up to `to` the first time it scrolls into view */
+function CountUp({ to, format = (n) => String(n), ms = 1400 }: { to: number; format?: (n: number) => string; ms?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !('IntersectionObserver' in window)) { setValue(to); return; }
+    let raf = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const start = performance.now();
+      const tick = (t: number) => {
+        const k = Math.min(1, (t - start) / ms);
+        setValue(Math.round(to * (1 - Math.pow(1 - k, 3))));
+        if (k < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [to, ms]);
+  return <span ref={ref} className="tabular-nums">{format(value)}</span>;
+}
+
+/** Leans towards the pointer, a little */
+function useTilt<T extends HTMLElement>(max = 5) {
+  const ref = useRef<T>(null);
+  const onMove = (e: React.MouseEvent) => {
+    const el = ref.current;
+    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(1400px) rotateX(${(-y * max).toFixed(2)}deg) rotateY(${(x * max).toFixed(2)}deg)`;
+  };
+  const onLeave = () => { if (ref.current) ref.current.style.transform = ''; };
+  return { ref, onMouseMove: onMove, onMouseLeave: onLeave };
+}
+
+function SectionHead({ label, title, accent, copy, center = true }: { label?: string; title: string; accent?: string; copy?: string; center?: boolean }) {
   return (
-    <div className="lp-badge" aria-hidden="true">
-      <svg viewBox="0 0 120 120">
-        <defs><path id="lp-circle" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" /></defs>
-        <text fontSize="9.4" fontWeight="700" letterSpacing="1.6" fill="#fff"><textPath href="#lp-circle">{text}</textPath></text>
-        <g transform="translate(47 47) scale(.4)"><rect width="64" height="64" rx="16" fill="#fff" /><rect x="15" y="40" width="9" height="13" rx="2" fill="#f2785c" /><rect x="27.5" y="33" width="9" height="20" rx="2" fill="#f2785c" /><rect x="40" y="26" width="9" height="27" rx="2" fill="#4a52e0" /><rect x="11" y="12" width="42" height="7" rx="3" fill="#4a52e0" /></g>
-      </svg>
+    <div className={`lp-reveal ${center ? 'mx-auto max-w-[760px] text-center' : 'max-w-[620px]'}`}>
+      {label && <p className="lp-label m-0 mb-4">{label}</p>}
+      <h2 className="lp-h2">{title}{accent && <> <span className="lp-brandtext">{accent}</span></>}</h2>
+      {copy && <p className={`lp-lead mt-5 ${center ? 'mx-auto max-w-[600px]' : ''}`}>{copy}</p>}
     </div>
   );
 }
@@ -105,12 +149,14 @@ function RotatingBadge() {
 export default function LandingPage() {
   const { billing: availability } = useBillingAvailability();
   const scrolled = useScrollEffects();
+  const tilt = useTilt<HTMLDivElement>(4);
   const [menuOpen, setMenuOpen] = useState(false);
   const [billing, setBilling] = useState<BillingCycle>('annual');
   const [pricing, setPricing] = useState<PricingState>({ status: 'loading' });
-  const [shopId, setShopId] = useState(SHOP_TYPES[0].id);
-  const [receiptTab, setReceiptTab] = useState<'printed' | 'whatsapp'>('printed');
-  const shop = useMemo(() => SHOP_TYPES.find((s) => s.id === shopId) ?? SHOP_TYPES[0], [shopId]);
+  const [shopId, setShopId] = useState<string | null>(null);
+  const [work, setWork] = useState(0);
+  const [workPaused, setWorkPaused] = useState(false);
+  const shop = useMemo(() => SHOP_TYPES.find((s) => s.id === shopId) ?? null, [shopId]);
   const trialDays = availability?.trialEnabled ? availability.trialDays : 0;
 
   // The published catalogue is the only source of prices on this page.
@@ -125,33 +171,40 @@ export default function LandingPage() {
     return () => { active = false; };
   }, []);
 
+  // the "works the way your shop works" tabs move on by themselves
+  useEffect(() => {
+    if (workPaused) return;
+    const t = window.setTimeout(() => setWork((w) => (w + 1) % WORKS.length), 6000);
+    return () => window.clearTimeout(t);
+  }, [work, workPaused]);
+
   return (
     <div className="lp min-h-dvh">
       <div className="lp-progress" aria-hidden="true" />
       <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold" href="#lp-main">Skip to content</a>
 
-      {/* 1. header */}
+      {/* header */}
       <header className={`lp-header ${scrolled ? 'scrolled' : ''}`}>
         <div className="lp-wrap flex items-center justify-between gap-4">
-          <a href="#lp-top" className="flex items-center gap-2.5 no-underline" aria-label={`${APP_NAME} home`}>
-            <BrandMark className="size-9" />
-            <span className="text-[19px] font-extrabold tracking-[-0.03em]">{APP_NAME}</span>
+          <a href="#lp-top" className="group flex items-center gap-2.5 no-underline" aria-label={`${APP_NAME} home`}>
+            <span className="transition duration-300 group-hover:-rotate-6 group-hover:scale-110"><BrandMark className="size-9" /></span>
+            <span className="text-[19px] font-semibold tracking-[-0.02em]">{APP_NAME}</span>
           </a>
           <nav className="lp-nav hidden lg:flex" aria-label="Primary">
             {NAV_LINKS.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
           </nav>
           <div className="hidden items-center gap-2 lg:flex">
-            <Link to="/login" className="px-3 text-[14px] font-semibold no-underline hover:text-[var(--lp-indigo)]">Sign in</Link>
+            <Link to="/login" className="px-3 text-[14px] font-semibold no-underline transition hover:text-[var(--lp-brand)]">Sign in</Link>
             <Cta to="/signup" small>Start free</Cta>
           </div>
-          <button type="button" className="grid size-11 place-items-center rounded-full border border-[var(--lp-line)] bg-white lg:hidden" aria-expanded={menuOpen} aria-controls="lp-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen((o) => !o)}>
+          <button type="button" className="grid size-11 place-items-center rounded-full border border-[var(--lp-line)] bg-white transition active:scale-95 lg:hidden" aria-expanded={menuOpen} aria-controls="lp-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen((o) => !o)}>
             {menuOpen ? <IconClose /> : <IconMenu />}
           </button>
         </div>
         {menuOpen && (
-          <div id="lp-menu" className="lp-wrap mt-3 lg:hidden">
+          <div id="lp-menu" className="lp-wrap lp-fade mt-3 lg:hidden">
             <div className="lp-card flex flex-col gap-1 p-3">
-              {NAV_LINKS.map((l) => <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-3 text-[15px] font-semibold no-underline hover:bg-[var(--lp-lav)]">{l.label}</a>)}
+              {NAV_LINKS.map((l) => <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-3 text-[15px] font-semibold no-underline hover:bg-[var(--lp-brand-soft)]">{l.label}</a>)}
               <div className="mt-2 flex gap-2 border-t border-[var(--lp-line)] pt-3"><Link to="/login" className="lp-ghost flex-1 justify-center">Sign in</Link><Cta to="/signup">Start free</Cta></div>
             </div>
           </div>
@@ -160,138 +213,136 @@ export default function LandingPage() {
 
       <main id="lp-main">
         <span id="lp-top" />
-        {/* 2. hero */}
-        <section className="relative overflow-hidden pb-24 pt-10 sm:pt-16">
-          <div aria-hidden="true" className="lp-glow absolute inset-0" />
-          <div aria-hidden="true" className="lp-dots absolute inset-x-0 top-0 h-[520px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-          <div className="lp-wrap relative text-center">
-            <div className="lp-reveal flex flex-wrap items-center justify-center gap-2">
-              <span className="lp-pill"><span className="flex -space-x-1.5" aria-hidden="true">{['🛒', '💊', '👗', '🍲'].map((e) => <span key={e} className="grid size-6 place-items-center rounded-full border-2 border-white bg-[var(--lp-lav)] text-[12px]">{e}</span>)}</span>Made for shops across Nigeria</span>
-              <Link to="/signup" className="inline-flex items-center gap-1 rounded-full bg-[var(--lp-indigo-soft)] px-3 py-1.5 text-[13px] font-semibold text-[var(--lp-indigo)] no-underline">Start free <ArrowIcon /></Link>
-            </div>
-            <h1 className="lp-h1 lp-reveal mx-auto mt-6 max-w-[980px]">Everything your shop needs <span className="lp-grad">to sell, in one simple app.</span></h1>
-            <p className="lp-lead lp-reveal mx-auto mt-6 max-w-[640px]">Sales, stock, customer credit and your till. On your phone and computer, and it keeps selling when the internet drops.</p>
-            <div className="lp-reveal mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Cta to="/signup">Start free</Cta>
-              <InstallAppAction className="lp-ghost" label="Install on your phone" />
-            </div>
-            <p className="lp-reveal m-0 mt-4 text-[13px] text-[var(--lp-ink-3)]">{trialDays > 0 ? `${trialDays}-day free trial · ` : ''}No card needed to start</p>
 
-            <div className="relative mt-14 sm:mt-20">
-              <div className="lp-reveal"><PosMockup /></div>
-              <div className="absolute -top-6 right-[2%] hidden sm:block lg:-top-10 lg:right-[4%]"><RotatingBadge /></div>
-              <div className="lp-float absolute left-[1%] top-[12%] hidden w-[240px] lg:block">
+        {/* hero */}
+        <section className="relative overflow-hidden pb-20 pt-10 sm:pt-16">
+          <div aria-hidden="true" className="lp-dots absolute inset-x-0 top-0 h-[560px] [mask-image:radial-gradient(70%_80%_at_50%_0%,black,transparent)]" />
+          <div className="lp-wrap relative text-center">
+            <div className="lp-reveal flex justify-center">
+              <span className="lp-pill">
+                <span className="flex -space-x-2" aria-hidden="true">{['#4a52e0', '#f5a524', '#0b0f1a', '#8b91ff'].map((c, i) => <span key={c} className="grid size-7 place-items-center rounded-full border-2 border-white text-[11px] font-bold text-white" style={{ background: c }}>{['AO', 'BK', 'CN', 'TE'][i]}</span>)}</span>
+                <b className="font-semibold text-[var(--lp-ink)]">{SOCIAL_PROOF}</b> sell with {APP_NAME}
+              </span>
+            </div>
+            <h1 className="lp-h1 lp-reveal mx-auto mt-7 max-w-[1000px]" style={d(1)}>
+              Know where every{' '}
+              <span className="lp-turn" aria-hidden="true">{HERO_WORDS.map((w) => <span key={w}>{w}</span>)}</span>
+              <span className="sr-only">{HERO_WORDS[0]}</span>{' '}in your shop goes.
+            </h1>
+            <p className="lp-lead lp-reveal mx-auto mt-6 max-w-[660px]" style={d(2)}>You run the shop. {APP_NAME} keeps the count: what you sold, what's left on the shelf, who still owes you, and the cash that should be in your till. On the phone you already have.</p>
+            <div className="lp-reveal mt-9 flex flex-wrap items-center justify-center gap-3" style={d(3)}>
+              <Cta to="/signup">Start free</Cta>
+              <a className="lp-ghost" href="#demo">Try a sale first</a>
+            </div>
+
+            <div className="relative mt-16 sm:mt-20">
+              <div className="lp-reveal" style={d(4)}>
+                <div {...tilt} className="transition-transform duration-300 ease-out [transform-style:preserve-3d]"><PosMockup /></div>
+              </div>
+              <div className="lp-float absolute left-[1%] top-[10%] hidden w-[250px] lg:block">
                 <div className="lp-card p-4 text-left">
-                  <p className="m-0 flex items-center gap-2 text-[12px] font-semibold text-[var(--lp-ink-3)]"><span className="size-2 rounded-full bg-[#22c55e]" />Payment received · Transfer</p>
-                  <p className="m-0 mt-1 flex items-baseline justify-between"><span className="text-[22px] font-extrabold tracking-tight">₦22,200</span><span className="rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-bold text-[#15803d]">Paid</span></p>
+                  <p className="lp-label m-0 flex items-center gap-2"><span className="size-2 animate-pulse rounded-full bg-[#22c55e]" />Money in today</p>
+                  <p className="m-0 mt-1 text-[28px] font-semibold tracking-tight"><CountUp to={89500} format={formatNaira} /></p>
+                  <p className="m-0 text-[12.5px] text-[#15803d]">▲ ₦16,100 more than yesterday</p>
                 </div>
               </div>
-              <div className="lp-float d2 absolute right-[0%] top-[46%] hidden w-[250px] lg:block">
+              <div className="lp-float d2 lp-reveal absolute right-[0%] top-[44%] hidden w-[250px] lg:block">
                 <div className="lp-card p-4 text-left">
-                  <p className="m-0 text-[13px] font-bold">A clearer picture of your day</p>
+                  <p className="m-0 text-[14px] font-semibold">Your busiest hours</p>
                   <p className="m-0 text-[12px] text-[var(--lp-ink-3)]">Every sale counts.</p>
-                  <div className="mt-3 flex h-14 items-end gap-1.5" aria-hidden="true">{[30, 52, 40, 70, 58, 88, 64].map((h, i) => <span key={i} className="flex-1 rounded-t-md" style={{ height: `${h}%`, background: i === 5 ? 'var(--lp-coral)' : 'var(--lp-indigo-soft)' }} />)}</div>
+                  <div className="mt-3 flex h-16 items-end gap-1.5" aria-hidden="true">{[30, 52, 40, 70, 58, 92, 64].map((h, i) => <span key={i} className="lp-grow flex-1 rounded-t-md" style={{ height: `${h}%`, background: i === 5 ? 'var(--lp-amber)' : 'var(--lp-brand-tint)', ...d(i) }} />)}</div>
                 </div>
               </div>
-              <div className="lp-float d3 absolute left-[6%] top-[62%] hidden lg:block">
-                <span className="lp-pill !py-2"><span className="lp-pill-dot !bg-[#f59e0b]" />Peak Milk Tin · only 3 left</span>
+              <div className="lp-float d3 absolute left-[7%] top-[64%] hidden lg:block">
+                <span className="lp-pill !py-2 !pl-3"><span className="size-2 rounded-full bg-[var(--lp-amber)]" />Peak Milk Tin · only 3 left</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 3. marquee */}
-        <div className="lp-marquee py-4" aria-label="What TrackOja does">
+        {/* marquee */}
+        <div className="lp-marquee py-4" aria-label={`What ${APP_NAME} does`}>
           <div className="lp-marquee-track">
             {[0, 1].map((copy) => (
               <ul key={copy} className="m-0 flex list-none items-center p-0" aria-hidden={copy === 1}>
-                {MARQUEE.map((m) => <li key={m} className="flex items-center whitespace-nowrap px-6 text-[15px] font-semibold"><span className="mr-6 text-white/50">✦</span>{m}</li>)}
+                {MARQUEE.map((m) => <li key={m} className="flex items-center whitespace-nowrap px-6 text-[15px] font-medium"><span className="mr-6 text-[var(--lp-amber)]">✦</span>{m}</li>)}
               </ul>
             ))}
           </div>
         </div>
 
-        {/* 5. live demo */}
-        <section className="lp-section scroll-mt-20" id="demo">
+        {/* the counter, the shelf and the books */}
+        <section className="lp-section scroll-mt-20" id="features">
+          <div className="lp-wrap">
+            <SectionHead label="One sale, three updates" title="The counter, the shelf and the books." accent="All talking to each other." copy="When you sell something, the shelf count goes down and the money goes in your books. You don't write anything twice." />
+            <div className="mt-14 grid gap-6 lg:grid-cols-3">
+              {CONNECTED.map((c, i) => (
+                <article key={c.id} className="lp-card lp-lift lp-reveal flex flex-col p-3" style={d(i)}>
+                  <div className="lp-scene grid h-[260px] place-items-center p-6">
+                    <img src={SCENES[c.id as keyof typeof SCENES]} alt="" loading="lazy" />
+                    <div className="relative z-10 w-full max-w-[250px] rounded-2xl bg-white/95 p-3.5 text-[12.5px] shadow-[0_20px_40px_-16px_rgba(0,0,0,.6)] backdrop-blur">
+                      {c.id === 'counter' && <>
+                        <p className="m-0 flex justify-between font-semibold">Sale #001043 <span className="rounded-full bg-[#dcfce7] px-2 text-[10.5px] text-[#15803d]">Paid</span></p>
+                        {[['Indomie (carton)', '₦11,500'], ['Coca-Cola × 3', '₦1,200']].map(([n, v]) => <p key={n} className="m-0 mt-1.5 flex justify-between text-[var(--lp-ink-2)]"><span>{n}</span><b className="text-[var(--lp-ink)]">{v}</b></p>)}
+                        <p className="m-0 mt-3 flex justify-between rounded-lg bg-[var(--lp-brand)] px-2.5 py-2 font-semibold text-white"><span>Transfer</span><span>₦12,700</span></p>
+                      </>}
+                      {c.id === 'shelf' && <>
+                        {[['Coca-Cola 50cl', 46, 43], ['Indomie (carton)', 22, 21]].map(([n, a, b]) => <div key={n as string} className="mb-2.5"><p className="m-0 flex justify-between"><span>{n}</span><span className="text-[var(--lp-ink-3)]">{a} → <b className="text-[var(--lp-ink)]">{b}</b></span></p><span className="mt-1 block h-1.5 rounded-full bg-[var(--lp-brand-tint)]"><span className="lp-fill block h-1.5 rounded-full bg-[var(--lp-brand)]" style={{ width: `${Math.round(((b as number) / 50) * 100)}%` }} /></span></div>)}
+                        <p className="m-0 mt-2 flex items-center justify-between rounded-lg bg-[var(--lp-amber-soft)] px-2.5 py-2 font-semibold text-[#9a5b00]"><span>Peak Milk · 3 left</span><span className="rounded-full bg-white px-2 text-[10.5px]">Restock</span></p>
+                      </>}
+                      {c.id === 'books' && <>
+                        <p className="lp-label m-0 !text-[10px]">Customers owe you</p>
+                        <p className="m-0 text-[22px] font-semibold tracking-tight"><CountUp to={24300} format={formatNaira} /></p>
+                        <p className="m-0 mt-2 rounded-xl rounded-bl-sm bg-[#dcf8c6] px-2.5 py-2 text-[11.5px] text-[#1f3d1c]">Hello Mama Nkechi, a reminder that ₦18,500 is still open at Ada Supermarket. Thank you!</p>
+                      </>}
+                    </div>
+                  </div>
+                  <div className="flex flex-1 flex-col px-3 pb-3 pt-5">
+                    <p className="lp-label m-0">{c.eyebrow}</p>
+                    <h3 className="lp-h3 mt-2 !text-[26px]">{c.title}</h3>
+                    <p className="m-0 mt-2 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">{c.copy}</p>
+                    <a href={c.href} className="group mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--lp-brand)] no-underline">{c.cta}<span className="transition group-hover:translate-x-1"><ArrowIcon /></span></a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* live demo */}
+        <section className="lp-section scroll-mt-20 bg-[var(--lp-brand-soft)]" id="demo">
           <div className="lp-wrap">
             <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="lp-reveal">
-                <Pill dot>Don't just take our word for it</Pill>
-                <h2 className="lp-h2 mt-5">Make your next sale. <span className="lp-2nd">Right here.</span></h2>
-                <p className="lp-lead mt-4 max-w-[560px]">A sample shop on the TrackOja sell screen. Tap products, change quantities, pick how they paid, and charge.</p>
-              </div>
-              <div className="lp-reveal relative flex flex-col items-start gap-2 lg:items-end">
-                <span className="rounded-full bg-[var(--lp-coral)] px-3.5 py-1.5 text-[13px] font-bold text-white">● Live demo · no sign-up</span>
-                {['Tap a product', 'Pick how they paid', 'Charge the sale'].map((s, i) => <span key={s} className="rounded-full border border-[var(--lp-line)] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[var(--lp-ink-2)]"><b className="mr-1.5 text-[var(--lp-indigo)]">{i + 1}</b>{s}</span>)}
-                <svg className="absolute -bottom-16 right-24 hidden h-16 w-24 lg:block" viewBox="0 0 96 64" fill="none" aria-hidden="true"><path d="M90 4C70 8 52 18 40 34c-6 8-10 16-12 24" stroke="#f2785c" strokeWidth="2.5" strokeLinecap="round" /><path d="M20 48l8 12 8-11" stroke="#f2785c" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <SectionHead center={false} label="Live demo · no sign-up" title="Go on," accent="make a sale." copy="This is the real sell screen with a sample shop. Tap a few products, pick how they paid, and charge. Watch the stock go down." />
+              <div className="lp-reveal flex flex-wrap gap-2 lg:flex-col lg:items-end" style={d(2)}>
+                {['Tap a product', 'Pick how they paid', 'Charge'].map((s, i) => <span key={s} className="rounded-full border border-[var(--lp-line)] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[var(--lp-ink-2)] transition hover:border-[var(--lp-brand)]"><b className="mr-1.5 text-[var(--lp-brand)]">{i + 1}</b>{s}</span>)}
               </div>
             </div>
-            <div className="lp-reveal mt-12"><LiveDemo /></div>
+            <div className="lp-reveal mt-12" style={d(3)}><LiveDemo /></div>
           </div>
         </section>
 
-        {/* 6. connected */}
-        <section className="lp-section scroll-mt-20 bg-[var(--lp-lav)]" id="features">
-          <div className="lp-wrap">
-            <div className="lp-reveal mx-auto max-w-[760px] text-center">
-              <h2 className="lp-h2">The counter, the shelf and the books. <span className="lp-2nd">Connected.</span></h2>
-              <p className="lp-lead mt-4">One sale updates all three.</p>
-            </div>
-            <div className="mt-14 grid gap-5 lg:grid-cols-3">
-              {CONNECTED.map((c, i) => (
-                <article key={c.id} className={`lp-card lp-reveal relative flex flex-col p-6 ${c.id === 'shelf' ? '!bg-[#f0efff]' : c.id === 'books' ? '!bg-[var(--lp-peach)]' : ''}`}>
-                  {i > 0 && <span aria-hidden="true" className="absolute -left-[22px] top-1/2 z-10 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-[var(--lp-line)] bg-white text-[var(--lp-indigo)] shadow lg:grid">↻</span>}
-                  <p className="m-0 text-[13px] font-bold uppercase tracking-[.08em] text-[var(--lp-indigo)]">{c.eyebrow}</p>
-                  <div className="mt-4 min-h-[190px] rounded-2xl bg-white/80 p-4">
-                    {c.id === 'counter' && <>
-                      <p className="m-0 flex justify-between text-[13px] font-bold">Sale #001043 <span className="rounded-full bg-[#dcfce7] px-2 text-[11px] text-[#15803d]">Paid</span></p>
-                      {[['Indomie Chicken (carton)', '₦11,500'], ['Coca-Cola 50cl × 3', '₦1,200']].map(([n, v]) => <p key={n} className="m-0 mt-2.5 flex justify-between text-[13px] text-[var(--lp-ink-2)]"><span>{n}</span><span className="font-semibold text-[var(--lp-ink)]">{v}</span></p>)}
-                      <p className="m-0 mt-4 flex justify-between rounded-xl bg-[var(--lp-indigo)] px-3 py-2.5 text-[14px] font-bold text-white"><span>Transfer</span><span>₦12,700</span></p>
-                    </>}
-                    {c.id === 'shelf' && <>
-                      {[['Coca-Cola 50cl', 46, 43], ['Indomie Chicken (carton)', 22, 21]].map(([n, a, b]) => <div key={n as string} className="mb-3"><p className="m-0 flex justify-between text-[13px]"><span>{n}</span><span className="text-[var(--lp-ink-3)]">{a} → <b className="text-[var(--lp-ink)]">{b}</b></span></p><span className="mt-1.5 block h-2 rounded-full bg-[var(--lp-indigo-soft)]"><span className="block h-2 rounded-full bg-[var(--lp-indigo)]" style={{ width: `${Math.round(((b as number) / 50) * 100)}%` }} /></span></div>)}
-                      <p className="m-0 mt-4 flex items-center justify-between rounded-xl bg-[var(--lp-coral-soft)] px-3 py-2.5 text-[13px] font-semibold text-[#b4412a]"><span>Peak Milk Tin · only 3 left</span><span className="rounded-full bg-white px-2 py-0.5 text-[11px]">Restock</span></p>
-                    </>}
-                    {c.id === 'books' && <>
-                      <p className="m-0 text-[12px] font-semibold uppercase tracking-wider text-[var(--lp-ink-3)]">Customers owe you</p>
-                      <p className="m-0 text-[26px] font-extrabold tracking-tight">₦22,500</p>
-                      <p className="m-0 mt-2 flex justify-between rounded-xl bg-white px-3 py-2 text-[13px]"><span>Mama Nkechi Stores</span><b>₦18,500</b></p>
-                      <p className="m-0 mt-2 rounded-2xl rounded-bl-sm bg-[#dcf8c6] px-3 py-2 text-[12.5px] text-[#1f3d1c]">Hello Mama Nkechi, a reminder that ₦18,500 is still open at Ada Supermarket. Thank you!</p>
-                    </>}
-                  </div>
-                  <h3 className="m-0 mt-5 text-[22px] font-extrabold tracking-[-0.03em]">{c.title}</h3>
-                  <a href={c.href} className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--lp-indigo)] no-underline">{c.cta} <ArrowIcon /></a>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 7. three parts of your day */}
+        {/* your day */}
         <section className="lp-section scroll-mt-20" id="story">
           <div className="lp-wrap">
-            <div className="lp-reveal mx-auto mb-12 max-w-[760px] text-center">
-              <h2 className="lp-h2">Three parts of your day. <span className="lp-2nd">One app that gets it.</span></h2>
-            </div>
-            <div className="space-y-8">
+            <SectionHead label="Opening to closing" title="Your day, from the first customer" accent="to the last naira." />
+            <div className="mt-14 space-y-8">
               {STORY.map((step, i) => (
-                <article key={step.number} className="lp-stack-item" style={{ top: `${96 + i * 18}px` }}>
-                  <div className={`lp-card grid items-center gap-8 overflow-hidden p-7 sm:p-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] ${i === 1 ? '!bg-[#f6f5ff]' : i === 2 ? '!bg-[#fff8f4]' : ''}`}>
-                    <div className="relative">
-                      <span aria-hidden="true" className="pointer-events-none absolute -left-2 -top-10 select-none text-[140px] font-extrabold leading-none tracking-[-0.06em] text-[var(--lp-indigo)]/[.07]">{step.number}</span>
-                      <Pill>{step.number} · {step.label}</Pill>
-                      <h3 className="lp-h2 mt-5 !text-[clamp(30px,3.6vw,46px)]">{step.title}</h3>
-                      <p className="lp-lead mt-4">{step.copy}</p>
-                      <ul className="m-0 mt-6 list-none space-y-3 p-0">
-                        {step.bullets.map((b) => <li key={b} className="flex gap-3 text-[15px] text-[var(--lp-ink-2)]"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--lp-indigo-soft)] text-[var(--lp-indigo)]"><IconCheck width={14} /></span>{b}</li>)}
+                <article key={step.title} className="lp-stack-item" style={{ top: `${92 + i * 16}px` }}>
+                  <div className={`lp-card grid items-center gap-10 overflow-hidden p-7 sm:p-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] ${i === 1 ? '!bg-[var(--lp-brand-soft)]' : i === 2 ? '!bg-[#fffaf0]' : ''}`}>
+                    <div className="lp-reveal">
+                      <h3 className="lp-h2 !text-[clamp(34px,4vw,54px)]">{step.title}</h3>
+                      <p className="lp-lead mt-5">{step.copy}</p>
+                      <ul className="m-0 mt-7 list-none space-y-3 p-0">
+                        {step.bullets.map((b, j) => <li key={b} className="lp-reveal flex gap-3 text-[15.5px] text-[var(--lp-ink-2)]" style={d(j + 1)}><span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--lp-brand)] text-white"><IconCheck width={13} /></span>{b}</li>)}
                       </ul>
-                      <div className="mt-7"><Cta to={step.cta.href} small>{step.cta.label}</Cta></div>
+                      <div className="mt-8"><Cta to={step.cta.href} small>{step.cta.label}</Cta></div>
                     </div>
-                    <div className="relative mx-auto w-full max-w-[300px]">
-                      <div aria-hidden="true" className="absolute inset-[-14%] rounded-full border-[18px] border-[var(--lp-indigo)]/[.07]" />
-                      <div aria-hidden="true" className="absolute -right-6 top-10 size-16 rotate-12 rounded-[20px] bg-[linear-gradient(135deg,#ffd3c4,#f2785c)] shadow-[0_20px_40px_-18px_rgba(242,120,92,.8)]" />
-                      <Phone src={STORY_SCREENS[step.screen]} alt={`TrackOja on a phone: ${step.label.toLowerCase()}`} />
-                      <div className="lp-float absolute -left-10 bottom-14 max-w-[220px]"><span className="lp-pill !items-start !rounded-2xl !py-2.5 !pl-3 text-left !text-[13px] !font-semibold !text-[var(--lp-ink)] shadow-lg"><span className="lp-pill-dot mt-1 shrink-0 !bg-[#22c55e]" />{step.toast}</span></div>
+                    <div className="relative mx-auto w-full max-w-[290px]">
+                      <div aria-hidden="true" className="absolute inset-[-16%] rounded-full border-[22px] border-[var(--lp-brand)]/[.06]" />
+                      <div aria-hidden="true" className="lp-sway absolute -right-6 top-12 size-14 rounded-[18px] bg-[var(--lp-amber)] shadow-[0_20px_40px_-18px_rgba(245,165,36,.9)]" style={{ '--r': '12deg' } as CSSProperties} />
+                      <div className="relative transition duration-500 hover:-translate-y-2 hover:rotate-[-1.5deg]"><Phone src={STORY_SCREENS[step.screen]} alt={`${APP_NAME} on a phone: ${step.title}`} /></div>
+                      <div className="lp-float absolute -left-12 bottom-16 max-w-[230px]"><span className="lp-pill !items-start !rounded-2xl !py-2.5 !pl-3 text-left !text-[13px] !font-semibold !text-[var(--lp-ink)] shadow-lg"><span className="mt-1 size-2 shrink-0 rounded-full bg-[#22c55e]" />{step.toast}</span></div>
                     </div>
                   </div>
                 </article>
@@ -300,181 +351,126 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 8. made for your shop */}
-        <section className="lp-section scroll-mt-20 overflow-hidden bg-[var(--lp-lav)]" id="shops">
+        {/* one interactive block for offline, the counter, receipts and screens */}
+        <section className="lp-section scroll-mt-20 bg-[var(--lp-night)] text-white" id="works" onMouseEnter={() => setWorkPaused(true)} onMouseLeave={() => setWorkPaused(false)}>
           <div className="lp-wrap">
-            <div className="relative mx-auto max-w-[1080px]">
-              <div aria-hidden="true" className="absolute left-1/2 top-[400px] hidden -translate-x-1/2 -translate-y-1/2 lg:block">
-                {[300, 460, 620].map((d) => <span key={d} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dotted border-[var(--lp-indigo)]/20" style={{ width: d, height: d }} />)}
-              </div>
-              <div className="lp-reveal relative mx-auto max-w-[520px] pt-4 text-center lg:pt-[320px]">
-                <Pill>Made for your shop</Pill>
-                <h2 className="lp-h2 mt-5">Whatever you sell, <span className="lp-2nd">it fits your counter.</span></h2>
-                <p className="lp-lead mt-4">Pick your kind of shop when you sign up, and TrackOja shows the right fields and labels for it.</p>
-              </div>
-              {/* the cards: orbiting on a computer, a swipeable row on a phone */}
-              <div className="relative mt-10 flex snap-x gap-4 overflow-x-auto pb-4 lg:mt-0 lg:block lg:h-[260px] lg:overflow-visible">
-                {SHOP_TYPES.map((t, i) => {
-                  const pos = ['lg:-top-[470px] lg:left-[2%] lg:-rotate-6', 'lg:-top-[520px] lg:left-[22%] lg:rotate-3', 'lg:-top-[520px] lg:right-[22%] lg:-rotate-3', 'lg:-top-[470px] lg:right-[2%] lg:rotate-6',
-                    'lg:-top-[250px] lg:left-[-2%] lg:rotate-3', 'lg:-top-[250px] lg:right-[-2%] lg:-rotate-3', 'lg:top-[10px] lg:left-[6%] lg:-rotate-3', 'lg:top-[40px] lg:left-[27%] lg:rotate-2',
-                    'lg:top-[40px] lg:right-[27%] lg:-rotate-2', 'lg:top-[10px] lg:right-[6%] lg:rotate-3'][i];
-                  return (
-                    <button key={t.id} type="button" onClick={() => setShopId(t.id)} aria-pressed={shopId === t.id}
-                      className={`lp-card w-[170px] shrink-0 snap-start overflow-hidden p-2 text-left transition hover:-translate-y-1 lg:absolute ${pos} ${shopId === t.id ? '!border-[var(--lp-indigo)] ring-4 ring-[var(--lp-indigo)]/15' : ''}`}>
-                      <img src={shopPicture(t.id)} alt="" loading="lazy" className="block aspect-square w-full rounded-[20px] object-cover" />
-                      <span className="block px-1.5 pb-1 pt-2 text-[13.5px] font-bold">{t.label}</span>
-                      <span className="block px-1.5 pb-1.5 text-[12px] leading-snug text-[var(--lp-ink-3)]">{t.line}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="lp-card relative mx-auto mt-8 max-w-[560px] p-6 lg:mt-24" aria-live="polite">
-                <p className="m-0 text-[13px] font-bold uppercase tracking-[.08em] text-[var(--lp-indigo)]">{shop.label}</p>
-                <ul className="m-0 mt-3 list-none space-y-2.5 p-0">{shop.features.map((f) => <li key={f} className="flex gap-3 text-[15px]"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--lp-coral-soft)] text-[var(--lp-coral)]"><IconCheck width={14} /></span>{f}</li>)}</ul>
-              </div>
+            <div className="lp-reveal mx-auto max-w-[760px] text-center">
+              <p className="lp-label m-0 mb-4 !text-white/50">Built for real shops</p>
+              <h2 className="lp-h2 !text-white">It works the way <span className="lp-brandtext !text-[#a3a8ff]">your shop works.</span></h2>
             </div>
-          </div>
-        </section>
-
-        {/* 9. stories */}
-        <section className="lp-section">
-          <div className="lp-wrap">
-            <div className="lp-reveal mx-auto max-w-[760px] text-center"><h2 className="lp-h2">From the people <span className="lp-2nd">behind the counter.</span></h2></div>
-            <div className="lp-card lp-reveal mx-auto mt-10 max-w-[640px] border-dashed p-8 text-center">
-              <p className="m-0 text-[20px] font-extrabold tracking-[-0.02em]">Your shop could be the first story here.</p>
-              <p className="m-0 mt-2 text-[15px] text-[var(--lp-ink-2)]">Using TrackOja? Tell us what changed at your counter, and we may share it with other shopkeepers.</p>
-              <a className="lp-ghost mt-5" href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('My TrackOja story')}`}>Share your story</a>
+            <div className="lp-reveal mx-auto mt-10 flex max-w-[760px] flex-wrap justify-center gap-2" role="tablist" aria-label="How it fits your shop">
+              {WORKS.map((w, i) => (
+                <button key={w.id} type="button" role="tab" aria-selected={work === i} onClick={() => setWork(i)}
+                  className={`relative overflow-hidden rounded-full px-5 py-2.5 text-[14px] font-semibold transition ${work === i ? 'bg-white text-[var(--lp-ink)]' : 'bg-white/[.07] text-white/70 hover:bg-white/[.14] hover:text-white'}`}>
+                  {w.label}
+                  {work === i && !workPaused && <span key={`bar-${work}`} aria-hidden="true" className="lp-tabbar absolute inset-x-3 bottom-1 h-[2px] rounded-full bg-[var(--lp-brand)]" />}
+                </button>
+              ))}
             </div>
-          </div>
-        </section>
-
-        {/* 10. import */}
-        <section className="lp-section bg-[var(--lp-peach)]">
-          <div className="lp-wrap grid items-center gap-10 lg:grid-cols-2">
-            <div className="lp-reveal">
-              <Pill>Setting up</Pill>
-              <h2 className="lp-h2 mt-5">Bring the products <span className="lp-2nd">you already sell.</span></h2>
-              <p className="lp-lead mt-4">Fill in our Excel template or upload a CSV. You see every row before anything is saved.</p>
-              <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                {[['Excel (.xlsx, .xls)', 'From our template'], ['CSV', 'From any spreadsheet'], ['One by one', 'Name, price, stock'], ['Scan to add', 'Unknown barcode? Add it there']].map(([a, b]) => (
-                  <div key={a} className="lp-card !rounded-2xl p-4"><p className="m-0 text-[15px] font-bold">{a}</p><p className="m-0 text-[13px] text-[var(--lp-ink-3)]">{b}</p></div>
-                ))}
+            <div key={WORKS[work].id} className="lp-fade mt-12 grid items-center gap-10 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]" role="tabpanel">
+              <div>
+                <h3 className="lp-h2 !text-[clamp(34px,4vw,52px)] !text-white">{WORKS[work].title}</h3>
+                <p className="lp-lead mt-5 !text-white/70">{WORKS[work].copy}</p>
+                {WORKS[work].id === 'counter' && <div className="mt-6 flex flex-wrap gap-2">{['Phone camera', 'Barcode scanner', 'Receipt printer', 'Moniepoint terminal'].map((x, i) => <span key={x} className="lp-pop rounded-full border border-white/15 bg-white/[.06] px-3.5 py-2 text-[13px] font-semibold" style={{ animationDelay: `${i * 80}ms` }}>{x}</span>)}</div>}
               </div>
-            </div>
-            <div className="lp-card lp-reveal overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[var(--lp-line)] px-5 py-3"><b className="text-[14px]">products.xlsx</b><span className="text-[12px] text-[var(--lp-ink-3)]">Nothing is saved until you import</span></div>
-              <table className="w-full border-collapse text-left text-[13px]">
-                <thead><tr className="text-[var(--lp-ink-3)]">{['Name', 'Price', 'Stock', ''].map((h) => <th key={h} className="px-5 py-2.5 font-semibold">{h}</th>)}</tr></thead>
-                <tbody>{[['Golden Penny Semovita 1kg', 4200, 14, true], ['Peak Milk Tin 400g', 3200, 31, true], ['Hollandia Yoghurt 1L', 2500, 14, true], ['Dettol Soap 110g', '', 40, false]].map(([n, p, s, ok]) => (
-                  <tr key={n as string} className="border-t border-[var(--lp-line)]"><td className="px-5 py-2.5 font-medium">{n}</td><td className="px-5 py-2.5 tabular-nums">{p ? formatNaira(p as number) : '—'}</td><td className="px-5 py-2.5 tabular-nums">{s}</td>
-                    <td className="px-5 py-2.5"><span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${ok ? 'bg-[#dcfce7] text-[#15803d]' : 'bg-[var(--lp-coral-soft)] text-[#b4412a]'}`}>{ok ? 'Ready' : 'Add a price'}</span></td></tr>
-                ))}</tbody>
-              </table>
-              <div className="flex justify-end border-t border-[var(--lp-line)] px-5 py-3"><span className="rounded-full bg-[var(--lp-indigo)] px-4 py-2 text-[13px] font-bold text-white">Import 3 products</span></div>
-            </div>
-          </div>
-        </section>
-
-        {/* 11. showcase */}
-        <section className="lp-section">
-          <div className="lp-wrap space-y-24 sm:space-y-32">
-            <div className="grid items-center gap-10 lg:grid-cols-2">
-              <div className="lp-reveal">
-                <Pill>Offline</Pill>
-                <h2 className="lp-h2 mt-5">Internet off. <span className="lp-2nd">Business on.</span></h2>
-                <p className="lp-lead mt-4">When the network drops, keep selling. Sales are kept on the phone and sent the moment you're back online, each one recorded once, even if it's sent twice.</p>
-              </div>
-              <div className="lp-reveal relative mx-auto w-full max-w-[290px]">
-                <Phone src={phHome} alt="The TrackOja home screen on a phone" />
-                <span className="lp-float absolute -right-8 top-16 rounded-full bg-[#16182b] px-3.5 py-2 text-[12px] font-bold text-white shadow-lg">● Offline · 2 sales waiting</span>
-              </div>
-            </div>
-            <div className="grid items-center gap-10 lg:grid-cols-2">
-              <div className="lp-reveal lg:order-2">
-                <Pill>Your counter</Pill>
-                <h2 className="lp-h2 mt-5">Works with <span className="lp-2nd">your counter setup.</span></h2>
-                <p className="lp-lead mt-4">Start with just your phone. Add a barcode scanner, a receipt printer or a Moniepoint card terminal when you're ready.</p>
-                <div className="mt-6 flex flex-wrap gap-2">{['Phone camera scanning', 'USB or Bluetooth barcode scanners', 'Receipt printers', 'Moniepoint card terminals'].map((x) => <span key={x} className="rounded-full border border-[var(--lp-line)] bg-white px-3.5 py-2 text-[13px] font-semibold">{x}</span>)}</div>
-              </div>
-              <div className="lp-reveal lg:order-1"><PosMockup className="scale-[.92]" /></div>
-            </div>
-            <div className="grid items-center gap-10 lg:grid-cols-2">
-              <div className="lp-reveal">
-                <Pill>Receipts</Pill>
-                <h2 className="lp-h2 mt-5">See what your <span className="lp-2nd">customers receive.</span></h2>
-                <div className="mt-6 inline-flex rounded-full bg-[var(--lp-lav)] p-1" role="tablist">
-                  {([['printed', 'Printed receipt'], ['whatsapp', 'WhatsApp']] as const).map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={receiptTab === k} onClick={() => setReceiptTab(k)} className={`rounded-full px-4 py-2 text-[14px] font-semibold ${receiptTab === k ? 'bg-white shadow' : 'text-[var(--lp-ink-3)]'}`}>{l}</button>)}
-                </div>
-                <p className="lp-lead mt-4">{receiptTab === 'printed' ? 'Print from your phone or computer to any printer it can use, including small receipt printers.' : "Send the receipt to the customer's WhatsApp in one tap, with your shop's name on it."}</p>
-              </div>
-              <div className="lp-reveal mx-auto w-full max-w-[340px]">
-                {receiptTab === 'printed' ? (
-                  <div className="lp-card !rounded-[10px] p-6 font-mono text-[12.5px]">
-                    <p className="m-0 text-center font-sans text-[15px] font-extrabold">Ada Supermarket</p>
-                    <p className="m-0 text-center text-[var(--lp-ink-3)]">Ikeja · Receipt #001043</p>
-                    <div className="my-3 border-t border-dashed border-[var(--lp-line)]" />
-                    {[['Indomie Chicken (carton)', '11,500'], ['Coca-Cola 50cl x3', '1,200'], ['Peak Milk Tin 400g', '3,200']].map(([n, v]) => <p key={n} className="m-0 flex justify-between py-0.5"><span>{n}</span><span>₦{v}</span></p>)}
-                    <div className="my-3 border-t border-dashed border-[var(--lp-line)]" />
-                    <p className="m-0 flex justify-between font-bold"><span>TOTAL</span><span>₦15,900</span></p>
-                    <p className="m-0 flex justify-between"><span>Transfer</span><span>₦15,900</span></p>
-                    <p className="m-0 mt-3 text-center text-[var(--lp-ink-3)]">Thank you for shopping with us</p>
-                  </div>
-                ) : (
-                  <div className="rounded-[28px] bg-[#e7ddd3] p-5">
-                    <div className="ml-auto max-w-[260px] rounded-2xl rounded-br-sm bg-[#dcf8c6] p-3 text-[13px] leading-relaxed text-[#1f3d1c] shadow-sm">
-                      <b>Ada Supermarket</b><br />Receipt #001043<br />Indomie Chicken (carton) ₦11,500<br />Coca-Cola 50cl x3 ₦1,200<br />Peak Milk Tin 400g ₦3,200<br /><b>Total ₦15,900 · paid by transfer</b><br />Thank you!
-                      <span className="mt-1 block text-right text-[10px] text-[#5b7a57]">15:06 ✓✓</span>
+              <div className="relative">
+                {WORKS[work].id === 'offline' && (
+                  <div className="relative mx-auto max-w-[280px]"><Phone src={phHome} alt={`The ${APP_NAME} home screen`} />
+                    <span className="lp-pop absolute -right-10 top-20 rounded-full bg-[var(--lp-amber)] px-4 py-2 text-[13px] font-bold text-[var(--lp-ink)] shadow-lg">● Offline · 2 sales waiting</span>
+                    <span className="lp-pop absolute -left-14 bottom-24 rounded-full bg-white px-4 py-2 text-[13px] font-bold text-[var(--lp-ink)] shadow-lg" style={{ animationDelay: '400ms' }}>✓ Back online · sent</span></div>
+                )}
+                {WORKS[work].id === 'counter' && <PosMockup className="scale-95" />}
+                {WORKS[work].id === 'receipts' && (
+                  <div className="mx-auto grid max-w-[560px] items-start gap-5 sm:grid-cols-2">
+                    <div className="lp-pop rounded-[10px] bg-white p-5 font-mono text-[12px] text-[var(--lp-ink)]">
+                      <p className="m-0 text-center font-sans text-[14px] font-bold">Ada Supermarket</p>
+                      <p className="m-0 text-center text-[var(--lp-ink-3)]">Receipt #001043</p>
+                      <div className="my-3 border-t border-dashed border-[var(--lp-line)]" />
+                      {[['Indomie (carton)', '11,500'], ['Coca-Cola x3', '1,200'], ['Peak Milk Tin', '3,200']].map(([n, v]) => <p key={n} className="m-0 flex justify-between py-0.5"><span>{n}</span><span>₦{v}</span></p>)}
+                      <div className="my-3 border-t border-dashed border-[var(--lp-line)]" />
+                      <p className="m-0 flex justify-between font-bold"><span>TOTAL</span><span>₦15,900</span></p>
                     </div>
+                    <div className="lp-pop rounded-[24px] bg-[#e7ddd3] p-4" style={{ animationDelay: '200ms' }}>
+                      <div className="rounded-2xl rounded-br-sm bg-[#dcf8c6] p-3 text-[12.5px] leading-relaxed text-[#1f3d1c]"><b>Ada Supermarket</b><br />Receipt #001043<br /><b>Total ₦15,900</b> · paid by transfer<br />Thank you!<span className="mt-1 block text-right text-[10px] text-[#5b7a57]">15:06 ✓✓</span></div>
+                    </div>
+                  </div>
+                )}
+                {WORKS[work].id === 'screens' && (
+                  <div className="relative mx-auto max-w-[620px] pb-10">
+                    <div className="lp-pop rounded-[18px] bg-[#1a1f2e] p-2.5"><img src={sellScreen} alt={`The ${APP_NAME} sell screen on a computer`} className="block w-full rounded-[10px]" loading="lazy" /></div>
+                    <div className="lp-pop absolute -bottom-2 right-2 w-[24%] min-w-[100px]" style={{ animationDelay: '250ms' }}><Phone src={phOwing} alt="Who owes you, on a phone" /></div>
                   </div>
                 )}
               </div>
             </div>
-            <div className="lp-reveal">
-              <div className="mx-auto max-w-[760px] text-center">
-                <Pill>Phone, tablet and computer</Pill>
-                <h2 className="lp-h2 mt-5">A bigger screen. <span className="lp-2nd">A bigger view of your shop.</span></h2>
-                <p className="lp-lead mt-4">Sell at the counter on a computer, check today's sales on your phone. Same shop, same numbers.</p>
-              </div>
-              <div className="relative mx-auto mt-12 max-w-[980px]">
-                <div className="rounded-[22px] bg-[#15172a] p-3 shadow-[0_50px_100px_-50px_rgba(22,24,43,.6)]"><img src={sellScreen} alt="The TrackOja sell screen on a computer" loading="lazy" className="block w-full rounded-[12px]" /></div>
-                <div aria-hidden="true" className="mx-auto h-4 w-[108%] -translate-x-[3.7%] rounded-b-[24px] bg-[linear-gradient(180deg,#d9dbe8,#b9bcd0)]" />
-                <div className="absolute -bottom-12 right-0 w-[19%] min-w-[96px] sm:right-6"><Phone src={phOwing} alt="Who owes you, on a phone" /></div>
-              </div>
-            </div>
           </div>
         </section>
 
-        {/* 12. made for Nigeria */}
-        <section className="lp-section bg-[var(--lp-navy)] text-white">
+        {/* whatever you sell */}
+        <section className="lp-section scroll-mt-20 overflow-hidden" id="shops">
           <div className="lp-wrap">
-            <div className="lp-reveal mx-auto max-w-[760px] text-center"><h2 className="lp-h2 !text-white">Made for Nigeria. <span className="!text-[#a5abff]">Built for how you sell.</span></h2></div>
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {FACTS.map((f, i) => (
-                <div key={f.label} className="lp-reveal rounded-[24px] border border-white/10 bg-white/[.04] p-6">
-                  <span className="text-[12px] font-semibold text-white/40">0{i + 1}</span>
-                  <p className="m-0 mt-3 text-[48px] font-extrabold leading-none tracking-[-0.04em] text-[#a5abff]">{f.value}</p>
-                  <p className="m-0 mt-3 text-[15px] font-bold">{f.label}</p>
-                  <p className="m-0 mt-1 text-[13px] leading-relaxed text-white/60">{f.copy}</p>
+            <SectionHead label="Made for your kind of shop" title="Whatever you sell," accent="it fits your counter." copy="Tell us what kind of shop you run when you sign up, and TrackOja shows the fields and words that fit." />
+            <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {SHOP_TYPES.map((t, i) => (
+                <button key={t.id} type="button" onMouseEnter={() => setShopId(t.id)} onFocus={() => setShopId(t.id)} onClick={() => setShopId(t.id)}
+                  className="lp-reveal group text-left" style={d(i % 5)}>
+                  <span className="lp-sway block" style={{ '--r': `${i % 2 ? 2 : -2}deg`, animationDelay: `${-i * 0.7}s` } as CSSProperties}>
+                    <span className={`lp-card block overflow-hidden p-2 transition duration-300 group-hover:-translate-y-2 group-hover:rotate-0 group-hover:shadow-[0_30px_50px_-30px_rgba(74,82,224,.6)] ${shopId === t.id ? '!border-[var(--lp-brand)]' : ''}`}>
+                      <img src={shopPicture(t.id)} alt="" loading="lazy" className="block aspect-square w-full rounded-[18px] object-cover transition duration-500 group-hover:scale-105" />
+                      <span className="block px-1.5 pb-1 pt-2.5 text-[14px] font-semibold">{t.label}</span>
+                      <span className="block h-0 overflow-hidden px-1.5 text-[12.5px] leading-snug text-[var(--lp-ink-3)] transition-all duration-300 group-hover:h-9">{t.line}</span>
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="lp-label m-0 mt-8 text-center" aria-live="polite">{shop ? `${shop.label} · ${shop.line}` : 'Point at a shop to see what fits'}</p>
+          </div>
+        </section>
+
+        {/* social proof */}
+        <section className="lp-section bg-[var(--lp-brand-soft)]">
+          <div className="lp-wrap text-center">
+            <div className="lp-reveal">
+              <p className="m-0 font-serif text-[clamp(72px,12vw,150px)] leading-none tracking-[-0.04em] text-[var(--lp-brand)]"><CountUp to={50} />+</p>
+              <p className="lp-h3 mt-3">shops and business owners already sell with {APP_NAME}.</p>
+            </div>
+            {REVIEWS.length > 0 && (
+              <div className="lp-chips mt-12 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
+                <div className="lp-marquee-track gap-5">
+                  {[...REVIEWS, ...REVIEWS].map((r, i) => (
+                    <figure key={i} className="lp-card m-0 w-[340px] shrink-0 p-6 text-left" aria-hidden={i >= REVIEWS.length}>
+                      <p className="m-0 text-[var(--lp-amber)]">★★★★★</p>
+                      <blockquote className="m-0 mt-3 text-[15px] leading-relaxed text-[var(--lp-ink)]">“{r.quote}”</blockquote>
+                      <figcaption className="mt-4 text-[13px] text-[var(--lp-ink-3)]"><b className="text-[var(--lp-ink)]">{r.name}</b> · {r.shop}, {r.city}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="lp-chips mt-10 space-y-3 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]" aria-hidden="true">
+              {[false, true].map((rev) => (
+                <div key={String(rev)} className={`lp-marquee-track gap-3 ${rev ? 'rev' : ''}`}>
+                  {[...SHOP_TYPES, ...SHOP_TYPES].map((t, i) => <span key={i} className="flex items-center gap-2 rounded-full border border-[var(--lp-line)] bg-white py-1.5 pl-1.5 pr-4 text-[14px] font-medium"><img src={shopPicture(t.id)} alt="" className="size-8 rounded-full object-cover" />{t.label}</span>)}
                 </div>
               ))}
             </div>
+            <a className="lp-ghost lp-reveal mt-10" href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`My ${APP_NAME} story`)}`}>Using {APP_NAME}? Tell us your story</a>
           </div>
         </section>
 
-        {/* 13. pricing */}
+        {/* pricing */}
         <section className="lp-section scroll-mt-20" id="pricing">
           <div className="lp-wrap">
-            <div className="lp-reveal mx-auto max-w-[760px] text-center">
-              <h2 className="lp-h2">Simple plans. <span className="lp-2nd">Room to grow.</span></h2>
-              {trialDays > 0 && <p className="lp-lead mt-4">Every plan starts with a {trialDays}-day free trial.</p>}
-            </div>
+            <SectionHead label="Pricing" title="Simple plans." accent="Room to grow." copy={trialDays > 0 ? `Try any plan free for ${trialDays} days. No card needed to start.` : 'No card needed to start.'} />
             <div className="mt-8 flex flex-col items-center gap-2">
-              <div className="inline-flex rounded-full bg-[var(--lp-lav)] p-1" role="group" aria-label="Billing period">
+              <div className="relative inline-grid grid-cols-2 rounded-full bg-[var(--lp-brand-soft)] p-1" role="group" aria-label="Billing period">
+                <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow transition-transform duration-300" style={{ transform: billing === 'annual' ? 'translateX(100%)' : 'none' }} />
                 {(['monthly', 'annual'] as const).map((cycle) => (
                   <button key={cycle} type="button" aria-pressed={billing === cycle} onClick={() => setBilling(cycle)}
-                    className={`inline-flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold ${billing === cycle ? 'bg-white shadow' : 'text-[var(--lp-ink-3)]'}`}>
+                    className={`relative inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold transition ${billing === cycle ? '' : 'text-[var(--lp-ink-3)]'}`}>
                     {cycle === 'monthly' ? 'Monthly' : 'Yearly'}
-                    {cycle === 'annual' && <span className="rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-bold text-[#15803d]">{ANNUAL_SAVINGS_LABEL}</span>}
+                    {cycle === 'annual' && <span className="rounded-full bg-[var(--lp-amber)] px-2 py-0.5 text-[11px] font-bold text-[var(--lp-ink)]">{ANNUAL_SAVINGS_LABEL}</span>}
                   </button>
                 ))}
               </div>
@@ -484,27 +480,28 @@ export default function LandingPage() {
             {pricing.status === 'loading' && <p className="m-0 mt-10 text-center text-[14px] text-[var(--lp-ink-3)]" role="status">Loading plans…</p>}
             {pricing.status === 'ready' && (
               <div className={`mx-auto mt-10 grid gap-5 sm:grid-cols-2 ${pricing.plans.length <= 3 ? 'lg:max-w-[1040px] lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
-                {pricing.plans.map((plan) => {
+                {pricing.plans.map((plan, i) => {
                   const price = priceFor(plan, billing);
                   const saving = monthsFree(plan.monthlyPrice, plan.annualPrice);
                   const struck = billing === 'annual' && plan.monthlyPrice != null && saving > 0 ? formatNaira(plan.monthlyPrice * 12) : null;
                   return (
-                    <article key={plan.id} className={`lp-card relative flex flex-col p-7 ${plan.featured ? '!border-[var(--lp-indigo)] ring-4 ring-[var(--lp-indigo)]/10' : ''}`}>
-                      {plan.featured && <span className="absolute -top-3 left-7 rounded-full bg-[var(--lp-coral)] px-3 py-1 text-[12px] font-bold text-white">Most popular</span>}
-                      <h3 className="m-0 text-[20px] font-extrabold tracking-[-0.02em]">{plan.name}</h3>
-                      {plan.description && <p className="m-0 mt-1 text-[14px] text-[var(--lp-ink-2)]">{plan.description}</p>}
+                    <article key={plan.id} className={`lp-card lp-lift lp-reveal relative flex flex-col p-7 ${plan.featured ? '!border-[var(--lp-brand)] !bg-[var(--lp-ink)] text-white' : ''}`} style={d(i)}>
+                      {plan.featured && <span className="absolute -top-3 left-7 rounded-full bg-[var(--lp-amber)] px-3 py-1 text-[12px] font-bold text-[var(--lp-ink)]">Most popular</span>}
+                      <h3 className="m-0 font-serif text-[26px] font-normal tracking-[-0.02em]">{plan.name}</h3>
+                      {plan.description && <p className={`m-0 mt-1 text-[14px] ${plan.featured ? 'text-white/65' : 'text-[var(--lp-ink-2)]'}`}>{plan.description}</p>}
                       <p className="m-0 mt-5 flex flex-wrap items-baseline gap-2">
-                        {struck && <s className="text-[15px] text-[var(--lp-ink-3)]">{struck}</s>}
-                        <span className="text-[34px] font-extrabold tracking-[-0.03em] tabular-nums">{price.amount}</span>
-                        {price.suffix && <span className="text-[14px] text-[var(--lp-ink-3)]">{price.suffix}</span>}
+                        {struck && <s className={`text-[15px] ${plan.featured ? 'text-white/45' : 'text-[var(--lp-ink-3)]'}`}>{struck}</s>}
+                        <span key={`${plan.id}-${billing}`} className="lp-pop text-[34px] font-semibold tracking-[-0.03em] tabular-nums">{price.amount}</span>
+                        {price.suffix && <span className={`text-[14px] ${plan.featured ? 'text-white/55' : 'text-[var(--lp-ink-3)]'}`}>{price.suffix}</span>}
                       </p>
-                      <p className="m-0 mt-1 text-[13px] text-[var(--lp-ink-3)]">{plan.userLimit}{billing === 'annual' && saving > 0 && <span className="font-semibold text-[#15803d]"> · save {saving} months</span>}</p>
-                      <ul className="m-0 mt-6 flex-1 list-none space-y-2.5 border-t border-[var(--lp-line)] p-0 pt-6">
-                        {visiblePricingFeatures(plan.features).map((f) => <li key={f.key ?? f.label} className="flex gap-2.5 text-[14px] text-[var(--lp-ink-2)]"><span className="mt-0.5 shrink-0 text-[var(--lp-indigo)]"><IconCheck width={16} /></span>{f.label}</li>)}
+                      <p className={`m-0 mt-1 text-[13px] ${plan.featured ? 'text-white/55' : 'text-[var(--lp-ink-3)]'}`}>{plan.userLimit}{billing === 'annual' && saving > 0 && <span className="font-semibold text-[var(--lp-amber)]"> · save {saving} months</span>}</p>
+                      <ul className={`m-0 mt-6 flex-1 list-none space-y-2.5 border-t p-0 pt-6 ${plan.featured ? 'border-white/10' : 'border-[var(--lp-line)]'}`}>
+                        {visiblePricingFeatures(plan.features).map((f) => <li key={f.key ?? f.label} className={`flex gap-2.5 text-[14px] ${plan.featured ? 'text-white/80' : 'text-[var(--lp-ink-2)]'}`}><span className={`mt-0.5 shrink-0 ${plan.featured ? 'text-[var(--lp-amber)]' : 'text-[var(--lp-brand)]'}`}><IconCheck width={16} /></span>{f.label}</li>)}
                       </ul>
-                      {plan.onboardingNote && <p className="m-0 mt-4 rounded-xl bg-[var(--lp-lav)] px-3 py-2 text-[12.5px] text-[var(--lp-ink-2)]">{plan.onboardingNote}</p>}
+                      {plan.onboardingNote && <p className={`m-0 mt-4 rounded-xl px-3 py-2 text-[12.5px] ${plan.featured ? 'bg-white/10 text-white/75' : 'bg-[var(--lp-brand-soft)] text-[var(--lp-ink-2)]'}`}>{plan.onboardingNote}</p>}
                       <div className="mt-6">
                         {plan.ctaHref.startsWith('mailto:') ? <a className="lp-ghost w-full justify-center" href={plan.ctaHref}>{plan.ctaLabel}</a>
+                          : plan.featured ? <Link className="lp-cta sm !bg-white !text-[var(--lp-ink)]" to={plan.ctaHref}>{trialDays > 0 && availability?.paymentSystem !== 'LIVE' ? 'Start free trial' : plan.ctaLabel}<span className="lp-cta-arrow !bg-[var(--lp-brand)] !text-white"><ArrowIcon /></span></Link>
                           : <Cta to={plan.ctaHref} small>{trialDays > 0 && availability?.paymentSystem !== 'LIVE' ? 'Start free trial' : plan.ctaLabel}</Cta>}
                       </div>
                     </article>
@@ -515,63 +512,62 @@ export default function LandingPage() {
             {pricing.status === 'unavailable' && (
               <p className="lp-card m-0 mx-auto mt-10 max-w-[640px] p-6 text-center text-[14px] leading-6 text-[var(--lp-ink-2)]" role="status">
                 {pricing.cause === 'failed'
-                  ? <>We couldn't load our plans, so no price is shown here rather than one that may be out of date. Email <a className="font-semibold text-[var(--lp-indigo)]" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and we'll confirm current pricing.</>
+                  ? <>We couldn't load our plans, so no price is shown here rather than one that may be out of date. Email <a className="font-semibold text-[var(--lp-brand)]" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and we'll confirm current pricing.</>
                   : <>No plans are published right now. Please check back shortly.</>}
               </p>
             )}
           </div>
         </section>
 
-        {/* 14. FAQ */}
-        <section className="lp-section scroll-mt-20 bg-[var(--lp-lav)]" id="faq">
-          <div className="lp-wrap grid gap-10 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
-            <div className="lp-reveal"><h2 className="lp-h2">Questions <span className="lp-2nd">shopkeepers ask.</span></h2><p className="lp-lead mt-4">Something else? Email <a className="font-semibold text-[var(--lp-indigo)]" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p></div>
-            <div className="lp-reveal space-y-3">
-              {FAQ.map((f) => (
-                <details key={f.q} className="lp-card group !rounded-2xl px-6 py-4 [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-bold">{f.q}<span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--lp-lav)] text-[18px] text-[var(--lp-indigo)] transition group-open:rotate-45">+</span></summary>
-                  <p className="m-0 mt-3 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">{f.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 15. final call */}
-        <section className="lp-section">
+        {/* FAQ, compact */}
+        <section className="scroll-mt-20 pb-20 pt-4" id="faq">
           <div className="lp-wrap">
-            <div className="lp-reveal relative overflow-hidden rounded-[36px] bg-[linear-gradient(120deg,#4a52e0,#7c5cf0_55%,#f2785c)] px-6 py-16 text-center text-white sm:py-20">
-              <div aria-hidden="true" className="lp-dots absolute inset-0 opacity-40 [filter:invert(1)]" />
-              <h2 className="lp-h2 relative !text-white">Start selling today.</h2>
-              <p className="lp-lead relative mx-auto mt-4 max-w-[520px] !text-white/85">Set up your shop in minutes. Free to start, no card needed.</p>
-              <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-                <Link to="/signup" className="lp-cta !bg-white !text-[var(--lp-ink)]">Start free<span className="lp-cta-arrow !bg-[var(--lp-ink)] !text-white"><ArrowIcon /></span></Link>
-                <InstallAppAction className="lp-ghost !border-white/40 !bg-white/10 !text-white" label="Install on your phone" />
+            <div className="lp-reveal mx-auto max-w-[900px]">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <h2 className="lp-h3">Questions shopkeepers ask</h2>
+                <a className="text-[14px] font-semibold text-[var(--lp-brand)] no-underline" href={`mailto:${CONTACT_EMAIL}`}>Ask us something else →</a>
+              </div>
+              <div className="mt-6 grid gap-x-8 sm:grid-cols-2">
+                {FAQ.map((f) => (
+                  <details key={f.q} className="group border-b border-[var(--lp-line)] py-4 [&_summary::-webkit-details-marker]:hidden">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold transition hover:text-[var(--lp-brand)]">{f.q}<span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--lp-brand-soft)] text-[15px] text-[var(--lp-brand)] transition duration-300 group-open:rotate-45 group-open:bg-[var(--lp-brand)] group-open:text-white">+</span></summary>
+                    <p className="lp-fade m-0 mt-2 text-[14px] leading-relaxed text-[var(--lp-ink-2)]">{f.a}</p>
+                  </details>
+                ))}
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* 16. footer */}
-      <footer className="overflow-hidden bg-[var(--lp-navy)] text-white">
-        <div className="lp-wrap grid gap-10 pb-10 pt-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      {/* footer: under the shop's awning */}
+      <footer className="relative bg-[var(--lp-night)] text-white">
+        <div aria-hidden="true" className="lp-awning absolute inset-x-0 -top-[1px] rotate-180" />
+        <div className="lp-wrap grid gap-12 pb-10 pt-24 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <span className="flex items-center gap-2.5"><BrandMark className="size-9" /><span className="text-[19px] font-extrabold tracking-[-0.03em]">{APP_NAME}</span></span>
-            <p className="m-0 mt-4 max-w-[320px] text-[14px] leading-relaxed text-white/60">On your phone, tablet and computer. Wherever business takes you.</p>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="mt-4 inline-block text-[14px] font-semibold text-[#a5abff] no-underline">{CONTACT_EMAIL}</a>
+            <h2 className="lp-h2 !text-white">Your shop, <span className="lp-brandtext !text-[#a3a8ff]">counted.</span></h2>
+            <p className="m-0 mt-4 max-w-[420px] text-[16px] leading-relaxed text-white/60">Set up in minutes on the phone you already have. Free to start, no card needed.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link to="/signup" className="lp-cta !bg-white !text-[var(--lp-ink)]">Start free<span className="lp-cta-arrow !bg-[var(--lp-brand)] !text-white"><ArrowIcon /></span></Link>
+              <InstallAppAction className="lp-ghost !border-white/20 !bg-transparent !text-white" label="Install on your phone" />
+            </div>
           </div>
-          <nav aria-label="Product" className="flex flex-col gap-2.5 text-[14px]"><p className="m-0 mb-1 font-bold">Product</p>{NAV_LINKS.map((l) => <a key={l.href} href={l.href} className="text-white/60 no-underline hover:text-white">{l.label}</a>)}</nav>
-          <nav aria-label="Account" className="flex flex-col gap-2.5 text-[14px]"><p className="m-0 mb-1 font-bold">Account</p>
-            <Link to="/signup" className="text-white/60 no-underline hover:text-white">Start free</Link><Link to="/login" className="text-white/60 no-underline hover:text-white">Sign in</Link><Link to="/forgot-password" className="text-white/60 no-underline hover:text-white">Reset password</Link></nav>
-          <nav aria-label="Company" className="flex flex-col gap-2.5 text-[14px]"><p className="m-0 mb-1 font-bold">Company</p>
-            <Link to="/privacy" className="text-white/60 no-underline hover:text-white">Privacy</Link><Link to="/terms" className="text-white/60 no-underline hover:text-white">Terms</Link>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-white/60 no-underline hover:text-white">Contact</a></nav>
+          <div className="grid grid-cols-3 gap-6 text-[14px]">
+            <nav aria-label="Product" className="flex flex-col gap-2.5"><p className="lp-label m-0 mb-1 !text-white/40">Product</p>{NAV_LINKS.map((l) => <a key={l.href} href={l.href} className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">{l.label}</a>)}</nav>
+            <nav aria-label="Account" className="flex flex-col gap-2.5"><p className="lp-label m-0 mb-1 !text-white/40">Account</p>
+              <Link to="/signup" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Start free</Link><Link to="/login" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Sign in</Link><Link to="/forgot-password" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Reset password</Link></nav>
+            <nav aria-label="Company" className="flex flex-col gap-2.5"><p className="lp-label m-0 mb-1 !text-white/40">Company</p>
+              <Link to="/privacy" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Privacy</Link><Link to="/terms" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Terms</Link>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Contact</a></nav>
+          </div>
         </div>
-        <div aria-hidden="true" className="lp-wrap select-none overflow-hidden pb-6 text-center text-[clamp(72px,17vw,240px)] font-extrabold leading-[.9] tracking-[-0.06em] text-[#4a52e0]/25">{APP_NAME}</div>
-        <div className="lp-wrap flex flex-col gap-1 border-t border-white/10 py-6 text-[13px] text-white/50 sm:flex-row sm:justify-between">
-          <p className="m-0">© {new Date().getFullYear()} {APP_NAME} by {COMPANY_NAME}. All rights reserved.</p>
-          <p className="m-0">Made with care. Built for your business.</p>
+        <div aria-hidden="true" className="lp-wrap flex select-none items-center justify-center gap-[2vw] overflow-hidden pb-4">
+          <BrandMark className="size-[clamp(48px,9vw,128px)] opacity-90" />
+          <span className="lp-shimmer font-serif text-[clamp(64px,15vw,210px)] leading-[1] tracking-[-0.04em]">{APP_NAME}</span>
+        </div>
+        <div className="lp-wrap flex flex-col gap-1 border-t border-white/10 py-6 text-[13px] text-white/45 sm:flex-row sm:justify-between">
+          <p className="m-0">© {new Date().getFullYear()} {APP_NAME} by {COMPANY_NAME}.</p>
+          <p className="m-0">Made with care for the people behind the counter.</p>
         </div>
       </footer>
     </div>
