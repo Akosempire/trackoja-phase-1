@@ -132,6 +132,13 @@
 .lp-nav a { color: var(--lp-ink-2); }
 .lp-nav a:hover, .lp-nav a[aria-current] { color: var(--lp-brand); background: var(--lp-brand-soft); }
 
+/* A quiet button for links inside cards. Outside the layer so the global link colour doesn't win. */
+.lp-subtle { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 14px; border-radius: 999px; border: 1px solid var(--lp-line); background: #fff; color: var(--lp-ink); font-size: 13.5px; font-weight: 600; text-decoration: none; transition: border-color .2s ease, background .2s ease, color .2s ease; }
+.lp-subtle-arrow { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--lp-brand-soft); color: var(--lp-brand); transition: transform .25s cubic-bezier(.2, .8, .2, 1), background .2s ease, color .2s ease; }
+.lp-subtle-arrow svg { width: 13px; height: 13px; }
+.lp-subtle:hover { border-color: var(--lp-brand); color: var(--lp-brand); background: var(--lp-brand-soft); }
+.lp-subtle:hover .lp-subtle-arrow { transform: translateX(2px); background: var(--lp-brand); color: #fff; }
+
 /* Buttons sit outside the layer so the global button reset does not flatten them; ! utilities still win. */
 .lp-cta { display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 8px 0 24px; border-radius: 999px; background: var(--lp-ink); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; border: 0; cursor: pointer; }
 .lp-cta:hover { transform: translateY(-2px); background: var(--lp-brand); box-shadow: 0 14px 30px -12px rgb(74 82 224 / .7); }

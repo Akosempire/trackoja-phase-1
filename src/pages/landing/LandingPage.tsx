@@ -356,7 +356,7 @@ export default function LandingPage() {
                     <p className="lp-label m-0">{c.eyebrow}</p>
                     <h3 className="lp-h3 mt-2 !text-[26px]">{c.title}</h3>
                     <p className="m-0 mt-2 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">{c.copy}</p>
-                    <NavLink href={c.href} className="group mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--lp-brand)] no-underline">{c.cta}<span className="transition group-hover:translate-x-1"><ArrowIcon /></span></NavLink>
+                    <div className="mt-auto pt-5"><NavLink href={c.href} className="lp-subtle">{c.cta}<span className="lp-subtle-arrow"><ArrowIcon /></span></NavLink></div>
                   </div>
                 </article>
               ))}
@@ -381,7 +381,6 @@ export default function LandingPage() {
                       <div className="mt-8"><Cta to={step.cta.href} small>{step.cta.label}</Cta></div>
                     </div>
                     <div className="relative mx-auto w-full max-w-[290px]">
-                      <div aria-hidden="true" className="absolute inset-[-16%] rounded-full border-[22px] border-[var(--lp-brand)]/[.06]" />
                       <div aria-hidden="true" className="lp-sway absolute -right-6 top-12 size-14 rounded-[18px] bg-[var(--lp-amber)] shadow-[0_20px_40px_-18px_rgba(245,165,36,.9)]" style={{ '--r': '12deg' } as CSSProperties} />
                       <div className="relative transition duration-500 hover:-translate-y-2 hover:rotate-[-1.5deg]"><Phone src={STORY_SCREENS[step.screen]} alt={`${APP_NAME} on a phone: ${step.title}`} /></div>
                       <div className="lp-float absolute -left-12 bottom-16 max-w-[230px]"><span className="lp-pill !items-start !rounded-2xl !py-2.5 !pl-3 text-left !text-[13px] !font-semibold !text-[var(--lp-ink)] shadow-lg"><span className="mt-1 size-2 shrink-0 rounded-full bg-[#22c55e]" />{step.toast}</span></div>
