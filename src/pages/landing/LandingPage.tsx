@@ -258,9 +258,10 @@ export default function LandingPage() {
           <div aria-hidden="true" className="lp-dots absolute inset-x-0 top-0 h-[560px] [mask-image:radial-gradient(70%_80%_at_50%_0%,black,transparent)]" />
           <div className="lp-wrap relative text-center">
             <div className="lp-reveal flex justify-center">
-              <span className="lp-pill">
-                <span className="flex -space-x-2" aria-hidden="true">{['#4a52e0', '#f5a524', '#0b0f1a', '#8b91ff'].map((c, i) => <span key={c} className="grid size-7 place-items-center rounded-full border-2 border-white text-[11px] font-bold text-white" style={{ background: c }}>{['AO', 'BK', 'CN', 'TE'][i]}</span>)}</span>
-                <b className="font-semibold text-[var(--lp-ink)]">{SOCIAL_PROOF}</b> sell with {APP_NAME}
+              <span className="lp-pill whitespace-nowrap">
+                <span className="flex -space-x-1.5" aria-hidden="true">{['#4a52e0', '#f5a524', '#0b0f1a', '#8b91ff'].map((c, i) => <span key={c} className={`grid size-7 place-items-center rounded-full border-2 border-white text-[11px] font-bold text-white ${i > 2 ? 'max-[399px]:hidden' : ''}`} style={{ background: c }}>{['AO', 'BK', 'CN', 'TE'][i]}</span>)}</span>
+                <span className="sm:hidden"><b className="font-semibold text-[var(--lp-ink)]">50+ shops</b> sell with {APP_NAME}</span>
+                <span className="max-sm:hidden"><b className="font-semibold text-[var(--lp-ink)]">{SOCIAL_PROOF}</b> sell with {APP_NAME}</span>
               </span>
             </div>
             <h1 className="lp-h1 lp-reveal mx-auto mt-7 max-w-[1140px]" style={d(1)} aria-label={`Know where every ${HERO_WORDS[0]} in your shop goes.`}>
