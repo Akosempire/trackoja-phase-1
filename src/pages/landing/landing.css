@@ -109,6 +109,10 @@
 .lp-lift:hover .lp-scene > img { transform: scale(1.07); }
 .lp-scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(8 12 20 / .05), rgb(8 12 20 / .55)); }
 
+/* shop photos: the one in focus fades in and slowly zooms */
+.lp-shop-photo { opacity: 0; transform: scale(1.08); transition: opacity .7s ease, transform 4.5s ease-out; }
+.lp-shop-photo.on { opacity: 1; transform: scale(1); }
+
 /* the progress line under the active tab */
 .lp-tabbar { animation: lp-tab 6s linear forwards; transform-origin: left; }
 @keyframes lp-tab { from { transform: scaleX(0); } to { transform: scaleX(1); } }

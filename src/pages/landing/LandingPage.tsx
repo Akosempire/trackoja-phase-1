@@ -45,6 +45,8 @@ import './landing.css';
 
 const STORY_SCREENS = { sell: phSell, stock: phStock, reports: phReports } as const;
 const SCENES = { counter: sceneCounter, shelf: sceneShelf, books: sceneBooks } as const;
+const SHOP_PHOTO_FILES = import.meta.glob<string>('../../assets/landing-type-*.webp', { eager: true, import: 'default' });
+const SHOP_PHOTOS: Record<string, string> = Object.fromEntries(Object.entries(SHOP_PHOTO_FILES).map(([path, url]) => [path.replace(/^.*landing-type-|\.webp$/g, ''), url]));
 
 type PricingState =
   | { status: 'loading' }
@@ -332,7 +334,7 @@ export default function LandingPage() {
               {CONNECTED.map((c, i) => (
                 <article key={c.id} className="lp-card lp-lift lp-reveal flex flex-col p-3" style={d(i)}>
                   <div className="lp-scene grid h-[260px] place-items-center p-6">
-                    <img src={SCENES[c.id as keyof typeof SCENES]} alt="" loading="lazy" />
+                    <img src={SCENES[c.id as keyof typeof SCENES]} alt="" loading="lazy" className="!h-full !w-full" />
                     <div className="relative z-10 w-full max-w-[250px] rounded-2xl bg-white/95 p-3.5 text-[12.5px] shadow-[0_20px_40px_-16px_rgba(0,0,0,.6)] backdrop-blur">
                       {c.id === 'counter' && <>
                         <p className="m-0 flex justify-between font-semibold">Sale #001043 <span className="rounded-full bg-[#dcfce7] px-2 text-[10.5px] text-[#15803d]">Paid</span></p>
@@ -451,17 +453,21 @@ export default function LandingPage() {
           <div className="lp-wrap">
             <SectionHead label="Made for your kind of shop" title="Whatever you sell," accent="it fits your counter." copy={`Tell us what kind of shop you run when you sign up, and ${APP_NAME} shows the fields and words that fit.`} />
             <div className="lp-reveal mt-12 grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]" style={d(1)}>
-              <div className="relative flex min-h-[380px] flex-col items-center justify-center overflow-hidden rounded-[28px] bg-[var(--lp-brand-soft)] px-6 pb-10 pt-8 text-center" aria-live="polite">
-                <div aria-hidden="true" className="lp-dots absolute inset-0 opacity-60" />
-                <div key={shop.id} className="relative flex flex-col items-center">
-                  <div className="lp-pop grid size-[200px] place-items-center rounded-full bg-white sm:size-[230px]">
-                    <ShopArt id={shop.id} className="lp-float size-[150px] sm:size-[170px]" />
+              <div className="relative min-h-[380px] overflow-hidden rounded-[28px] bg-[var(--lp-night)] text-white" aria-live="polite">
+                {SHOP_TYPES.map((t, n) => (
+                  <img key={t.id} src={SHOP_PHOTOS[t.id]} alt={n === shopIndex ? `${t.label}: ${t.line}` : ''} loading="lazy"
+                    className={`lp-shop-photo absolute inset-0 !h-full !w-full object-cover ${n === shopIndex ? 'on' : ''}`} />
+                ))}
+                <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgb(8_12_20/0)_35%,rgb(8_12_20/.82))]" />
+                <div key={shop.id} className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-6 pb-9 sm:p-8 sm:pb-10">
+                  <span className="lp-pop grid size-14 shrink-0 place-items-center rounded-2xl bg-white/95 backdrop-blur"><ShopArt id={shop.id} className="size-10" /></span>
+                  <div className="min-w-0">
+                    <h3 className="lp-h3 lp-fade !text-white">{shop.label}</h3>
+                    <p className="lp-fade m-0 mt-1 text-[15.5px] text-white/80" style={{ animationDelay: '120ms' }}>{shop.line}</p>
                   </div>
-                  <h3 className="lp-h3 lp-fade mt-6">{shop.label}</h3>
-                  <p className="lp-fade m-0 mt-2 text-[16px] text-[var(--lp-ink-2)]" style={{ animationDelay: '120ms' }}>{shop.line}</p>
                 </div>
-                <span aria-hidden="true" className="absolute inset-x-8 bottom-5 h-[3px] overflow-hidden rounded-full bg-[var(--lp-brand-tint)]">
-                  {!shopPaused && <span key={`bar-${shopIndex}`} className="lp-tabbar block h-full rounded-full bg-[var(--lp-brand)]" style={{ animationDuration: '3.5s' }} />}
+                <span aria-hidden="true" className="absolute inset-x-6 bottom-4 h-[3px] overflow-hidden rounded-full bg-white/20 sm:inset-x-8">
+                  {!shopPaused && <span key={`bar-${shopIndex}`} className="lp-tabbar block h-full rounded-full bg-[var(--lp-amber)]" style={{ animationDuration: '3.5s' }} />}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5 lg:grid-cols-2" role="tablist" aria-label="Kinds of shop">

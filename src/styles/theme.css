@@ -178,3 +178,8 @@ a {
   border: 2px solid var(--border);
   border-top-color: var(--brand);
 }
+
+/* ---------- Update card ---------- */
+.app-update-card { animation: app-update-in .45s cubic-bezier(.2, .9, .3, 1.15) both; }
+@keyframes app-update-in { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .app-update-card { animation: none; } }
