@@ -196,3 +196,8 @@
 .settings-panel > * + * { border-top: 1px solid var(--color-border) !important; }
 .settings-panel .card-head { margin: 0 0 12px !important; padding: 0 !important; border: 0 !important; }
 .settings-panel h2 { font-size: 14px !important; line-height: 20px; font-weight: 500 !important; }
+
+/* the moving line in the phone sell screen's camera */
+.scan-line { top: 8%; animation: scan-line 2.2s ease-in-out infinite alternate; }
+@keyframes scan-line { to { top: 88%; } }
+@media (prefers-reduced-motion: reduce) { .scan-line { animation: none; top: 50%; } }

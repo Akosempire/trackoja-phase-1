@@ -14,7 +14,7 @@ export function PosMockup({ className = '' }: { className?: string }) {
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,.22)_0%,rgba(255,255,255,0)_32%)]" />
           </div>
           <div className="mt-[8px] flex items-center justify-center gap-2 sm:mt-[10px]" aria-hidden="true">
-            <BrandMark className="size-3.5 opacity-80 sm:size-4" />
+            <BrandMark className="size-3.5 opacity-80 sm:size-4" tone="light" />
             <span className="text-[9px] font-semibold tracking-[.18em] text-white/45 sm:text-[10px]">TRACKOJA POS</span>
           </div>
         </div>

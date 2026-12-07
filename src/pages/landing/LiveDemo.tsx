@@ -60,7 +60,7 @@ export function LiveDemo() {
       <div className="grid min-h-[560px] lg:grid-cols-[200px_minmax(0,1fr)_320px]">
         {/* sidebar */}
         <aside className="hidden flex-col bg-[#080c14] p-3 text-white lg:flex">
-          <div className="flex items-center gap-2 rounded-xl bg-white/5 p-2"><BrandMark className="size-7" /><span className="min-w-0 leading-tight"><span className="block truncate text-[13px] font-semibold">Ada Supermarket</span><span className="block text-[11px] text-white/55">Ikeja</span></span></div>
+          <div className="flex items-center gap-2 rounded-xl bg-white/5 p-2"><BrandMark className="size-7" tone="light" /><span className="min-w-0 leading-tight"><span className="block truncate text-[13px] font-semibold">Ada Supermarket</span><span className="block text-[11px] text-white/55">Ikeja</span></span></div>
           <button type="button" className="mt-3 flex h-9 items-center justify-between rounded-lg bg-[#4a52e0] px-3 text-[13px] font-semibold" onClick={() => { setCart({}); setDone(null); }}>+ New sale <kbd className="rounded bg-white/20 px-1.5 text-[10px] font-medium">F2</kbd></button>
           <nav className="mt-4 space-y-0.5 text-[13px]">
             {['Overview', 'Sell', 'Products', 'Customers', 'Restock', 'Reports'].map((n) => (

@@ -97,6 +97,8 @@ const METHODS: { value: RegisterMethod; label: string; key: string }[] = [
 ];
 const FAVOURITES = '__favourites';
 const VIEW_KEY = 'trackoja.register.view';
+/** Phones: whether the camera strip is on at the top of the sell screen */
+const LIVE_SCAN_KEY = 'trackoja.register.livescan';
 
 const newLine = (method: RegisterMethod, amount = ''): PaymentLine => ({ id: crypto.randomUUID(), method, amount });
 const isTextField = (el: EventTarget | null): el is HTMLInputElement | HTMLTextAreaElement =>
@@ -212,6 +214,16 @@ export default function CheckoutPage() {
   const [scanning, setScanning] = useState(false);
   /** A code the camera read that matches no product (shown under the camera) */
   const [scanMiss, setScanMiss] = useState<string | null>(null);
+  /** Phones: the camera sits on the sell screen itself and keeps scanning */
+  const [liveScan, setLiveScan] = useState(() => readPref(LIVE_SCAN_KEY, ['on', 'off'] as const, 'off') === 'on');
+  /** The last scan, shown on the camera for a moment */
+  const [scanFlash, setScanFlash] = useState<{ ok: boolean; code: string; at: number } | null>(null);
+  useEffect(() => {
+    if (!scanFlash) return;
+    const t = window.setTimeout(() => setScanFlash(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [scanFlash]);
+  const setLive = (on: boolean) => { setLiveScan(on); writePref(LIVE_SCAN_KEY, on ? 'on' : 'off'); if (!on) setScanFlash(null); };
   const [holdOpen, setHoldOpen] = useState(false);
   const [heldOpen, setHeldOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -893,6 +905,47 @@ export default function CheckoutPage() {
 
           {tillBlocked && storeId && <TillOpenCard storeId={storeId} onOpened={(t) => { setTill((s) => ({ ...s, open: t })); toast.success('Till open. Start selling'); focusSearch(); }} />}
 
+          {/* phones: the camera is part of the sell screen, scanning while the cashier holds the item up */}
+          {!wide && !tillBlocked && !scanning && (liveScan ? (() => {
+            const last = cart.find((l) => l.key === lastKey);
+            return (
+              <div className="mb-2">
+                <BarcodeScanner inline continuous
+                  onDetect={(code) => { const ok = addByCode(code); setScanFlash({ ok, code, at: Date.now() }); }}
+                  onClose={() => setLive(false)}
+                  footer={scanFlash ? (
+                    scanFlash.ok && last ? (
+                      <div key={scanFlash.at} className="register-pop flex items-center justify-between gap-3 rounded-xl bg-surface/95 px-3 py-2 shadow-pop backdrop-blur" role="status" aria-live="polite">
+                        <span className="min-w-0">
+                          <span className="block text-[11px] font-semibold uppercase tracking-wide text-success-ink">Added</span>
+                          <span className="block truncate text-[14px] font-medium text-ink">{last.name}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center rounded-lg border border-line-strong bg-surface">
+                          <button type="button" className="inline-flex size-10 items-center justify-center text-xl text-ink-2" onClick={() => changeQty(last.key, last.quantity - 1)} aria-label={`One less ${last.name}`}>−</button>
+                          <span className="w-7 text-center text-[14px] font-semibold tabular-nums text-ink">{last.quantity}</span>
+                          <button type="button" className="inline-flex size-10 items-center justify-center text-xl text-ink-2" onClick={() => changeQty(last.key, last.quantity + 1)} aria-label={`One more ${last.name}`}>+</button>
+                        </span>
+                      </div>
+                    ) : !scanFlash.ok ? (
+                      <p key={scanFlash.at} className="register-pop m-0 rounded-xl bg-warn-soft px-3 py-2.5 text-[13px] font-medium text-warn-ink" role="alert">No product with code {scanFlash.code.length > 20 ? `${scanFlash.code.slice(0, 20)}…` : scanFlash.code}</p>
+                    ) : null
+                  ) : (
+                    <p className="m-0 text-center text-[12.5px] font-medium text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/.6)]">Hold each item's barcode in the box</p>
+                  )} />
+              </div>
+            );
+          })() : (
+            <button type="button" onClick={() => setLive(true)}
+              className="mb-2 flex w-full items-center gap-3 rounded-2xl bg-contrast p-3 text-left text-white">
+              <span className="relative inline-flex size-14 shrink-0 items-center justify-center rounded-xl bg-white/10"><ScanIcon width={26} height={26} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold">Scan to sell</span>
+                <span className="block text-[13px] text-white/70">Turn on the camera. It keeps scanning while you sell.</span>
+              </span>
+              <ChevronRightIcon width={18} height={18} className="shrink-0 text-white/70" />
+            </button>
+          ))}
+
           {/* search + camera: the one Scan entry point */}
           <div className="sticky top-14 z-20 -mx-3 bg-canvas/95 px-3 pb-2 pt-1 backdrop-blur sm:-mx-4 sm:px-4 min-[900px]:top-0">
             <div className="flex gap-2">
@@ -909,7 +962,7 @@ export default function CheckoutPage() {
                   onKeyDown={onSearchKey}
                 />
               </div>
-              <button type="button" className={cn(btn('primary'), 'h-12 px-4')} onClick={() => setScanning(true)} aria-label="Scan with the camera (F3)">
+              <button type="button" className={cn(btn('primary'), 'h-12 px-4')} onClick={() => (wide ? setScanning(true) : setLive(!liveScan))} aria-label={wide ? 'Scan with the camera (F3)' : liveScan ? 'Turn the camera off' : 'Scan with the camera'} aria-pressed={wide ? undefined : liveScan}>
                 <ScanIcon width={20} height={20} /><span className="hidden sm:inline">Camera</span>
               </button>
             </div>

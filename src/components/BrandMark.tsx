@@ -1,17 +1,19 @@
 // The TrackOja mark: a striped market awning over three rising bars (your shop,
-// and how it's doing). Same drawing as public/logo-mark.svg and the app icons.
+// and how it's doing). Drawn without a tile: indigo on light screens, white on
+// dark ones; the tall bar is always amber. The app icons in public/ keep their
+// tile, since a home-screen icon needs one.
 const STRIPES = [11, 18, 25, 32, 39, 46];
 
-export function BrandMark({ className = 'size-8', title }: { className?: string; title?: string }) {
+export function BrandMark({ className = 'size-8', title, tone = 'brand' }: { className?: string; title?: string; tone?: 'brand' | 'light' }) {
+  const ink = tone === 'light' ? '#fff' : '#4a52e0';
   return (
-    <svg viewBox="0 0 64 64" className={`shrink-0 ${className}`} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
-      <rect width="64" height="64" rx="15" fill="#4a52e0" />
-      <rect x="11" y="10" width="42" height="3" rx="1.5" fill="#fff" />
+    <svg viewBox="8 7 48 49" className={`shrink-0 ${className}`} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      <rect x="11" y="10" width="42" height="3" rx="1.5" fill={ink} />
       {STRIPES.map((x, i) => (
-        <path key={x} d={`M${x} 12h7V19a3.5 3.5 0 0 1-7 0Z`} fill="#fff" fillOpacity={i % 2 ? 0.55 : 1} />
+        <path key={x} d={`M${x} 12h7V19a3.5 3.5 0 0 1-7 0Z`} fill={ink} fillOpacity={i % 2 ? 0.45 : 1} />
       ))}
-      <rect x="15" y="40" width="9" height="13" rx="2" fill="#fff" />
-      <rect x="27.5" y="33" width="9" height="20" rx="2" fill="#fff" />
+      <rect x="15" y="40" width="9" height="13" rx="2" fill={ink} />
+      <rect x="27.5" y="33" width="9" height="20" rx="2" fill={ink} />
       <rect x="40" y="26" width="9" height="27" rx="2" fill="#f5a524" />
     </svg>
   );

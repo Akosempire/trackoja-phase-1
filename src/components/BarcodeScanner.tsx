@@ -10,6 +10,8 @@ interface BarcodeScannerProps {
   continuous?: boolean;
   /** Shown under the camera in continuous mode: what was just added, the cart total, Done */
   footer?: ReactNode;
+  /** Sit in the page instead of a pop-up (the phone sell screen): a short camera strip with torch and close */
+  inline?: boolean;
 }
 
 /** The camera reads one barcode many times a second: the same code within this window counts once */
@@ -44,19 +46,20 @@ const VIDEO_CONSTRAINTS: MediaStreamConstraints[] = [
   { video: true },
 ];
 
-export function BarcodeScanner({ onDetect, onClose, continuous = false, footer }: BarcodeScannerProps) {
+export function BarcodeScanner({ onDetect, onClose, continuous = false, footer, inline = false }: BarcodeScannerProps) {
   // the latest handler, without restarting the camera when it changes
   const onDetectRef = useRef(onDetect);
   onDetectRef.current = onDetect;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const manualId = useId();
   useEffect(() => {
+    if (inline) return;
     const dialog = dialogRef.current;
     dialog?.showModal();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { dialog?.close(); document.body.style.overflow = overflow; };
-  }, []);
+  }, [inline]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const trackRef = useRef<MediaStreamTrack | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -214,6 +217,30 @@ export function BarcodeScanner({ onDetect, onClose, continuous = false, footer }
     if (value) onDetect(value);
     if (continuous) setManualValue('');
   };
+
+  if (inline) {
+    return (
+      <div className="relative overflow-hidden rounded-2xl bg-black" aria-label="Camera scanner">
+        {error
+          ? <p className="m-0 flex min-h-[180px] items-center justify-center p-5 text-center text-sm text-white/85">{error}</p>
+          : <video ref={videoRef} className="block h-[32vh] max-h-[280px] min-h-[180px] w-full object-cover" muted playsInline />}
+        {!error && (
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-[14%] top-[18%] h-[46%] rounded-xl border-2 border-white/85">
+            <span className="scan-line absolute inset-x-3 h-0.5 rounded-full bg-brand shadow-[0_0_12px_var(--color-brand)]" />
+          </span>
+        )}
+        <div className="absolute right-2 top-2 flex gap-2">
+          {torchSupported && (
+            <button type="button" onClick={toggleTorch} aria-pressed={torchOn} className="inline-flex h-11 items-center rounded-full bg-black/55 px-4 text-[13px] font-semibold text-white backdrop-blur">
+              {torchOn ? 'Torch off' : 'Torch'}
+            </button>
+          )}
+          <button type="button" onClick={onClose} aria-label="Turn the camera off" className="inline-flex size-11 items-center justify-center rounded-full bg-black/55 text-lg text-white backdrop-blur">✕</button>
+        </div>
+        {footer && <div className="absolute inset-x-2 bottom-2">{footer}</div>}
+      </div>
+    );
+  }
 
   return (
     <dialog ref={dialogRef} className="scanner-overlay" aria-label="Scan barcode" aria-modal="true" onKeyDown={containDialogFocus} onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>

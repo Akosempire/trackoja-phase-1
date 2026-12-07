@@ -12,7 +12,7 @@ import shopImage from '../assets/auth-shop.webp';
 export function BrandLockup({ size = 'md', className, onDark = false }: { size?: 'sm' | 'md'; className?: string; onDark?: boolean }) {
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
-      <BrandMark className={size === 'md' ? 'size-9' : 'size-8'} />
+      <BrandMark className={size === 'md' ? 'size-9' : 'size-8'} tone={onDark ? 'light' : 'brand'} />
       <span className={cn('font-semibold tracking-tight', onDark ? 'text-white' : 'text-ink', size === 'md' ? 'text-[18px]' : 'text-[16px]')}>{APP_NAME}</span>
     </span>
   );

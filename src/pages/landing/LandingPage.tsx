@@ -244,7 +244,7 @@ export default function LandingPage() {
         <div className="lp-wrap flex items-center justify-between gap-4">
           <a href="#lp-top" className="group flex items-center gap-2.5 no-underline" aria-label={`${APP_NAME} home`}>
             <span className="transition duration-300 group-hover:-rotate-6 group-hover:scale-110"><BrandMark className="size-9" /></span>
-            <span className="text-[19px] font-semibold tracking-[-0.02em]">{APP_NAME}</span>
+            <span className="text-[19px] font-semibold tracking-[-0.02em] text-[var(--lp-ink)]">{APP_NAME}</span>
           </a>
           <nav className="lp-nav hidden lg:flex" aria-label="Primary">
             {NAV_LINKS.map((l) => <NavLink key={l.href} href={l.href} current={active === l.href}>{l.label}</NavLink>)}
@@ -584,7 +584,7 @@ export default function LandingPage() {
           </div>
         </div>
         <div aria-hidden="true" className="lp-wrap flex select-none items-center justify-center gap-[2vw] overflow-hidden pb-4">
-          <BrandMark className="size-[clamp(48px,9vw,128px)] opacity-90" />
+          <BrandMark className="size-[clamp(48px,9vw,128px)] opacity-90" tone="light" />
           <span className="lp-shimmer font-serif text-[clamp(64px,15vw,210px)] leading-[1] tracking-[-0.04em]">{APP_NAME}</span>
         </div>
         <div className="lp-wrap flex flex-col gap-1 border-t border-white/10 py-6 text-[13px] text-white/45 sm:flex-row sm:justify-between">

@@ -14,7 +14,7 @@ export default function DemoPage() {
         <div className="lp-wrap flex items-center justify-between gap-4">
           <Link to="/" className="group flex items-center gap-2.5 no-underline" aria-label={`${APP_NAME} home`}>
             <span className="transition duration-300 group-hover:-rotate-6 group-hover:scale-110"><BrandMark className="size-9" /></span>
-            <span className="text-[19px] font-semibold tracking-[-0.02em]">{APP_NAME}</span>
+            <span className="text-[19px] font-semibold tracking-[-0.02em] text-[var(--lp-ink)]">{APP_NAME}</span>
           </Link>
           <div className="flex items-center gap-2">
             <Link to="/" className="hidden px-3 text-[14px] font-semibold no-underline transition hover:text-[var(--lp-brand)] sm:inline">Back to home</Link>
