@@ -471,11 +471,8 @@ describe('Landing core capabilities and steps', () => {
     ]);
   });
 
-  it('flags customer and expense gaps rather than claiming them', () => {
-    const customers = CAPABILITIES.find((c) => c.title === 'Keep customers close');
-    const picture = CAPABILITIES.find((c) => c.title === 'See the full picture');
-    expect(customers?.note).toMatch(/in development/i);
-    expect(picture?.note).toMatch(/in development/i);
+  it('no longer calls suppliers or expenses "in development": both have shipped', () => {
+    for (const c of CAPABILITIES) expect(c.note ?? '').not.toMatch(/in development/i);
   });
 
   it('describes setup in three steps', () => {

@@ -1,0 +1,94 @@
+/* The public landing page. Its own light look (lavender, indigo and coral),
+   whatever theme the app is set to, scoped under .lp so nothing leaks. */
+@layer components {
+.lp {
+  --lp-ink: #16182b;
+  --lp-ink-2: #4b4f66;
+  --lp-ink-3: #7a7e94;
+  --lp-indigo: #4a52e0;
+  --lp-indigo-soft: #eceeff;
+  --lp-coral: #f2785c;
+  --lp-coral-soft: #fff0eb;
+  --lp-lav: #f4f3ff;
+  --lp-peach: #fff4ee;
+  --lp-bg: #fbfbfe;
+  --lp-line: #e8e8f2;
+  --lp-navy: #12142b;
+  color: var(--lp-ink);
+  background: var(--lp-bg);
+  font-family: Geist, ui-sans-serif, system-ui, sans-serif;
+  color-scheme: light;
+  overflow-x: clip;
+}
+.lp a:not([class]) { color: inherit; }
+.lp-wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+@media (min-width: 640px) { .lp-wrap { padding: 0 28px; } }
+
+.lp-h1, .lp-h2 { font-weight: 800; letter-spacing: -0.045em; line-height: 1.02; margin: 0; color: var(--lp-ink); text-wrap: balance; }
+.lp-h1 { font-size: clamp(40px, 7vw, 84px); }
+.lp-h2 { font-size: clamp(32px, 4.6vw, 56px); }
+.lp-h2 .lp-2nd, .lp-h1 .lp-2nd { color: var(--lp-indigo); }
+.lp-h1 .lp-grad { background: linear-gradient(92deg, var(--lp-indigo) 10%, #8b5cf6 50%, var(--lp-coral) 95%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lp-lead { font-size: clamp(16px, 1.6vw, 19px); line-height: 1.55; color: var(--lp-ink-2); margin: 0; }
+.lp-section { padding: clamp(72px, 10vw, 128px) 0; position: relative; }
+
+.lp-pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 13px; font-weight: 500; background: #fff; border: 1px solid var(--lp-line); color: var(--lp-ink-2); box-shadow: 0 1px 2px rgb(22 24 43 / .04); }
+.lp-pill-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--lp-coral); box-shadow: 0 0 0 4px rgb(242 120 92 / .18); }
+
+/* black pill with a white round arrow */
+
+.lp-card { background: #fff; border: 1px solid var(--lp-line); border-radius: 28px; box-shadow: 0 1px 2px rgb(22 24 43 / .04), 0 24px 48px -32px rgb(22 24 43 / .25); }
+.lp-dots { background-image: radial-gradient(rgb(74 82 224 / .14) 1px, transparent 1px); background-size: 22px 22px; }
+.lp-glow { background: radial-gradient(60% 60% at 30% 20%, rgb(74 82 224 / .14), transparent 70%), radial-gradient(50% 50% at 80% 30%, rgb(242 120 92 / .14), transparent 70%); }
+
+/* header */
+.lp-progress { position: fixed; top: 0; left: 0; height: 3px; z-index: 60; background: linear-gradient(90deg, var(--lp-indigo), var(--lp-coral)); transform-origin: 0 50%; width: 100%; transform: scaleX(var(--lp-p, 0)); }
+.lp-header { position: sticky; top: 0; z-index: 50; padding: 14px 0; transition: background .2s ease; }
+.lp-header.scrolled { background: rgb(251 251 254 / .82); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--lp-line); }
+.lp-nav { display: flex; gap: 2px; padding: 5px; border-radius: 999px; background: rgb(255 255 255 / .7); border: 1px solid var(--lp-line); backdrop-filter: blur(12px); }
+.lp-nav a { padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--lp-ink-2); text-decoration: none; }
+.lp-nav a:hover { background: var(--lp-lav); color: var(--lp-ink); }
+
+/* rotating badge */
+.lp-badge { width: 112px; height: 112px; border-radius: 999px; background: var(--lp-coral); color: #fff; display: grid; place-items: center; box-shadow: 0 18px 40px -16px rgb(242 120 92 / .7); }
+.lp-badge svg { width: 100%; height: 100%; animation: lp-spin 18s linear infinite; }
+@keyframes lp-spin { to { transform: rotate(360deg); } }
+
+/* marquee */
+.lp-marquee { background: var(--lp-indigo); color: #fff; overflow: hidden; }
+.lp-marquee-track { display: flex; width: max-content; animation: lp-scroll 42s linear infinite; }
+.lp-marquee:hover .lp-marquee-track { animation-play-state: paused; }
+@keyframes lp-scroll { to { transform: translateX(-50%); } }
+
+/* reveal as you scroll */
+.lp-reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+.lp-reveal.in { opacity: 1; transform: none; }
+
+/* floating cards */
+.lp-float { animation: lp-bob 6s ease-in-out infinite; }
+.lp-float.d2 { animation-delay: -2s; }
+.lp-float.d3 { animation-delay: -4s; }
+@keyframes lp-bob { 50% { transform: translateY(-10px); } }
+
+/* phones */
+.lp-phone { position: relative; border-radius: 40px; background: #111322; padding: 9px; box-shadow: 0 40px 80px -40px rgb(22 24 43 / .55), inset 0 0 0 2px #2a2d44; }
+.lp-phone::before { content: ''; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 34%; height: 18px; border-radius: 999px; background: #111322; z-index: 2; }
+.lp-phone img { display: block; width: 100%; border-radius: 32px; aspect-ratio: 585 / 1266; object-fit: cover; object-position: top; }
+
+/* sticky stacking story */
+.lp-stack-item { position: sticky; top: 96px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-reveal { opacity: 1; transform: none; transition: none; }
+  .lp-float, .lp-badge svg, .lp-marquee-track { animation: none; }
+}
+}
+
+/* Buttons sit outside the layer so the global button reset does not flatten them; ! utilities still win. */
+.lp-cta { display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 8px 0 24px; border-radius: 999px; background: var(--lp-ink); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; border: 0; cursor: pointer; }
+.lp-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -10px rgb(22 24 43 / .6); }
+.lp-cta-arrow { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: #fff; color: var(--lp-ink); }
+.lp-cta.sm { height: 42px; padding: 0 6px 0 18px; font-size: 14px; }
+.lp-cta.sm .lp-cta-arrow { width: 30px; height: 30px; }
+.lp-ghost { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 22px; border-radius: 999px; background: #fff; border: 1px solid var(--lp-line); color: var(--lp-ink); font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.lp-ghost:hover { border-color: #cfd1e6; }
