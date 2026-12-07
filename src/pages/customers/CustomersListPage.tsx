@@ -1,6 +1,6 @@
 import { formatMoney } from '../../utils/format';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useRefreshOnDrawerClose } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useBusinessContext } from '../../contexts/BusinessContext';
@@ -46,6 +46,7 @@ export default function CustomersListPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [storeId, search, loadAttempt, customersLabel]);
+  useRefreshOnDrawerClose(() => setLoadAttempt((n) => n + 1));
 
   if (permsLoading) return <PageLoader />;
 

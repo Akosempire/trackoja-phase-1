@@ -1,6 +1,6 @@
 import { useWorkspaceState } from '../../hooks/useWorkspaceState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBusinessContext } from '../../contexts/BusinessContext';
 import { usePermissions } from '../../hooks/usePermissions';

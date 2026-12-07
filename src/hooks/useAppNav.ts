@@ -1,7 +1,8 @@
 import { mobileDestinations } from '../utils/navigation-layout';
 import { checkRouteAccess } from '../config/routeAccess';
 import { merchantPrimaryAction, navigationGroup, routeModule } from '../utils/merchant-experience';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { useNavigate } from '../routes/nav';
 import { usePermissions } from './usePermissions';
 import { useBusinessContext } from '../contexts/BusinessContext';
 import {

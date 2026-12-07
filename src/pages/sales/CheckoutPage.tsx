@@ -14,7 +14,8 @@
  *    manager PIN overrides for what a cashier can't do alone.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from '../../routes/nav';
 import { formatMoney } from '../../utils/format';
 import { stockQuantity } from '../../utils/business-activity';
 import { cartonPieces, cartonPriceOf, hasCarton, hasPack, lineName, lineQty, packPriceOf, splitStock, wholesalePriceOf } from '../../utils/packs';
@@ -900,7 +901,7 @@ export default function CheckoutPage() {
             {notice?.kind === 'unknown' && (
               <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger" role="alert">
                 <span>No product with code <strong className="font-mono">{notice.code.length > 24 ? `${notice.code.slice(0, 24)}…` : notice.code}</strong></span>
-                {hasPermission('product:create') && <Link to={`/inventory/products/new?barcode=${encodeURIComponent(notice.code)}`} className="tap font-semibold text-danger underline">Add product</Link>}
+                {hasPermission('product:create') && <Link to={`/inventory/products/new?pick=1&barcode=${encodeURIComponent(notice.code)}`} className="tap font-semibold text-danger underline">Add product</Link>}
               </p>
             )}
             {notice?.kind === 'oos' && (

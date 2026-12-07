@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../routes/nav';
 import { PlatformAdminService, type ImpersonationInfo } from '../services/platformAdmin.service';
 import { useAuth } from '../contexts/AuthContext';
 import { btn } from './kit';

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, type Location } from 'react-router-dom';
 import { AuthEntryRedirect, ProtectedRoute, GuestRoute, OnboardingRoute, PlatformAdminRoute, WorkspaceRoute } from './routes/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
 import { RegisterLayout } from './components/register/RegisterLayout';
@@ -7,6 +7,7 @@ import { PageLoader } from './components/ui/PageLoader';
 import { PlatformProvider } from './components/platform/PlatformContext';
 import { PlatformLayout } from './components/platform/PlatformLayout';
 import { withTimeout } from './utils/session-continuity';
+import { DrawerRoute } from './components/DrawerRoute';
 
 const pageModules = import.meta.glob<{ default: ComponentType }>([
   './pages/**/*.tsx',
@@ -117,9 +118,34 @@ function LandingRoute() {
 
 
 export default function App() {
+  const location = useLocation();
+  // a detail page opened over another page: that page stays underneath, the detail goes in the drawer
+  const background = (location.state as { background?: Location } | null)?.background;
   return (
     <Suspense fallback={<PageLoader />}>
-    <Routes>
+    {background && (
+      <Routes>
+        <Route element={<ProtectedRoute />}>
+          <Route element={<DrawerRoute />}>
+            <Route path="/inventory/products/new" element={<ProductFormPage />} />
+            <Route path="/inventory/products/:productId" element={<ProductFormPage />} />
+            <Route path="/inventory/suppliers/:supplierId" element={<SupplierDetailPage />} />
+            <Route path="/inventory/purchases/:purchaseId" element={<PurchaseDetailPage />} />
+            <Route path="/inventory/transfers/:transferId" element={<TransferDetailPage />} />
+            <Route path="/customers/new" element={<CustomerFormPage />} />
+            <Route path="/customers/:customerId" element={<CustomerDetailPage />} />
+            <Route path="/customers/:customerId/edit" element={<CustomerFormPage />} />
+            <Route path="/sales/:saleId" element={<ReceiptPage />} />
+            <Route path="/payments/transactions/:attemptId" element={<MerchantTransactionPage />} />
+            <Route path="/devices/:deviceId" element={<DeviceDetailPage />} />
+            <Route path="/till/:sessionId" element={<TillReportPage />} />
+            <Route path="/support/messages/:threadId" element={<SupportThreadPage />} />
+          </Route>
+        </Route>
+        <Route path="*" element={null} />
+      </Routes>
+    )}
+    <Routes location={background ?? location}>
       <Route element={<GuestRoute />}>
         <Route path="/" element={<LandingRoute />} />
         <Route path="/welcome" element={<WelcomePage />} />

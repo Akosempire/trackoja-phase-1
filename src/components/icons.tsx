@@ -12,7 +12,7 @@ import {
   UserIcon, UserMultipleIcon,
   WarehouseIcon, DeliveryTruck01Icon, Invoice01Icon, CashierIcon, MoneyReceiveSquareIcon, Wallet01Icon,
   Store01Icon, UnfoldMoreIcon, Moon02Icon, Sun03Icon, WifiOff01Icon,
-  Cash01Icon, ReturnRequestIcon, ChartAverageIcon, PackageAddIcon, PackageReceiveIcon, ChartLineData01Icon,
+  Cash01Icon, ReturnRequestIcon, ChartAverageIcon, PackageAddIcon, PackageReceiveIcon, ChartLineData01Icon, Cancel01Icon,
 } from '@hugeicons/core-free-icons';
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -63,6 +63,7 @@ export const RefreshIcon = icon(HugeRefreshIcon);
 export const LockIcon = icon(HugeLockIcon);
 export const CheckIcon = icon(Tick02Icon);
 export const MenuIcon = icon(Menu01Icon);
+export const CloseIcon = icon(Cancel01Icon);
 export const LogoutIcon = icon(Logout01Icon);
 export const DownloadIcon = icon(Download01Icon);
 export const SidebarIcon = icon(PanelLeftIcon);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { useBillingAvailability } from '../../hooks/useBillingAvailability';
 import { OrganizationService } from '../../services/organization.service';
 import {

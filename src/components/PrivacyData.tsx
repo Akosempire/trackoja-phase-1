@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Disclosure } from './ui/Disclosure';
-import { Link } from 'react-router-dom';
+import { Link } from '../routes/nav';
 import { Button } from './ui/Button';
 import { useToast } from './ui/Toast';
 import { Card, CardHead, cn, inputClass } from './kit';

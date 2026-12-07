@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { COMPANY_NAME, CONTACT_EMAIL } from './landingContent';
 import { BrandLogo } from './LandingIcons';
 import { btn } from '../../components/kit';

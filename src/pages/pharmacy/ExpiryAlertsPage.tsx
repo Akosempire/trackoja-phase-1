@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
 import { ProductService } from '../../services/product.service';
 import { PageLoader } from '../../components/ui/PageLoader';

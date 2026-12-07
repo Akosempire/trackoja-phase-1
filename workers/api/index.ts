@@ -37,6 +37,21 @@ import { handler as usetallyStock } from '../../supabase/functions/usetally-stoc
 import { handler as usetallySync } from '../../supabase/functions/usetally-sync/index.ts';
 
 type Handler = (req: Request) => Promise<Response>;
+
+/** Headers every API reply carries: never cached, never sniffed as HTML, never framed */
+export const SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'Cache-Control': 'no-store',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+};
+
+export function secured(res: Response): Response {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  return out;
+}
 const ROUTES: Record<string, Handler> = {
   'daily-digest': dailyDigest,
   'delete-account': deleteAccount,
@@ -66,6 +81,11 @@ export function routeName(pathname: string): string {
 
 export default {
   async fetch(req: Request, env: Record<string, unknown>): Promise<Response> {
+    return secured(await route(req, env));
+  },
+};
+
+async function route(req: Request, env: Record<string, unknown>): Promise<Response> {
     setEnv(env);
     const pathname = new URL(req.url).pathname;
     // Sign-in on D1 (replaces Supabase Auth). Off until the D1 database is bound.
@@ -94,5 +114,4 @@ export default {
         status: 500, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
       });
     }
-  },
-};
+}

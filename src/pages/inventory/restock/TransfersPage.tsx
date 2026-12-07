@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useRefreshOnDrawerClose } from '../../../routes/nav';
 import { useAuth } from '../../../contexts/AuthContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { ProductService } from '../../../services/product.service';
@@ -44,6 +44,7 @@ export default function TransfersPage() {
     RestockService.transfers(storeId).then(setRows).catch(() => setRows([]));
     if (canSend) RestockService.branches(storeId).then((b) => { setBranches(b); setTo((t) => t || b[0]?.id || ''); }).catch(() => setBranches([]));
   }, [storeId, canSend]);
+  useRefreshOnDrawerClose(load);
   useEffect(load, [load]);
   useEffect(() => { if (composing && !products.length) ProductService.getProducts(storeId).then((ps) => setProducts(ps.filter((p) => p.status === 'active' && p.trackInventory))).catch(() => undefined); }, [composing, storeId, products.length]);
 

@@ -1,5 +1,5 @@
 import '@fontsource-variable/bricolage-grotesque';
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { btn, cn } from '../../components/kit';
 
 /**

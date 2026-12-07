@@ -63,7 +63,8 @@ export async function handler(req: Request): Promise<Response> {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
+    console.error('log-logout failed', (error as Error).message);
+    return new Response(JSON.stringify({ error: 'Could not record the sign-out.' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

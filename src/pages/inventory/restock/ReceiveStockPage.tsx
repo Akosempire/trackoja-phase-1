@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '../../../routes/nav';
 import { useAuth } from '../../../contexts/AuthContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { ProductService } from '../../../services/product.service';
@@ -141,9 +141,9 @@ export default function ReceiveStockPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
         <Card>
           <CardHead title="What arrived" hint="Search, type a barcode or scan. Cost is what you paid per unit." />
-          <ProductPicker products={products} onPick={add} />
+          <ProductPicker products={products} allowAdd onPick={(p) => { setProducts((ps) => (ps && !ps.some((x) => x.id === p.id) ? [...ps, p] : ps)); add(p); }} />
           {lines.length === 0 ? (
-            <div className="mt-4"><Empty title="No products yet" body="Add each product in this delivery." /></div>
+            <div className="mt-4"><Empty title="Nothing in this delivery yet" body="Search or scan each product that arrived." /></div>
           ) : (
             <ul className="m-0 mt-4 flex list-none flex-col gap-3 p-0">
               {lines.map((l) => {

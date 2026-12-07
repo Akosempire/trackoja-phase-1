@@ -1,5 +1,5 @@
 // The last few sales, newest first: who, how much, when.
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import type { Sale } from '../../types';
 import { formatMoney } from '../../utils/format';
 

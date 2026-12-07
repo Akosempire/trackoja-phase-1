@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { Link, useRefreshOnDrawerClose } from '../../../routes/nav';
 import { useAuth } from '../../../contexts/AuthContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { RestockService, type PurchaseRow, type SupplierBalance } from '../../../services/restock.service';
@@ -30,6 +31,7 @@ export default function SuppliersPage() {
     RestockService.suppliers(storeId, showInactive).then(setSuppliers).catch((e) => setError(errorMessage(e, 'load suppliers')));
     if (money) RestockService.purchases(storeId).then(setDeliveries).catch(() => setDeliveries([]));
   }, [storeId, showInactive, money]);
+  useRefreshOnDrawerClose(load);
   useEffect(load, [load]);
 
   if (!suppliers && !error) return <PageLoader />;

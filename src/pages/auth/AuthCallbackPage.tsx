@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '../../routes/nav';
 import { supabase } from '../../config/supabase';
 import { AuthService } from '../../services/auth.service';
 import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLayout';

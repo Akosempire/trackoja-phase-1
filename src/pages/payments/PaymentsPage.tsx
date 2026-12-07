@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useRefreshOnDrawerClose } from '../../routes/nav';
 import { useBusinessContext } from '../../contexts/BusinessContext';
 import { recordSaleAction } from '../../utils/business-language';
 import { useAuth } from '../../contexts/AuthContext';
@@ -72,6 +72,7 @@ export default function PaymentsPage() {
       setLoading(false);
     }
   }, [storeId, canReview]);
+  useRefreshOnDrawerClose(load);
 
   useEffect(() => {
     void load();

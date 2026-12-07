@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { Link, useNavigate } from '../../routes/nav';
 import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLayout';
 import { APP_NAME } from '../../config/brand';
 import { FormField } from '../../components/ui/FormField';

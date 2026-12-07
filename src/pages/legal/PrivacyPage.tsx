@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { COMPANY_NAME, CONTACT_EMAIL } from '../landing/landingContent';
 import { Bullets, LegalLayout, Section } from './LegalLayout';
 

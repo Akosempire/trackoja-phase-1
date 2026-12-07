@@ -28,7 +28,13 @@ async function verifySignature(rawBody: string, signature: string, secret: strin
     ['sign']
   );
   const hashBuffer = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody));
-  return toHex(hashBuffer) === signature;
+  // Same-time comparison, so a forged signature can't be guessed byte by byte from response times.
+  const expected = toHex(hashBuffer);
+  const given = signature.trim().toLowerCase();
+  if (expected.length !== given.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ given.charCodeAt(i);
+  return diff === 0;
 }
 
 // Maps OPay's webhook status vocabulary to device_transactions.status.

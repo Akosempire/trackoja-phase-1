@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { MerchantPaymentService, describeAttempt, type MerchantAttempt } from '../../services/merchantPayment.service';
 import { DeviceService } from '../../services/device.service';
 import { StoreService } from '../../services/store.service';

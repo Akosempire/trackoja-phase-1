@@ -1,7 +1,7 @@
 // The 48px bar across the top of both dashboards: the mark, then breadcrumb
 // switchers ("Ada Obi / Ikeja branch"), then search, theme and account on the right.
 import { Children, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { APP_MARK, APP_NAME } from '../../config/brand';
 import { MenuIcon } from '../icons';
 

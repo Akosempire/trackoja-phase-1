@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { Link } from '../routes/nav';
 import { Card, Page, btn } from '../components/kit';
 import { UsetallyService, consumeConnectState, describeCallbackProblem, readCallbackParams } from '../services/usetally.service';
 

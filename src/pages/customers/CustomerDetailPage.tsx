@@ -1,6 +1,7 @@
 import { formatMoney } from '../../utils/format';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { Link, useRefreshOnDrawerClose } from '../../routes/nav';
 import { usePermissions } from '../../hooks/usePermissions';
 import { CustomerService } from '../../services/customer.service';
 import { Button } from '../../components/ui/Button';
@@ -66,6 +67,7 @@ export default function CustomerDetailPage() {
       .catch((err) => setError(errorMessage(err, 'load this customer')))
       .finally(() => setLoading(false));
   };
+  useRefreshOnDrawerClose(load);
 
   useEffect(() => {
     load();

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useNavigate } from '../../routes/nav';
 import { BusinessCategoryPicker } from '../../components/BusinessCategoryPicker';
 import { BusinessCategoryIllustration } from '../../components/BusinessCategoryIllustration';
 import { Button } from '../../components/ui/Button';

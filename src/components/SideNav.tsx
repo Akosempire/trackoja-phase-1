@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
+import { useNavigate } from '../routes/nav';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppNav } from '../hooks/useAppNav';
 import { useNavBadges, type NavBadge } from '../hooks/useNavBadges';

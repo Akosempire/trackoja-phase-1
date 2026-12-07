@@ -1,7 +1,7 @@
 // A bordered icon square with a mono label and a value beside it, for the
 // identity header at the top of both home screens ("CASH TAKEN  ₦53,940").
 import type { ComponentType, ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { cn } from '../kit';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the shop and platform icon sets have different prop types

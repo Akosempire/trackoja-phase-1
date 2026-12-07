@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLeave, useNavigate } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useBusinessContext } from '../../contexts/BusinessContext';
@@ -19,12 +20,16 @@ import { quantityOf, unitLabel, unitNoun } from '../../utils/units';
 import type { ProductCategory } from '../../types';
 import { errorMessage } from '../../utils/errors';
 import { useConfirm } from '../../components/ui/Confirm';
+import { announceProductCreated } from '../../utils/product-events';
 
 export default function ProductFormPage() {
   const askConfirm = useConfirm();
   const { productId } = useParams<{ productId: string }>();
   const isNew = !productId || productId === 'new';
   const navigate = useNavigate();
+  const leave = useLeave();
+  const { search } = useLocation();
+  const query = new URLSearchParams(search);
   const { user, profile } = useAuth();
   const { hasPermission } = usePermissions();
   const storeId = profile?.currentStoreId;
@@ -34,10 +39,11 @@ export default function ProductFormPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [name, setName] = useState('');
+  // "Add as a new product" from a product search passes what was typed
+  const [name, setName] = useState(() => (isNew ? query.get('name') ?? '' : ''));
   const [sku, setSku] = useState('');
   // "Add product" from the register passes the unknown code it scanned
-  const [barcode, setBarcode] = useState(() => { try { return new URLSearchParams(window.location.search).get('barcode') ?? ''; } catch { return ''; } });
+  const [barcode, setBarcode] = useState(() => query.get('barcode') ?? '');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const { config } = useBusinessContext();
@@ -173,7 +179,10 @@ export default function ProductFormPage() {
           ...carton,
           ...wholesale,
         });
-        navigate(`/inventory/products/${product.id}`, { replace: true });
+        announceProductCreated(product);
+        // opened from a product search: go straight back to it, with the new product picked
+        if (query.get('pick') === '1') navigate(-1);
+        else navigate(`/inventory/products/${product.id}`, { replace: true });
       } else if (productId) {
         await ProductService.updateProduct(productId, {
           name,
@@ -194,7 +203,7 @@ export default function ProductFormPage() {
             cartonSize: withCarton ? packs : null, cartonName: withCarton ? carton.cartonName : null,
           }),
         });
-        navigate('/inventory/products');
+        leave('/inventory/products');
       }
     } catch (err: any) {
       setError(errorMessage(err, 'save the product'));
@@ -231,7 +240,7 @@ export default function ProductFormPage() {
     setError(null);
     try {
       await ProductService.deleteProduct(productId);
-      navigate('/inventory/products');
+      leave('/inventory/products');
     } catch (err: any) {
       setError(errorMessage(err, 'delete the product'));
     }
@@ -298,7 +307,7 @@ export default function ProductFormPage() {
         title={isNew ? 'Add product' : name || 'Edit product'}
         subtitle={isNew ? 'Name, price and stock are all you need to start selling it.' : 'Update this product’s details, pricing and stock.'}
         actions={!readOnly && <span className="hidden gap-2 lg:flex">
-          <Button type="button" variant="outline" onClick={() => navigate('/inventory/products')}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => leave('/inventory/products')}>Cancel</Button>
           <Button type="submit" form="product-form" loading={saving}>{isNew ? 'Add product' : 'Save changes'}</Button>
         </span>}
       />
@@ -590,7 +599,7 @@ export default function ProductFormPage() {
 
         {!readOnly && (
           <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 -mx-4 flex gap-2 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
-            <Button type="button" variant="outline" className="flex-1" onClick={() => navigate('/inventory/products')}>Cancel</Button>
+            <Button type="button" variant="outline" className="flex-1" onClick={() => leave('/inventory/products')}>Cancel</Button>
             <Button type="submit" className="flex-[2]" loading={saving}>{isNew ? 'Add product' : 'Save changes'}</Button>
           </div>
         )}

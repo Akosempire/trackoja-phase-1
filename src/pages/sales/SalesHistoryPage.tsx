@@ -1,6 +1,6 @@
 import { useWorkspaceState } from '../../hooks/useWorkspaceState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useRefreshOnDrawerClose } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useBusinessContext } from '../../contexts/BusinessContext';
@@ -95,6 +95,7 @@ export default function SalesHistoryPage() {
   }, [storeId, status]);
 
   useEffect(() => { void loadSales(); }, [loadSales]);
+  useRefreshOnDrawerClose(loadSales);
 
   const query = search.trim().toLowerCase().replace(/^#/, '');
   const shown = useMemo(() => (query

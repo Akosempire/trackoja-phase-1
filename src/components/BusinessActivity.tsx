@@ -1,5 +1,5 @@
 import { formatMoney } from '../utils/format';
-import { Link } from 'react-router-dom';
+import { Link } from '../routes/nav';
 import type { AuditLog } from '../types';
 import { activityRoute, activityTitle } from '../utils/business-activity';
 import { StateBlock } from './ui/StateBlock';

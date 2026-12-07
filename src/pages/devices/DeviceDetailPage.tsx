@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
 import { DeviceService } from '../../services/device.service';
 import { Button } from '../../components/ui/Button';

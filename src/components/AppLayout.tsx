@@ -1,4 +1,5 @@
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
+import { useNavigate } from '../routes/nav';
 import { AuthService } from '../services/auth.service';
 import { BottomNav } from './BottomNav';
 import { OfflineBanner } from './OfflineBanner';

@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { ChevronRightIcon } from '../icons';
 
 export type AttentionTone = 'danger' | 'warning' | 'info' | 'ok' | 'muted';

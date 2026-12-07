@@ -118,7 +118,8 @@ export async function handler(req: Request): Promise<Response> {
     });
     const opayResult = await opayResponse.json();
     if (!opayResponse.ok) {
-      return new Response(JSON.stringify({ error: opayResult.message ?? 'OPay request failed' }), {
+      console.error('OPay refused the payment request', String(opayResult?.message ?? opayResponse.status).slice(0, 200));
+      return new Response(JSON.stringify({ error: 'OPay could not start the payment. Try again.' }), {
         status: 502,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -150,7 +151,8 @@ export async function handler(req: Request): Promise<Response> {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    return new Response(JSON.stringify({ error: (error as Error).message }), {
+    console.error('opay-initiate-payment failed', (error as Error).message);
+    return new Response(JSON.stringify({ error: 'Could not start the payment. Try again.' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

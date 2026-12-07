@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { BrandLogo } from '../landing/LandingIcons';
 import { btn } from '../../components/kit';
 import { APP_NAME } from '../../config/brand';

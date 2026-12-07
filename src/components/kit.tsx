@@ -7,7 +7,8 @@
  *  - Geist for text, Geist Serif for page titles, Geist Mono for labels and codes
  */
 import type { ReactNode, HTMLAttributes } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../routes/nav';
+import { useInDrawer } from '../routes/nav';
 
 export const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -30,6 +31,8 @@ export function btn(variant: 'primary' | 'outline' | 'ghost' | 'danger' | 'soft'
 export const inputClass = 'block h-[34px] w-full min-w-0 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand-soft max-sm:h-11 max-sm:text-base';
 
 export function Page({ children, width = 'page', className }: { children: ReactNode; width?: 'page' | 'wide' | 'form'; className?: string }) {
+  // in the side drawer the drawer sets the width; keep the 20px sides
+  if (useInDrawer()) return <div className={cn('w-full px-5 pb-10 pt-5 sm:px-6', className)}>{children}</div>;
   return (
     <div className={cn('mx-auto w-full px-5 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8',
       width === 'page' && 'max-w-[1120px]', width === 'wide' && 'max-w-[1440px]', width === 'form' && 'max-w-[760px]', className)}>
@@ -39,11 +42,12 @@ export function Page({ children, width = 'page', className }: { children: ReactN
 }
 
 export function PageHeader({ title, subtitle, eyebrow, actions }: { title: ReactNode; subtitle?: ReactNode; eyebrow?: ReactNode; actions?: ReactNode }) {
+  const inDrawer = useInDrawer();
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between lg:mb-8">
       <div className="min-w-0 flex-1">
         {eyebrow && <p className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[.08em] text-ink-3">{eyebrow}</p>}
-        <h1 className="page-title m-0 text-balance font-serif text-[34px] font-normal leading-[40px] tracking-[-0.01em] text-ink sm:text-[44px] sm:leading-[52px]">{title}</h1>
+        <h1 className={cn('page-title m-0 text-balance font-serif font-normal tracking-[-0.01em] text-ink', inDrawer ? 'text-[30px] leading-[36px]' : 'text-[34px] leading-[40px] sm:text-[44px] sm:leading-[52px]')}>{title}</h1>
         {subtitle && <p className="mt-1.5 text-sm text-ink-2">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

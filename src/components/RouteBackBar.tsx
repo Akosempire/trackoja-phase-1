@@ -1,4 +1,5 @@
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useCameFrom } from '../routes/nav';
 import { ArrowLeftIcon } from './icons';
 
 interface BackDestination { to: string; label: string }
@@ -51,11 +52,37 @@ function destination(pathname: string): BackDestination | null {
   return null;
 }
 
-/** A deterministic parent link for secondary merchant screens. */
+/** What to call a page in "Back to …" */
+export function pageName(path: string): string | null {
+  const p = path.split(/[?#]/)[0];
+  const names: [RegExp, string][] = [
+    [/^\/dashboard$/, 'dashboard'], [/^\/more$/, 'more'], [/^\/inventory\/products$/, 'products'],
+    [/^\/inventory\/restock$/, 'restock'], [/^\/inventory\/receive$/, 'receive stock'], [/^\/inventory\/suppliers$/, 'suppliers'],
+    [/^\/inventory\/suppliers\/[^/]+$/, 'supplier'], [/^\/inventory\/transfers$/, 'transfers'], [/^\/inventory\/low-stock$/, 'low stock'],
+    [/^\/inventory\/count$/, 'stock count'], [/^\/inventory\/stock$/, 'stock'], [/^\/sales$/, 'sales'], [/^\/sales\/history$/, 'sales history'],
+    [/^\/customers$/, 'customers'], [/^\/customers\/owing$/, 'who owes'], [/^\/customers\/[^/]+$/, 'customer'],
+    [/^\/payments$/, 'payments'], [/^\/payments\/reconciliation$/, 'reconciliation'], [/^\/devices$/, 'devices'],
+    [/^\/till$/, 'till'], [/^\/till\/history$/, 'till history'], [/^\/reports$/, 'reports'], [/^\/expenses$/, 'expenses'],
+    [/^\/settings$/, 'settings'], [/^\/support$/, 'support'], [/^\/staff$/, 'staff'], [/^\/billing$/, 'billing'],
+    [/^\/activity$/, 'activity'], [/^\/jobs$/, 'jobs'], [/^\/pharmacy\/expiry$/, 'expiry alerts'], [/^\/kitchen$/, 'kitchen'],
+  ];
+  return names.find(([r]) => r.test(p))?.[1] ?? null;
+}
+
+/**
+ * Back for secondary merchant screens: a step back to the page you came from
+ * when you opened this one inside the app, otherwise its usual parent.
+ */
 export function RouteBackBar() {
   const { pathname } = useLocation();
-  const back = destination(pathname);
-  if (!back) return null;
+  const navigate = useNavigate();
+  const cameFrom = useCameFrom();
+  const parent = destination(pathname);
+  const fromName = cameFrom ? pageName(cameFrom) : null;
+  const back = cameFrom && cameFrom.split(/[?#]/)[0] !== pathname
+    ? { to: cameFrom, label: fromName ? `Back to ${fromName}` : 'Back', step: true }
+    : parent ? { ...parent, step: false } : null;
+  if (!back || !parent) return null;
   const wide = pathname === '/sales/checkout';
   // Form-width screens (receipt, product and customer forms) align the link to their narrower column.
   const productForm = /^\/inventory\/products\/[^/]+$/.test(pathname) && pathname !== '/inventory/products/bulk-import';
@@ -64,7 +91,8 @@ export function RouteBackBar() {
 
   return (
     <nav className={`tl-back mx-auto w-full px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6 ${wide ? 'max-w-[1440px]' : productForm ? 'max-w-[1040px]' : narrow ? 'max-w-[760px]' : 'max-w-[1120px]'}`} aria-label="Back navigation">
-      <Link className="tl-back-link tap inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 no-underline hover:text-ink" to={back.to}>
+      <Link className="tl-back-link tap inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 no-underline hover:text-ink" to={back.to}
+        onClick={(e) => { if (back.step && !e.metaKey && !e.ctrlKey) { e.preventDefault(); navigate(-1); } }}>
         <ArrowLeftIcon width={16} height={16} />
         <span>{back.label}</span>
       </Link>

@@ -1,6 +1,6 @@
 import { startTour } from '../components/Tour';
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '../routes/nav';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppNav } from '../hooks/useAppNav';
 import { NAV_GROUPS } from '../utils/merchant-experience';

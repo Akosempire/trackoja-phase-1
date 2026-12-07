@@ -1,7 +1,7 @@
 // The shop app's icon rail on computers: the same pages as the menu, grouped,
 // with Sell at the bottom (F2 starts a sale from any screen).
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '../routes/nav';
 import { useAppNav } from '../hooks/useAppNav';
 import { useNavBadges } from '../hooks/useNavBadges';
 import { NAV_GROUPS } from '../utils/merchant-experience';

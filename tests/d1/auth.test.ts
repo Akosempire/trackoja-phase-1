@@ -1,7 +1,7 @@
 // Sign-in on Cloudflare D1: email + password, email codes (Brevo), tokens
 import { describe, expect, it } from 'vitest';
 import { testD1 } from './d1-shim';
-import { createAuth, CODE_MAX_ATTEMPTS, CODES_PER_HOUR } from '../../workers/api/src/auth/service';
+import { createAuth, CODE_MAX_ATTEMPTS, CODES_PER_HOUR, SIGN_IN_MAX_FAILURES, SIGN_IN_LOCK_MIN } from '../../workers/api/src/auth/service';
 import { handleAuth } from '../../workers/api/src/auth/routes';
 import { brevoMailer, type Mail } from '../../workers/api/src/auth/brevo';
 import { hashPassword, verifyPassword } from '../../workers/api/src/auth/crypto';
@@ -121,6 +121,28 @@ describe('forgot password', () => {
     const s = setup();
     await expect(s.auth.recover({ email: 'nobody@shop.ng' })).resolves.toEqual({});
     expect(s.sent).toHaveLength(0);
+  });
+});
+
+describe('password guessing', () => {
+  it('locks sign-in for a while after too many wrong passwords, even with the right one', async () => {
+    const s = setup();
+    const { email, password } = await confirmedUser(s);
+    for (let i = 0; i < SIGN_IN_MAX_FAILURES; i++) {
+      await expect(s.auth.signInWithPassword({ email, password: 'wrong guess' })).rejects.toMatchObject({ code: 'invalid_credentials' });
+    }
+    await expect(s.auth.signInWithPassword({ email, password })).rejects.toMatchObject({ status: 429 });
+    s.tick(SIGN_IN_LOCK_MIN * 60_000 + 1000);
+    await expect(s.auth.signInWithPassword({ email, password })).resolves.toHaveProperty('access_token');
+  });
+
+  it('a right password resets the count', async () => {
+    const s = setup();
+    const { email, password } = await confirmedUser(s);
+    for (let i = 0; i < SIGN_IN_MAX_FAILURES - 1; i++) await s.auth.signInWithPassword({ email, password: 'nope' }).catch(() => undefined);
+    await s.auth.signInWithPassword({ email, password });
+    await s.auth.signInWithPassword({ email, password: 'nope' }).catch(() => undefined);
+    await expect(s.auth.signInWithPassword({ email, password })).resolves.toHaveProperty('access_token');
   });
 });
 

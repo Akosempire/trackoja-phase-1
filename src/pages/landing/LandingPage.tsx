@@ -1,6 +1,6 @@
 import { useBillingAvailability } from '../../hooks/useBillingAvailability';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import {
   ANNUAL_SAVINGS_LABEL,
   BUSINESS_TYPES,

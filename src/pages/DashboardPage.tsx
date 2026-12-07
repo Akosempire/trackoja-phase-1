@@ -3,7 +3,7 @@ import { routeModule } from '../utils/merchant-experience';
 import { JobService, type JobSummary } from '../services/job.service';
 import { TrialStatus } from '../components/TrialStatus';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type SVGProps } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '../routes/nav';
 import { useAuth } from '../contexts/AuthContext';
 import { useBusinessContext } from '../contexts/BusinessContext';
 import { usePermissions } from '../hooks/usePermissions';

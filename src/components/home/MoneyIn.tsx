@@ -1,5 +1,5 @@
 // How today's money came in: one bar split by payment method, then cash.
-import { Link } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { formatMoney } from '../../utils/format';
 import { MoneyFigure } from './MoneyFigure';
 

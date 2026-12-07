@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '../routes/nav';
 import { Button } from '../components/ui/Button';
 import { AuthFrame, authSubmitClass } from '../components/AuthLayout';
 import { cn } from '../components/kit';

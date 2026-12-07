@@ -1,6 +1,7 @@
 import { useWorkspaceState } from '../../hooks/useWorkspaceState';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useRefreshOnDrawerClose } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useBusinessContext } from '../../contexts/BusinessContext';
@@ -76,6 +77,7 @@ export default function ProductsPage() {
   }, [storeId, search, categoryId, lowStockOnly]);
 
   useEffect(() => { void loadProducts(); }, [loadProducts]);
+  useRefreshOnDrawerClose(loadProducts);
 
   const categoryName = (id?: string) => categories.find((c) => c.id === id)?.name;
 

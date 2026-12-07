@@ -1,6 +1,7 @@
 import { useWorkspaceState } from '../../hooks/useWorkspaceState';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { Link } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
 import { ProductService } from '../../services/product.service';
 import { InventoryService } from '../../services/inventory.service';

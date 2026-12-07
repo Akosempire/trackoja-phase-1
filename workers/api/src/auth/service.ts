@@ -12,6 +12,8 @@ export const CODE_TTL_MIN = 10;
 export const CODE_MAX_ATTEMPTS = 5;
 export const CODES_PER_HOUR = 5;
 export const MIN_PASSWORD = 8;
+export const SIGN_IN_MAX_FAILURES = 10;
+export const SIGN_IN_LOCK_MIN = 15;
 
 export interface AuthDeps {
   db: D1Database;
@@ -22,7 +24,7 @@ export interface AuthDeps {
   now?: () => number;
 }
 
-interface UserRow { id: string; email: string; password_hash: string | null; email_confirmed_at: string | null; user_meta: string; created_at: string; banned_until: string | null; last_sign_in_at: string | null }
+interface UserRow { id: string; email: string; password_hash: string | null; email_confirmed_at: string | null; user_meta: string; created_at: string; banned_until: string | null; last_sign_in_at: string | null; failed_sign_ins?: number; locked_until?: string | null }
 
 export interface PublicUser { id: string; email: string; email_confirmed_at: string | null; user_metadata: Record<string, unknown>; created_at: string; last_sign_in_at: string | null; role: 'authenticated'; aud: 'authenticated' }
 export interface Session { access_token: string; refresh_token: string; token_type: 'bearer'; expires_in: number; expires_at: number; user: PublicUser }
@@ -134,8 +136,18 @@ export function createAuth(deps: AuthDeps) {
       const email = normEmail(body.email);
       const u = await userByEmail(email);
       // same message and similar time whether or not the account exists
+      if (u?.locked_until && u.locked_until > nowIso(now())) {
+        throw new AuthError('over_request_rate_limit', `Too many wrong passwords. Wait ${SIGN_IN_LOCK_MIN} minutes, or reset your password.`, 429);
+      }
       const ok = await verifyPassword(String(body.password ?? ''), u?.password_hash ?? 'pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAA');
+      if (u && !ok) {
+        const failures = (u.failed_sign_ins ?? 0) + 1;
+        const lock = failures >= SIGN_IN_MAX_FAILURES;
+        await db.prepare('UPDATE auth_users SET failed_sign_ins = ?, locked_until = ? WHERE id = ?')
+          .bind(lock ? 0 : failures, lock ? nowIso(now() + SIGN_IN_LOCK_MIN * 60_000) : null, u.id).run();
+      }
       if (!u || !ok) throw new AuthError('invalid_credentials', 'Invalid login credentials', 400);
+      if (u.failed_sign_ins || u.locked_until) await db.prepare('UPDATE auth_users SET failed_sign_ins = 0, locked_until = NULL WHERE id = ?').bind(u.id).run();
       if (!u.email_confirmed_at) throw new AuthError('email_not_confirmed', 'Email not confirmed', 400);
       if (u.banned_until && u.banned_until > nowIso(now())) throw new AuthError('user_banned', 'This account is blocked. Contact TrackOja support.', 403);
       await markSignedIn(u);
@@ -176,7 +188,7 @@ export function createAuth(deps: AuthDeps) {
       const password = checkPassword(body.password);
       const t = nowIso(now());
       await db.batch([
-        db.prepare('UPDATE auth_users SET password_hash = ?, updated_at = ? WHERE id = ?').bind(await hashPassword(password), t, claims.sub),
+        db.prepare('UPDATE auth_users SET password_hash = ?, updated_at = ?, failed_sign_ins = 0, locked_until = NULL WHERE id = ?').bind(await hashPassword(password), t, claims.sub),
         db.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND id <> ? AND revoked_at IS NULL').bind(t, claims.sub, claims.sid),
       ]);
       return { user: publicUser((await userById(claims.sub))!) };
