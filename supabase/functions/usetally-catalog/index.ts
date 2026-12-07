@@ -4,7 +4,7 @@
 // -> { products: [{ id, name, sku, barcode, unit, price_minor, stock_qty, track_inventory }] }
 // Active products of the linked store, in name order. Called by Usetally, never
 // by a browser session, so deploy with --no-verify-jwt (config.toml).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { authenticateLink, catalogProduct, json, likePattern, parseCatalogQuery } from '../_shared/usetally.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';

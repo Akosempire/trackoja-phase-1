@@ -9,7 +9,7 @@
 //
 // Authentication and sandbox isolation failures are rejected before settlement.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';
 

@@ -5,7 +5,7 @@
 // usetally-catalog / usetally-stock, so TrackOja stops trusting the key even when
 // Usetally is unreachable. Rows still waiting in the outbox are marked failed.
 // Deploy with JWT verification on (the default).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { decryptLinkKey, fetchWithTimeout, isUuid, json, usetallyBaseUrl } from '../_shared/usetally.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';

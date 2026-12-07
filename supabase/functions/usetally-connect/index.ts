@@ -4,7 +4,7 @@
 // (owner or manager). Exchanges the one-time code server-to-server for a link key,
 // then stores only the key's SHA-256 and its AES-GCM ciphertext.
 // Deploy with JWT verification on (the default).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import {
   callbackBase, encryptLinkKey, errorMessage, fetchWithTimeout, isUuid, json, keyHint,

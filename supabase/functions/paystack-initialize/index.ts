@@ -24,7 +24,7 @@
 // gateway is then compromised, or a callback is forged, settlement verification
 // has something to check against that the attacker never controlled.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { redactSecrets, resolvePaymentConfig, PAYMENTS_UNAVAILABLE } from '../_shared/payments.ts';
 import { BachsError, createCheckoutSession, majorAmount, withReference } from '../_shared/bachs.ts';

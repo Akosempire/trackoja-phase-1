@@ -16,7 +16,7 @@
 // locks the transaction row, so whichever arrives second finds it already settled
 // and returns the existing subscription without extending the period twice.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import {
   redactSecrets,

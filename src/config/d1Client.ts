@@ -182,7 +182,7 @@ export class QueryBuilder implements PromiseLike<Result> {
     return this;
   }
   insert(values: Row | Row[]) { this.spec.action = 'insert'; this.spec.values = values; return this; }
-  upsert(values: Row | Row[]) { this.spec.action = 'insert'; this.spec.values = values; this.spec.upsert = true; return this; }
+  upsert(values: Row | Row[], opts: { onConflict?: string } = {}) { this.spec.action = 'insert'; this.spec.values = values; this.spec.upsert = true; if (opts.onConflict) this.spec.onConflict = opts.onConflict; return this; }
   update(values: Row) { this.spec.action = 'update'; this.spec.values = values; return this; }
   delete() { this.spec.action = 'delete'; return this; }
   private f(column: string, op: string, value: unknown, negate = false) { this.spec.filters.push({ column, op, value, ...(negate ? { negate } : {}) }); return this; }

@@ -5,7 +5,12 @@
 import schemaJson from '../schema.json';
 import type { Access } from './access';
 import type { D1PreparedStatement, D1Result } from '../db';
-import { and, DENY, RULES, type Pred } from './rules';
+import { and, DENY, RULES, type Pred, type Rule } from './rules';
+
+const ALL: Pred = { sql: '1', params: [] };
+/** The service role: every row, every column */
+const SYSTEM_RULE: Rule = { select: async () => ALL, insert: async () => true, update: { using: async () => ALL }, delete: async () => ALL };
+const ruleFor = (a: Access, t: string): Rule | undefined => (a.system ? SYSTEM_RULE : RULES[t]);
 
 interface ColumnInfo { kind: string; nullable: boolean; hasDefault?: boolean }
 interface TableInfo { columns: Record<string, ColumnInfo>; primaryKey: string[] }
@@ -33,6 +38,10 @@ export interface QuerySpec {
   values?: Row | Row[];
   /** for writes: return the written rows (`.select()` after insert/update) */
   returning?: boolean;
+  /** insert, or update the row that already has these key values */
+  upsert?: boolean;
+  /** "org_id,provider,environment": the columns that decide "already there" (default: the primary key) */
+  onConflict?: string;
 }
 export interface QueryResult { data: unknown; count?: number | null; status: number }
 
@@ -166,8 +175,8 @@ function relationFor(parent: string, e: Embed): { kind: 'one' | 'many'; parentCo
   throw new QueryError(`No link between ${parent} and ${e.table}`, 400, 'PGRST200');
 }
 
-function columnList(t: string, node: SelectNode, extra: string[]): { sql: string; picked: string[] | null } {
-  const hidden = new Set(RULES[t]?.hidden ?? []);
+function columnList(a: Access, t: string, node: SelectNode, extra: string[]): { sql: string; picked: string[] | null } {
+  const hidden = new Set(ruleFor(a, t)?.hidden ?? []);
   if (node.columns.includes('*')) {
     const cols = Object.keys(tableInfo(t).columns).filter((c) => !hidden.has(c));
     return { sql: cols.map((c) => `"t".${q(c)}`).join(', '), picked: null };
@@ -184,13 +193,13 @@ function columnList(t: string, node: SelectNode, extra: string[]): { sql: string
 interface ReadOptions { filters: Filter[]; or: string[]; order: QuerySpec['order']; limit?: number; offset?: number; extraWhere?: Pred }
 
 async function readRows(a: Access, t: string, node: SelectNode, opts: ReadOptions): Promise<Row[]> {
-  const rule = RULES[t];
+  const rule = ruleFor(a, t);
   if (!rule?.select) throw new QueryError(`permission denied for table ${t}`, 403, '42501');
   const own = opts.filters.filter((f) => !f.column.includes('.'));
   const nested = opts.filters.filter((f) => f.column.includes('.'));
   const rels = node.embeds.map((e) => ({ e, rel: relationFor(t, e) }));
   const keyCols = rels.flatMap((r) => r.rel.parentCols);
-  const { sql: cols, picked } = columnList(t, node, keyCols);
+  const { sql: cols, picked } = columnList(a, t, node, keyCols);
   const where = and(
     await rule.select(a, 't'),
     ...own.map((f) => filterSql(t, 't', f)),
@@ -242,7 +251,7 @@ async function readRows(a: Access, t: string, node: SelectNode, opts: ReadOption
 }
 
 async function countRows(a: Access, t: string, spec: QuerySpec): Promise<number> {
-  const rule = RULES[t];
+  const rule = ruleFor(a, t);
   if (!rule?.select) throw new QueryError(`permission denied for table ${t}`, 403, '42501');
   const where = and(await rule.select(a, 't'), ...(spec.filters ?? []).map((f) => filterSql(t, 't', f)));
   if (where.sql === '0') return 0;
@@ -265,7 +274,8 @@ function singleOut(rows: unknown[], mode: QuerySpec['single']): unknown {
 async function withCtx(a: Access, statements: D1PreparedStatement[]): Promise<D1Result[]> {
   // 'direct' marks a change made straight from the app (Postgres: current_user = 'authenticated'),
   // which some triggers check more strictly than TrackOja's own server code
-  const head = [a.db.prepare("INSERT OR REPLACE INTO _ctx (k, v) VALUES ('uid', ?)").bind(a.userId), a.db.prepare("INSERT OR REPLACE INTO _ctx (k, v) VALUES ('direct', '1')")];
+  const head = [a.db.prepare("INSERT OR REPLACE INTO _ctx (k, v) VALUES ('uid', ?)").bind(a.userId)];
+  if (!a.system) head.push(a.db.prepare("INSERT OR REPLACE INTO _ctx (k, v) VALUES ('direct', '1')"));
   const results = await a.db.batch([...head, ...statements, a.db.prepare('DELETE FROM _ctx')]);
   return results.slice(head.length, head.length + statements.length);
 }
@@ -278,15 +288,22 @@ function cleanRow(t: string, row: Row): Row {
 
 async function insertRows(a: Access, spec: QuerySpec): Promise<Row[]> {
   const t = spec.table;
-  const rule = RULES[t];
+  const rule = ruleFor(a, t);
   if (!rule?.insert) throw new QueryError(`new row violates row-level security policy for table "${t}"`, 403, '42501');
   const list = (Array.isArray(spec.values) ? spec.values : [spec.values ?? {}]).map((r) => ({ ...cleanRow(t, r), ...(rule.insertForced ?? {}) }));
   for (const row of list) if (!(await rule.insert(a, row))) throw new QueryError(`new row violates row-level security policy for table "${t}"`, 403, '42501');
   const out: Row[] = [];
   const statements = list.map((row) => {
     const cols = Object.keys(row);
+    let conflict = '';
+    if (spec.upsert && cols.length) {
+      const keys = spec.onConflict ? spec.onConflict.split(',').map((c) => c.trim()).filter(Boolean) : tableInfo(t).primaryKey;
+      for (const k of keys) checkColumn(t, k);
+      const set = cols.filter((c) => !keys.includes(c));
+      conflict = ` ON CONFLICT (${keys.map(q).join(', ')}) ${set.length ? `DO UPDATE SET ${set.map((c) => `${q(c)} = excluded.${q(c)}`).join(', ')}` : 'DO NOTHING'}`;
+    }
     const sql = cols.length
-      ? `INSERT INTO ${q(t)} (${cols.map(q).join(', ')}) VALUES (${cols.map(() => '?').join(', ')}) RETURNING *`
+      ? `INSERT INTO ${q(t)} (${cols.map(q).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})${conflict} RETURNING *`
       : `INSERT INTO ${q(t)} DEFAULT VALUES RETURNING *`;
     return a.db.prepare(sql).bind(...cols.map((c) => toDb(t, c, row[c])));
   });
@@ -298,7 +315,7 @@ async function insertRows(a: Access, spec: QuerySpec): Promise<Row[]> {
 
 async function updateRows(a: Access, spec: QuerySpec): Promise<Row[]> {
   const t = spec.table;
-  const rule = RULES[t]?.update;
+  const rule = ruleFor(a, t)?.update;
   if (!rule) return []; // like Postgres with no policy: nothing visible to change
   const values = cleanRow(t, (spec.values ?? {}) as Row);
   if (rule.columns) for (const c of Object.keys(values)) if (!rule.columns.includes(c)) throw new QueryError(`You can't change ${c} here`, 403, '42501');
@@ -319,7 +336,7 @@ async function updateRows(a: Access, spec: QuerySpec): Promise<Row[]> {
 
 async function deleteRows(a: Access, spec: QuerySpec): Promise<Row[]> {
   const t = spec.table;
-  const using = RULES[t]?.delete;
+  const using = ruleFor(a, t)?.delete;
   if (!using) return [];
   const where = and(await using(a, 't'), ...(spec.filters ?? []).map((f) => filterSql(t, 't', f)));
   if (where.sql === '0') return [];
@@ -330,7 +347,7 @@ async function deleteRows(a: Access, spec: QuerySpec): Promise<Row[]> {
 
 // ---------- entry point ----------
 export async function runQuery(a: Access, spec: QuerySpec): Promise<QueryResult> {
-  if (!a.userId) throw new QueryError('You were signed out. Sign in again to continue.', 401, 'PGRST301');
+  if (!a.userId && !a.system) throw new QueryError('You were signed out. Sign in again to continue.', 401, 'PGRST301');
   const t = spec.table;
   tableInfo(t);
   if (spec.action === 'select') {
@@ -340,7 +357,7 @@ export async function runQuery(a: Access, spec: QuerySpec): Promise<QueryResult>
     return { data: singleOut(rows, spec.single), count, status: 200 };
   }
   // a platform admin in a read-only support session can't change business data
-  if (SUPPORT_READ_ONLY.has(t) && (await a.isImpersonating())) throw new QueryError('Impersonation is read-only', 403, 'P0001');
+  if (!a.system && SUPPORT_READ_ONLY.has(t) && (await a.isImpersonating())) throw new QueryError('Impersonation is read-only', 403, 'P0001');
   let written: Row[];
   if (spec.action === 'insert') written = await insertRows(a, spec);
   else if (spec.action === 'update') written = await updateRows(a, spec);
@@ -348,7 +365,7 @@ export async function runQuery(a: Access, spec: QuerySpec): Promise<QueryResult>
   else throw new QueryError('Unknown action');
   if (!spec.returning) return { data: null, status: spec.action === 'insert' ? 201 : 204 };
   // return what the caller may see, in the shape it asked for
-  const hidden = new Set(RULES[t]?.hidden ?? []);
+  const hidden = new Set(ruleFor(a, t)?.hidden ?? []);
   const node = parseSelect(spec.select);
   let rows: Row[] = written.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !hidden.has(k))));
   if (!node.columns.includes('*') || node.embeds.length) {

@@ -6,7 +6,7 @@
 //
 // Secrets: R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL
 // Deploy with JWT verification on (the default).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { checkPhoto, productPhotoUpload, r2Config } from '../_shared/r2.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';

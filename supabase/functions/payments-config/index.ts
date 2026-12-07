@@ -15,7 +15,7 @@
 // does not say so, somebody will eventually test in production and believe they
 // have a customer. The badge is the honest label.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { publicPaymentConfig, resolvePaymentConfig } from '../_shared/payments.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';

@@ -9,7 +9,17 @@ type Row = Record<string, unknown>;
 export class Access {
   private cache = new Map<string, Promise<unknown>>();
 
+  /** TrackOja's own server code (Postgres: the service role). Table rules don't apply. */
+  system = false;
+
   constructor(readonly db: D1Database, readonly userId: string | null, private readonly now: () => number = Date.now) {}
+
+  /** Access for TrackOja's server functions: sees and changes every row, like the service role */
+  static system(db: D1Database, now: () => number = Date.now): Access {
+    const a = new Access(db, null, now);
+    a.system = true;
+    return a;
+  }
 
   private memo<T>(key: string, load: () => Promise<T>): Promise<T> {
     if (!this.cache.has(key)) this.cache.set(key, load());

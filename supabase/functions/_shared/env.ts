@@ -43,6 +43,23 @@ export function env(name: string): string | undefined {
 export function loadDashboardKeys(fetcher: typeof fetch = fetch, now = Date.now()): Promise<void> {
   if (now - loadedAt < DASHBOARD_KEYS_TTL_MS) return Promise.resolve();
   if (loading) return loading;
+  if (keysReader) {
+    const read = keysReader;
+    loading = (async () => {
+      try {
+        const data = await read();
+        const next: Record<string, string> = {};
+        for (const [k, v] of Object.entries(data)) if (typeof v === 'string' && v !== '') next[k] = v;
+        dashboard = next;
+      } catch (err) {
+        console.warn('dashboard keys not loaded', err instanceof Error ? err.message : 'unknown error');
+      } finally {
+        loadedAt = now;
+        loading = null;
+      }
+    })();
+    return loading;
+  }
   const url = hostEnv('SUPABASE_URL');
   const service = hostEnv('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !service) return Promise.resolve();
@@ -75,8 +92,14 @@ export function loadDashboardKeys(fetcher: typeof fetch = fetch, now = Date.now(
   return loading;
 }
 
+let keysReader: (() => Promise<Record<string, string>>) | null = null;
+/** On Cloudflare the keys come from D1 (encrypted there), not Supabase Vault */
+export function readDashboardKeysWith(reader: (() => Promise<Record<string, string>>) | null) {
+  if (reader !== keysReader) { keysReader = reader; loadedAt = 0; }
+}
+
 /** For tests: forget everything loaded */
-export function resetEnvForTests() { workerEnv = null; dashboard = {}; loadedAt = 0; loading = null; }
+export function resetEnvForTests() { workerEnv = null; dashboard = {}; loadedAt = 0; loading = null; keysReader = null; }
 
 /** Start serving when running on Supabase Edge (Deno); a no-op on Workers */
 export function serveOnDeno(handler: (req: Request) => Promise<Response> | Response) {

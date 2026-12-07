@@ -9,7 +9,11 @@
 // The database and logins stay on Supabase; functions reach them with
 // SUPABASE_URL and the keys set as Worker secrets (see README.md here), or keys
 // set in the platform dashboard, which win over Worker secrets.
-import { env as setting, loadDashboardKeys, setEnv } from '../../supabase/functions/_shared/env.ts';
+import { env as setting, loadDashboardKeys, readDashboardKeysWith, setEnv } from '../../supabase/functions/_shared/env.ts';
+import { useServerDatabase } from '../../supabase/functions/_shared/db.ts';
+import { createServerClient } from './src/server-client.ts';
+import { serverIntegrationKeys, setKeysEncryptionKey } from './src/rpc/platform-admin/keys.ts';
+import { purgeDueBusinesses } from './src/rpc/jobs.ts';
 import { createAuth } from './src/auth/service.ts';
 import { handleAuth } from './src/auth/routes.ts';
 import { brevoMailer } from './src/auth/brevo.ts';
@@ -79,14 +83,67 @@ export function routeName(pathname: string): string {
   return pathname.replace(/^\/+/, '').replace(/^functions\/v1\//, '').split('/')[0] ?? '';
 }
 
+/**
+ * BACKEND=cloudflare (a Worker variable) switches the server functions and the
+ * dashboard keys from Supabase to D1. Until then everything stays on Supabase.
+ */
+export function useBackend(env: Record<string, unknown>) {
+  const db = env.DB as D1Database | undefined;
+  const jwtSecret = env.AUTH_JWT_SECRET as string | undefined;
+  const codePepper = env.AUTH_CODE_PEPPER as string | undefined;
+  setKeysEncryptionKey(env.KEYS_ENCRYPTION_KEY as string | undefined);
+  if (env.BACKEND !== 'cloudflare' || !db || !jwtSecret || !codePepper) {
+    useServerDatabase(null);
+    readDashboardKeysWith(null);
+    return null;
+  }
+  // the mail settings are read when a code is sent, so keys saved a minute ago work
+  const auth = createAuth({ db, jwtSecret, codePepper, mail: (m) => brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL'))(m) });
+  useServerDatabase(({ authorization }) => createServerClient(db, auth, { authorization }));
+  readDashboardKeysWith(() => serverIntegrationKeys(db));
+  return { db, auth };
+}
+
+/** Calls one of the functions the way a scheduler would, with its token */
+async function runJob(name: string, tokenName: string, body: unknown = { source: 'cron' }): Promise<void> {
+  const token = setting(tokenName);
+  if (!token) { console.warn(`${name} skipped: ${tokenName} is not set`); return; }
+  const res = await ROUTES[name](new Request(`https://api.trackoja.cv/${name}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }));
+  if (!res.ok) console.warn(`${name} answered ${res.status}`);
+}
+
+/** What pg_cron did, on Cloudflare: see [triggers] in wrangler.toml */
+export async function scheduled(cron: string, env: Record<string, unknown>): Promise<void> {
+  setEnv(env);
+  const backend = useBackend(env);
+  // while the database is still Supabase, pg_cron keeps doing these
+  if (!backend) return;
+  await loadDashboardKeys();
+  if (cron === '0 6 * * *') {
+    // 06:00 UTC (7am in Lagos), as pg_cron did: remove businesses past their 30 days, then send the end-of-day emails
+    await purgeDueBusinesses(backend.db);
+    await runJob('daily-digest', 'DIGEST_TOKEN');
+  } else if (cron === '*/5 * * * *') {
+    await runJob('merchant-pos-reconcile', 'MONIEPOINT_RECONCILE_TOKEN');
+  } else {
+    await runJob('usetally-sync', 'USETALLY_SYNC_TOKEN');
+  }
+}
+
 export default {
   async fetch(req: Request, env: Record<string, unknown>): Promise<Response> {
     return secured(await route(req, env));
+  },
+  async scheduled(event: { cron: string }, env: Record<string, unknown>, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
+    ctx.waitUntil(scheduled(event.cron, env).catch((err) => console.error('scheduled job failed', err)));
   },
 };
 
 async function route(req: Request, env: Record<string, unknown>): Promise<Response> {
     setEnv(env);
+    useBackend(env);
     const pathname = new URL(req.url).pathname;
     // Sign-in on D1 (replaces Supabase Auth). Off until the D1 database is bound.
     const authPath = pathname.match(/^\/auth\/v1\/([a-z]+)\/?$/);

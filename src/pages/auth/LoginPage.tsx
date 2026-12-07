@@ -26,6 +26,11 @@ export default function LoginPage() {
       await AuthService.login({ email, password });
       navigate('/auth/continue' + location.search, { replace: true });
     } catch (err) {
+      // moved over from Supabase: a code to set a new password is on its way
+      if ((err as { code?: string } | null)?.code === 'password_reset_required') {
+        navigate(`/forgot-password?moved=1&email=${encodeURIComponent(email)}`, { replace: true });
+        return;
+      }
       setError(errorMessage(err, 'sign in'));
     } finally {
       setLoading(false);

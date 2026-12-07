@@ -10,7 +10,14 @@ import { rpcs as devices } from './devices';
 import { rpcs as reports } from './reports';
 import { rpcs as platformAdmin } from './platform-admin';
 import { rpcs as platformCommerce } from './platform-commerce';
+import { serviceRpcs as billingService } from './billing';
+import { serviceRpcs as devicesService } from './devices';
+import { serviceRpcs as reportsService } from './reports';
+import { serviceRpcs as jobsService } from './jobs';
 
 export const ALL_RPCS: Record<string, RpcHandler> = {
   ...selling, ...tills, ...stock, ...team, ...billing, ...devices, ...reports, ...platformAdmin, ...platformCommerce,
 };
+
+/** Calls only TrackOja's own server functions may make (Postgres: granted to the service role only) */
+export const SERVICE_RPCS: Record<string, RpcHandler> = { ...billingService, ...devicesService, ...reportsService, ...jobsService };

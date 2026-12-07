@@ -1,7 +1,7 @@
 // Invoke from a trusted scheduler with MONIEPOINT_RECONCILE_TOKEN. This job
 // rechecks provider state even when the cashier closes the browser. It never
 // retries a push request; an ambiguous send can only be resolved by status.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { approvalForStatus } from '../_shared/merchant-provider.ts';
 import { decryptCredentials, MoniepointProvider } from '../_shared/moniepoint.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';

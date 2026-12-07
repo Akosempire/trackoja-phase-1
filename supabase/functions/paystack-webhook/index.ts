@@ -21,7 +21,7 @@
 // mode this way is also what makes the check inside settle_verified_payment real
 // rather than circular: a test webhook cannot settle a live attempt.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { candidateKeys, redactSecrets, resolvePaymentConfig } from '../_shared/payments.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';

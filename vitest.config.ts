@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // the server functions import supabase-js the Deno way
+  resolve: { alias: { 'npm:@supabase/supabase-js@2': '@supabase/supabase-js' } },
   test: {
     environment: 'jsdom',
     include: ['tests/**/*.test.{ts,tsx}'],

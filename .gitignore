@@ -12,3 +12,6 @@ playwright-report/
 test-results/
 .env*
 .wrangler/
+
+# copied customer data from Supabase (scripts/d1/copy-from-supabase.mjs): never commit
+d1-copy/

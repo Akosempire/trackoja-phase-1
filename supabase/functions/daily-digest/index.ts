@@ -6,7 +6,7 @@
 // Secrets: DIGEST_TOKEN (the caller's Bearer token; also Vault 'digest_token'),
 // USETALLY_SUPPORT_SECRET, USETALLY_URL (optional), APP_URL (optional, default https://trackoja.cv).
 // verify_jwt = false (config.toml): the function checks DIGEST_TOKEN itself.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { json, safeEqual, usetallyBaseUrl } from '../_shared/usetally.ts';
 import { digestEmail, sendViaUsetally, type DigestStore } from '../_shared/notify.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';

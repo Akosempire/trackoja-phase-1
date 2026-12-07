@@ -8,7 +8,7 @@
 // Bachs delivers at least once, so settle_verified_payment must stay idempotent:
 // a second checkout.completed for a settled reference changes nothing.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { redactSecrets, resolvePaymentConfig } from '../_shared/payments.ts';
 import { isPaid, verifyBachsSignature, webhookSecretForMode } from '../_shared/bachs.ts';

@@ -136,6 +136,11 @@ export function createAuth(deps: AuthDeps) {
       const email = normEmail(body.email);
       const u = await userByEmail(email);
       // same message and similar time whether or not the account exists
+      // copied over from Supabase: no password here yet, so email a code to set one
+      if (u && !u.password_hash) {
+        await sendCode(email, 'recovery');
+        throw new AuthError('password_reset_required', 'TrackOja has moved to a faster system. We emailed you a code: enter it to set a new password.', 400);
+      }
       if (u?.locked_until && u.locked_until > nowIso(now())) {
         throw new AuthError('over_request_rate_limit', `Too many wrong passwords. Wait ${SIGN_IN_LOCK_MIN} minutes, or reset your password.`, 429);
       }

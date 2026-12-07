@@ -10,7 +10,7 @@ import { ALL_RPCS } from '../rpc/index';
 registerRpcs(ALL_RPCS);
 
 /** SQLite's own errors, in the words the app's errorMessage() already knows */
-function friendlySql(message: string): { message: string; code: string; status: number } | null {
+export function friendlySql(message: string): { message: string; code: string; status: number } | null {
   if (/UNIQUE constraint failed/i.test(message)) return { message: 'duplicate key value violates unique constraint', code: '23505', status: 409 };
   if (/FOREIGN KEY constraint failed/i.test(message)) return { message: 'This is still used elsewhere, or what it points to no longer exists.', code: '23503', status: 409 };
   if (/NOT NULL constraint failed: \w+\.(\w+)/i.test(message)) return { message: `${message.match(/\.(\w+)/)![1].replace(/_/g, ' ')} is required`, code: '23502', status: 400 };

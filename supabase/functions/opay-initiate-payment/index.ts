@@ -7,7 +7,7 @@
 // A missing secret is a configuration error. Never return a mock checkout
 // from a merchant payment endpoint.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';
 

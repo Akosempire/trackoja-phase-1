@@ -6,7 +6,7 @@
 // supabase.auth.signOut(). The actor's identity is taken from their verified
 // JWT, never from the request body.
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';
 

@@ -12,7 +12,7 @@
 //     store:update on that store; 'retry_failed' needs store:update.
 // Deploy with --no-verify-jwt (config.toml) because the cron token is not a JWT;
 // the function authenticates every caller itself.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import {
   bearerToken, classifyDelivery, decryptLinkKey, deliveryPath, errorMessage, fetchWithTimeout, isUuid, json,

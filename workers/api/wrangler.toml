@@ -27,3 +27,8 @@ migrations_dir = "migrations"
 
 [observability]
 enabled = true
+
+# What pg_cron did. They only do anything once BACKEND=cloudflare (see index.ts):
+# Usetally sync every minute, Moniepoint check-up every 5 minutes, daily jobs at 06:00 UTC.
+[triggers]
+crons = ["* * * * *", "*/5 * * * *", "0 6 * * *"]

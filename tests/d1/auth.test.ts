@@ -226,3 +226,15 @@ describe('Brevo', () => {
     await expect(brevoMailer(undefined, undefined)({ to: 'a@b.c', subject: '', text: '', html: '' })).rejects.toThrow(/not set up/);
   });
 });
+
+describe('moved over from Supabase', () => {
+  it('a person with no password yet is emailed a code instead of being told the password is wrong', async () => {
+    const s = setup();
+    s.db.raw.prepare("INSERT INTO auth_users (id, email, email_confirmed_at) VALUES ('u_moved', 'moved@shop.ng', '2026-01-01T00:00:00.000Z')").run();
+    await expect(s.auth.signInWithPassword({ email: 'moved@shop.ng', password: 'anything at all' })).rejects.toMatchObject({ code: 'password_reset_required' });
+    expect(s.sent.at(-1)!.to).toBe('moved@shop.ng');
+    const r = await s.auth.verifyOtp({ email: 'moved@shop.ng', token: s.code(), type: 'recovery' });
+    await s.auth.updatePassword((await s.auth.userFromToken(r.session.access_token))!.claims, { password: 'new password 1' });
+    await expect(s.auth.signInWithPassword({ email: 'moved@shop.ng', password: 'new password 1' })).resolves.toHaveProperty('access_token');
+  });
+});

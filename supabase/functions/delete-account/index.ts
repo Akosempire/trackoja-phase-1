@@ -4,7 +4,7 @@
 // closed: email replaced, banned, signed out everywhere. Sales they rang up stay
 // with the business that owns those records, without their name.
 // Deploy with JWT verification on (the default).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { json } from '../_shared/usetally.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';

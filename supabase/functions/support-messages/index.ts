@@ -6,7 +6,7 @@
 // Secrets: USETALLY_SUPPORT_SECRET (same value as TRACKOJA_SUPPORT_SECRET on
 // Usetally's Vercel), USETALLY_URL (optional, default https://usetally.cc).
 // Deploy with JWT verification on (the default).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { fetchWithTimeout, json, usetallyBaseUrl } from '../_shared/usetally.ts';
 import { displayName, parseSupportRequest } from '../_shared/support.ts';

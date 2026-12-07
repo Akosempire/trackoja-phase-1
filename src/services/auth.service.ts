@@ -121,6 +121,14 @@ export class AuthService {
   /**
    * Reset password with a token
    */
+  /** Cloudflare: the six-digit code from the email, then the new password. Signs the person in. */
+  static async resetWithCode(email: string, code: string, password: string) {
+    const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'recovery' });
+    if (error) throw error;
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) throw updateError;
+  }
+
   static async resetPassword(password: string) {
     try {
       const { data, error } = await supabase.auth.updateUser({ password });

@@ -8,7 +8,7 @@
 // the same movement core as create_sale; stock may go negative. Lines naming a
 // product outside the linked store, or one that does not track stock, are skipped
 // and listed in `skipped`. Deploy with --no-verify-jwt (config.toml).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { authenticateLink, json, parseStockRequest } from '../_shared/usetally.ts';
 import { env, serveOnDeno } from '../_shared/env.ts';

@@ -36,17 +36,47 @@ Each stage ships behind the current app; nothing changes for shops until the swi
    replaces the row security policies for the 30 tables the app reads directly;
    every other table is closed except through named calls. Switch the app over
    with `VITE_BACKEND=cloudflare` (only once every stage below is done).
-3. **Selling**: products, packs and cartons, `create_sale` (with the once-only
-   offline sale id), voids, refunds, tills, customers and credit.
-4. **Stock**: receiving, lots, counts, transfers, suppliers and wholesalers.
-5. **Team and settings**: businesses, stores, roles and permissions, invites, devices.
-6. **Money**: plans, subscriptions, Paystack, OPay, Moniepoint.
-7. **Platform dashboard, Usetally, daily email, scheduled jobs.**
-8. **Copy the data**: export from Supabase, import to D1, check every count and total.
-9. **Switch**: freeze Supabase (read-only), final copy, point the app at D1.
-   Passwords can't be copied out of Supabase, so everyone gets an email code
-   to set a new password the first time they sign in.
-10. **Close Supabase** after a few quiet weeks.
+3. **Named calls** (done): all 150 calls the app makes (selling, packs and
+   cartons, voids, refunds, tills, customers, stock, team, settings, devices,
+   billing, reports, platform) are rewritten in `workers/api/src/rpc/` and tested
+   in `tests/d1/`.
+4. **Server functions** (done): the same files in `supabase/functions/` run on
+   D1. `_shared/db.ts` hands them a D1 client (`workers/api/src/server-client.ts`)
+   when the Worker has `BACKEND=cloudflare`; otherwise supabase-js as today.
+5. **Dashboard keys** (done): kept in D1, encrypted with the Worker secret
+   `KEYS_ENCRYPTION_KEY`. The copy below brings the current ones across.
+6. **Scheduled jobs** (done): Worker cron triggers (`wrangler.toml`) do what
+   pg_cron did: Usetally sync every minute, Moniepoint check-up every 5 minutes,
+   business clean-up and the end-of-day email at 06:00 UTC. They only run once
+   `BACKEND=cloudflare`.
+7. **Copy the data** (script ready, needs you): `scripts/d1/copy-from-supabase.mjs`.
+8. **Switch** (needs you): below.
+9. **Close Supabase** after a few quiet weeks.
+
+## The switch, step by step
+
+Pick a quiet hour (late evening). Nothing here deletes anything in Supabase.
+
+1. **Worker secrets** (Cloudflare → Workers & Pages → trackoja-api → Settings →
+   Variables and secrets, type Secret): `AUTH_JWT_SECRET`, `AUTH_CODE_PEPPER` and
+   `KEYS_ENCRYPTION_KEY`, each a long random value from your password manager.
+2. **Brevo** must be able to send (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL` in the
+   platform dashboard): everyone's first sign-in sends a code.
+3. **Tables**: `cd workers\api` then `npx wrangler d1 migrations apply trackoja --remote`.
+4. **Freeze Supabase**: set Payment system to Off in the platform dashboard and
+   tell shops you're upgrading for 30 minutes.
+5. **Copy**: from the project folder, with the Supabase connection string
+   (Supabase → Connect → Session pooler) and the same `KEYS_ENCRYPTION_KEY`:
+   `node scripts/d1/copy-from-supabase.mjs export`, then run `d1-copy\load.cmd`.
+6. **Check**: `node scripts/d1/copy-from-supabase.mjs check` must say everything
+   matches. If not, stop here: the live site is still on Supabase.
+7. **Switch the API**: add the Worker variable `BACKEND` = `cloudflare`, then
+   `npx wrangler deploy`.
+8. **Switch the app**: in Cloudflare Pages → trackoja → Settings → Environment
+   variables (Production), add `VITE_BACKEND` = `cloudflare`, then redeploy.
+9. **Try it**: sign in (you'll get a code), make a sale, check the till and a report.
+10. **If something is wrong**: remove `VITE_BACKEND` and `BACKEND` and redeploy.
+    You're back on Supabase, which still has everything up to the freeze.
 
 ## Setting up (needs you)
 

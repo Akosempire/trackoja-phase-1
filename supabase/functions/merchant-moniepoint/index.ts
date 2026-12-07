@@ -1,6 +1,6 @@
 // Merchant customer payments only. Paystack platform subscriptions are separate.
 // Deploy with JWT verification enabled. All secret-bearing provider calls stay here.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from '../_shared/db.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { approvalForStatus, providerAmount } from '../_shared/merchant-provider.ts';
 import { decryptCredentials, encryptCredentials, MoniepointProvider, type MoniepointCredentials } from '../_shared/moniepoint.ts';
