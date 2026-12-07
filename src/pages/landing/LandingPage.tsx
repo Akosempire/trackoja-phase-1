@@ -96,14 +96,23 @@ function useScrollEffects() {
     return () => { root.style.scrollBehavior = before; spy?.disconnect(); window.removeEventListener('scroll', top); };
   }, []);
   useEffect(() => {
-    const items = Array.from(document.querySelectorAll('.lp-reveal'));
     let observer: IntersectionObserver | null = null;
     if ('IntersectionObserver' in window) {
       observer = new IntersectionObserver((entries) => {
         for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); observer?.unobserve(e.target); }
       }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-      items.forEach((el) => observer?.observe(el));
-    } else items.forEach((el) => el.classList.add('in'));
+    }
+    const watch = (root: ParentNode) => root.querySelectorAll('.lp-reveal:not(.in)').forEach((el) => (observer ? observer.observe(el) : el.classList.add('in')));
+    watch(document);
+    // parts that arrive later (the price cards load after the page) fade in too
+    const added = new MutationObserver((records) => {
+      for (const r of records) r.addedNodes.forEach((n) => {
+        if (!(n instanceof Element)) return;
+        if (n.matches('.lp-reveal:not(.in)')) (observer ? observer.observe(n) : n.classList.add('in'));
+        watch(n);
+      });
+    });
+    added.observe(document.body, { childList: true, subtree: true });
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       document.documentElement.style.setProperty('--lp-p', String(max > 0 ? Math.min(1, window.scrollY / max) : 0));
@@ -111,7 +120,7 @@ function useScrollEffects() {
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { observer?.disconnect(); window.removeEventListener('scroll', onScroll); };
+    return () => { observer?.disconnect(); added.disconnect(); window.removeEventListener('scroll', onScroll); };
   }, []);
   return { scrolled, active };
 }
