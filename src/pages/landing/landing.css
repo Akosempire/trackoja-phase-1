@@ -46,15 +46,24 @@
 
 /* header */
 .lp-progress { position: fixed; top: 0; left: 0; height: 3px; z-index: 60; background: linear-gradient(90deg, var(--lp-brand), var(--lp-amber)); transform-origin: 0 50%; width: 100%; transform: scaleX(var(--lp-p, 0)); }
-.lp-header { position: sticky; top: 0; z-index: 50; padding: 14px 0; transition: background .25s ease, box-shadow .25s ease; }
-.lp-header.scrolled { background: rgb(255 255 255 / .85); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--lp-line); }
-.lp-nav { gap: 2px; padding: 5px; border-radius: 999px; background: rgb(255 255 255 / .8); border: 1px solid var(--lp-line); backdrop-filter: blur(12px); }
-.lp-nav a { position: relative; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--lp-ink-2); text-decoration: none; transition: background .2s ease, color .2s ease; }
-.lp-nav a:hover { background: var(--lp-brand-soft); color: var(--lp-brand); }
 
 /* where a menu link lands: the section's title sits just under the header, not a screen of padding below it */
 .lp-anchor { scroll-margin-top: calc(84px - clamp(72px, 9vw, 120px)); }
 .lp-anchor-tight { scroll-margin-top: 84px; }
+
+.lp-header { position: sticky; top: 0; z-index: 50; padding: 14px 0; transition: padding .35s ease; }
+.lp-header.scrolled { padding: 10px 0; }
+/* at the top the bar lies flat; once you scroll it lifts into a floating island */
+.lp-island { margin: 0 auto; max-width: 1200px; border-radius: 999px; border: 1px solid transparent; padding: 0; transition: max-width .45s cubic-bezier(.2, .8, .2, 1), padding .45s cubic-bezier(.2, .8, .2, 1), background .35s ease, box-shadow .35s ease, border-color .35s ease; }
+.lp-header.scrolled .lp-island { max-width: 1100px; padding: 6px 6px 6px 16px; background: rgb(255 255 255 / .82); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border-color: rgb(11 15 26 / .07); box-shadow: 0 20px 44px -26px rgb(11 15 26 / .4); }
+.lp-nav { gap: 2px; padding: 5px; border-radius: 999px; background: #f4f5f9; }
+.lp-header.scrolled .lp-nav { background: rgb(11 15 26 / .04); }
+.lp-nav-pill { position: absolute; left: 0; top: 5px; bottom: 5px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgb(11 15 26 / .08), 0 6px 16px -6px rgb(74 82 224 / .35); transition: transform .4s cubic-bezier(.2, .8, .2, 1), width .4s cubic-bezier(.2, .8, .2, 1), opacity .2s ease; pointer-events: none; }
+.lp-nav-tag { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--lp-amber); color: var(--lp-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .02em; vertical-align: 1px; }
+/* the phone menu */
+.lp-sheet { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: #fff radial-gradient(rgb(74 82 224 / .12) 1px, transparent 1px) 0 0 / 22px 22px; animation: lp-sheet-in .4s cubic-bezier(.2, .8, .2, 1) both; overflow-y: auto; }
+@keyframes lp-sheet-in { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes lp-rise { from { opacity: 0; transform: translateY(18px); } }
 
 /* the turning word in the headline */
 .lp-turn { position: relative; display: inline-block; vertical-align: top; height: 1.12em; padding: 0 .04em; margin: 0 -.04em; overflow: hidden; white-space: nowrap; text-align: left; transition: width .55s cubic-bezier(.2, .7, .2, 1); }
@@ -123,14 +132,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lp-reveal { opacity: 1; transform: none; transition: none; }
-  .lp-float, .lp-sway, .lp-marquee-track, .lp-turn-word, .lp-turn-line, .lp-shimmer, .lp-tabbar { animation: none; }
+  .lp-sheet, .lp-sheet-link > span, .lp-float, .lp-sway, .lp-marquee-track, .lp-turn-word, .lp-turn-line, .lp-shimmer, .lp-tabbar { animation: none; }
   .lp-grow, .lp-fill { transform: none; }
 }
 }
 
-/* The menu sits outside the layer too, so the global link colour doesn't turn it all blue. */
-.lp-nav a { color: var(--lp-ink-2); }
-.lp-nav a:hover, .lp-nav a[aria-current] { color: var(--lp-brand); background: var(--lp-brand-soft); }
 
 /* A quiet button for links inside cards. Outside the layer so the global link colour doesn't win. */
 .lp-subtle { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 14px; border-radius: 999px; border: 1px solid var(--lp-line); background: #fff; color: var(--lp-ink); font-size: 13.5px; font-weight: 600; text-decoration: none; transition: border-color .2s ease, background .2s ease, color .2s ease; }
@@ -138,6 +144,26 @@
 .lp-subtle-arrow svg { width: 13px; height: 13px; }
 .lp-subtle:hover { border-color: var(--lp-brand); color: var(--lp-brand); background: var(--lp-brand-soft); }
 .lp-subtle:hover .lp-subtle-arrow { transform: translateX(2px); background: var(--lp-brand); color: #fff; }
+
+/* Menu links sit outside the layer too, so the global link colour doesn't turn them blue. */
+.lp-nav a { position: relative; z-index: 1; padding: 8px 15px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--lp-ink-2); text-decoration: none; transition: color .25s ease; white-space: nowrap; }
+.lp-nav a:hover, .lp-nav a[aria-current] { color: var(--lp-ink); }
+.lp-nav a[aria-current]::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 999px; background: var(--lp-brand); }
+.lp-signin { display: inline-flex; align-items: center; height: 42px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--lp-ink); text-decoration: none; transition: background .2s ease, color .2s ease; }
+.lp-signin:hover { background: var(--lp-brand-soft); color: var(--lp-brand); }
+.lp-sheet-link { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--lp-line); font-family: 'Geist Serif', Georgia, serif; font-size: 36px; line-height: 1.1; letter-spacing: -0.02em; color: var(--lp-ink); text-decoration: none; }
+.lp-sheet-link > span { animation: lp-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+.lp-sheet-arrow { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--lp-brand-soft); color: var(--lp-brand); transition: transform .25s ease, background .2s ease, color .2s ease; }
+.lp-sheet-link:active .lp-sheet-arrow, .lp-sheet-link:hover .lp-sheet-arrow { transform: translateX(4px); background: var(--lp-brand); color: #fff; }
+.lp-sheet-link[aria-current] { color: var(--lp-brand); }
+
+/* the phone menu button (outside the layer: the global button reset would flatten it) */
+.lp-burger { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: var(--lp-ink); }
+.lp-burger span { position: absolute; left: 14px; right: 14px; height: 2px; border-radius: 2px; background: #fff; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.lp-burger span:first-child { transform: translateY(-4px); }
+.lp-burger span:last-child { transform: translateY(4px); left: 18px; }
+.lp-burger.open span:first-child { transform: rotate(45deg); }
+.lp-burger.open span:last-child { transform: rotate(-45deg); left: 14px; }
 
 /* Buttons sit outside the layer so the global button reset does not flatten them; ! utilities still win. */
 .lp-cta { display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 8px 0 24px; border-radius: 999px; background: var(--lp-ink); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; border: 0; cursor: pointer; }

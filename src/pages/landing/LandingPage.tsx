@@ -29,8 +29,9 @@ import { SubscriptionService } from '../../services/subscription.service';
 import { InstallAppAction } from '../../components/InstallAppAction';
 import { BrandMark } from '../../components/BrandMark';
 import { APP_NAME } from '../../config/brand';
-import { IconCheck, IconClose, IconMenu } from './LandingIcons';
+import { IconCheck } from './LandingIcons';
 import { PosMockup } from './PosMockup';
+import { LandingNav } from './LandingNav';
 import { ShopArt } from './ShopArt';
 import sellScreen from '../../assets/landing-sell.webp';
 import phHome from '../../assets/landing-ph-home.webp';
@@ -207,7 +208,6 @@ export default function LandingPage() {
   const { billing: availability } = useBillingAvailability();
   const { scrolled, active } = useScrollEffects();
   const tilt = useTilt<HTMLDivElement>(4);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [billing, setBilling] = useState<BillingCycle>('annual');
   const [pricing, setPricing] = useState<PricingState>({ status: 'loading' });
   const [shopIndex, setShopIndex] = useState(0);
@@ -248,33 +248,7 @@ export default function LandingPage() {
       <div className="lp-progress" aria-hidden="true" />
       <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold" href="#lp-main">Skip to content</a>
 
-      {/* header */}
-      <header className={`lp-header ${scrolled ? 'scrolled' : ''}`}>
-        <div className="lp-wrap flex items-center justify-between gap-4">
-          <a href="#lp-top" className="group flex items-center gap-2.5 no-underline" aria-label={`${APP_NAME} home`}>
-            <span className="transition duration-300 group-hover:-rotate-6 group-hover:scale-110"><BrandMark className="size-9" /></span>
-            <span className="text-[19px] font-semibold tracking-[-0.02em] text-[var(--lp-ink)]">{APP_NAME}</span>
-          </a>
-          <nav className="lp-nav hidden lg:flex" aria-label="Primary">
-            {NAV_LINKS.map((l) => <NavLink key={l.href} href={l.href} current={active === l.href}>{l.label}</NavLink>)}
-          </nav>
-          <div className="hidden items-center gap-2 lg:flex">
-            <Link to="/login" className="px-3 text-[14px] font-semibold no-underline transition hover:text-[var(--lp-brand)]">Sign in</Link>
-            <Cta to="/signup" small>Start free</Cta>
-          </div>
-          <button type="button" className="grid size-11 place-items-center rounded-full border border-[var(--lp-line)] bg-white transition active:scale-95 lg:hidden" aria-expanded={menuOpen} aria-controls="lp-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen((o) => !o)}>
-            {menuOpen ? <IconClose /> : <IconMenu />}
-          </button>
-        </div>
-        {menuOpen && (
-          <div id="lp-menu" className="lp-wrap lp-fade mt-3 lg:hidden">
-            <div className="lp-card flex flex-col gap-1 p-3">
-              {NAV_LINKS.map((l) => <NavLink key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-3 text-[15px] font-semibold no-underline hover:bg-[var(--lp-brand-soft)]">{l.label}</NavLink>)}
-              <div className="mt-2 flex gap-2 border-t border-[var(--lp-line)] pt-3"><Link to="/login" className="lp-ghost flex-1 justify-center">Sign in</Link><Cta to="/signup">Start free</Cta></div>
-            </div>
-          </div>
-        )}
-      </header>
+      <LandingNav scrolled={scrolled} active={active} />
 
       <main id="lp-main">
         <span id="lp-top" />

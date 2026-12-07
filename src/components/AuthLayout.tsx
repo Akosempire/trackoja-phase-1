@@ -6,7 +6,7 @@ import { InstallAppAction } from './InstallAppAction';
 import { APP_NAME } from '../config/brand';
 import { BrandMark } from './BrandMark';
 import { btn, cn } from './kit';
-import shopImage from '../assets/auth-shop.webp';
+import shopPhoto from '../assets/auth-shop-photo.webp';
 
 /** Square brand mark plus product name. Shared by the auth, welcome, onboarding and landing screens. */
 export function BrandLockup({ size = 'md', className, onDark = false }: { size?: 'sm' | 'md'; className?: string; onDark?: boolean }) {
@@ -45,26 +45,26 @@ export function AuthFrame({ children, panel = true }: { children: ReactNode; pan
   return (
     <div className={cn('min-h-dvh bg-canvas text-ink', panel && 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]')}>
       {panel && (
-        <aside className="sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-white/10 bg-[#050608] px-12 py-10 text-white lg:flex xl:px-16">
-          <BrandLockup onDark />
-          {/* the shop: same striped awning as the logo */}
-          <div className="relative flex min-h-0 flex-1 items-center justify-center py-6">
-            <div aria-hidden="true" className="absolute inset-x-8 top-1/2 h-2/3 -translate-y-1/2 rounded-full bg-[#4a52e0]/25 blur-3xl" />
-            <img src={shopImage} alt="" className="relative max-h-full w-full max-w-[520px] object-contain mix-blend-lighten" />
+        <aside className="sticky top-0 hidden h-dvh overflow-hidden bg-[#050608] text-white lg:block">
+          {/* a real shopkeeper at his counter, with the words on a dark fade at the bottom */}
+          <img src={shopPhoto} alt="A shopkeeper smiling behind his counter" className="absolute inset-0 h-full w-full object-cover object-[50%_25%]" />
+          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgb(5_6_8/.55)_0%,rgb(5_6_8/0)_22%,rgb(5_6_8/0)_45%,rgb(5_6_8/.92)_78%,#050608_100%)]" />
+          <div className="relative flex h-full flex-col px-12 py-10 xl:px-16">
+            <BrandLockup onDark />
+            <div className="mt-auto max-w-[480px]">
+              <h2 className="m-0 font-serif text-[36px] font-normal leading-[42px] tracking-[-0.01em] text-white">The simple way to run your shop.</h2>
+              <p className="m-0 mt-3 text-[15px] leading-6 text-white/75">Sales, stock and staff in one place, on the phone you already use.</p>
+              <ul className="m-0 mt-6 flex list-none flex-wrap gap-2 p-0">
+                {PROMISES.map(item => (
+                  <li key={item.title} title={item.body} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[13px] text-white/90 backdrop-blur">
+                    <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} className="text-[#f5a524]" aria-hidden="true" />
+                    {item.title}
+                  </li>
+                ))}
+              </ul>
+              <p className="m-0 mt-8 text-[13px] text-white/50">Built for small shops and growing businesses.</p>
+            </div>
           </div>
-          <div className="max-w-[480px]">
-            <h2 className="m-0 font-serif text-[36px] font-normal leading-[42px] tracking-[-0.01em] text-white">The simple way to run your shop.</h2>
-            <p className="m-0 mt-3 text-[15px] leading-6 text-white/70">Sales, stock and staff in one place, on the phone you already use.</p>
-            <ul className="m-0 mt-6 flex list-none flex-wrap gap-2 p-0">
-              {PROMISES.map(item => (
-                <li key={item.title} title={item.body} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[13px] text-white/85">
-                  <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} className="text-[#f5a524]" aria-hidden="true" />
-                  {item.title}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <p className="m-0 mt-8 text-[13px] text-white/45">Built for small shops and growing businesses.</p>
         </aside>
       )}
       <div className="flex min-h-dvh min-w-0 flex-col items-center px-4 py-8 sm:px-6 sm:py-12">
