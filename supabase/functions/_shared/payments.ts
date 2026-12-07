@@ -76,9 +76,9 @@ export const GATEWAY_KEYS: Record<BillingGateway, GatewayKeys> = {
 const LIVE_PREFIX = 'sk_live_';
 const TEST_PREFIX = 'sk_test_';
 
-/** paystack unless BILLING_GATEWAY says bachs */
+/** Bachs unless BILLING_GATEWAY says paystack */
 export function billingGateway(): BillingGateway {
-  return (readEnv('BILLING_GATEWAY') ?? '').toLowerCase() === 'bachs' ? 'bachs' : 'paystack';
+  return (readEnv('BILLING_GATEWAY') ?? '').toLowerCase() === 'paystack' ? 'paystack' : 'bachs';
 }
 
 export function readEnv(...names: string[]): string | undefined {

@@ -8,10 +8,12 @@ import { gatewayStatusText } from '../src/components/platform/IntegrationsSectio
 afterEach(() => setEnv({}));
 
 describe('choosing the payment company', () => {
-  it('is Paystack unless BILLING_GATEWAY says bachs', () => {
+  it('is Bachs unless BILLING_GATEWAY says paystack', () => {
     setEnv({});
+    expect(billingGateway()).toBe('bachs');
+    setEnv({ BILLING_GATEWAY: ' Paystack ' });
     expect(billingGateway()).toBe('paystack');
-    setEnv({ BILLING_GATEWAY: ' Bachs ' });
+    setEnv({ BILLING_GATEWAY: 'bachs' });
     expect(billingGateway()).toBe('bachs');
   });
 
@@ -53,7 +55,7 @@ describe('choosing the payment company', () => {
   it('platform settings label the company and mode', () => {
     expect(gatewayStatusText({ gateway: 'bachs', available: true, mode: 'test' })).toBe('Bachs · sandbox');
     expect(gatewayStatusText({ gateway: 'paystack', available: true, mode: 'live' })).toBe('Paystack · live');
-    expect(gatewayStatusText({ available: false })).toBe('Paystack · not ready');
+    expect(gatewayStatusText({ available: false })).toBe('Bachs · not ready');
   });
 });
 

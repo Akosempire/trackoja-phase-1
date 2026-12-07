@@ -83,7 +83,8 @@ export async function handler(req: Request): Promise<Response> {
     }
   };
 
-  const config = resolvePaymentConfig();
+  // Paystack's own keys, whichever company is the default, so late Paystack webhooks still settle.
+  const config = resolvePaymentConfig('paystack');
   const candidates = candidateKeys(config);
 
   if (candidates.length === 0) {

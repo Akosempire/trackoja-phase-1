@@ -24,9 +24,9 @@ export const BACHS_WEBHOOK_URL = 'https://api.trackoja.cv/bachs-webhook';
 const GATEWAY_NAME = { paystack: 'Paystack', bachs: 'Bachs' } as const;
 
 export function gatewayStatusText(status: GatewayStatus): string {
-  const name = GATEWAY_NAME[status.gateway ?? 'paystack'];
+  const name = GATEWAY_NAME[status.gateway ?? 'bachs'];
   if (!status.available) return `${name} · not ready`;
-  const mode = status.mode === 'live' ? 'live' : status.mode === 'mock' ? 'mock (no money moves)' : status.gateway === 'bachs' ? 'sandbox' : 'test';
+  const mode = status.mode === 'live' ? 'live' : status.mode === 'mock' ? 'mock (no money moves)' : (status.gateway ?? 'bachs') === 'bachs' ? 'sandbox' : 'test';
   return `${name} · ${mode}`;
 }
 
