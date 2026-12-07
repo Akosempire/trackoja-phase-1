@@ -386,7 +386,7 @@ export const TEAM_ROLES = [
 ];
 
 export const NAV_LINKS = [
-  { label: 'Live demo', href: '#demo' },
+  { label: 'Live demo', href: '/demo' },
   { label: 'Features', href: '#features' },
   { label: 'Shops', href: '#shops' },
   { label: 'Pricing', href: '#pricing' },
@@ -420,7 +420,7 @@ export const MARQUEE = [
 
 /** The counter, the shelf and the books */
 export const CONNECTED = [
-  { id: 'counter', eyebrow: 'At the counter', title: 'Serve the next customer faster.', copy: 'Search or scan, tap, take the money. Done before the queue gets long.', cta: 'Try a sale', href: '#demo' },
+  { id: 'counter', eyebrow: 'At the counter', title: 'Serve the next customer faster.', copy: 'Search or scan, tap, take the money. Done before the queue gets long.', cta: 'Try a sale', href: '/demo' },
   { id: 'shelf', eyebrow: 'On the shelf', title: 'Know before it runs out.', copy: 'Every sale takes stock off the shelf, so you see what is running low.', cta: 'See how', href: '#story' },
   { id: 'books', eyebrow: 'In the books', title: 'Never forget who owes you.', copy: 'Credit sales are written down for you, with a reminder ready for WhatsApp.', cta: "What's included", href: '#pricing' },
 ];
@@ -439,7 +439,7 @@ export const STORY: StoryStep[] = [
     title: 'Sell, print, done.',
     copy: "Your customer is waiting. Find the item by name or barcode, take cash, transfer or card, and hand them a receipt. That's it.",
     bullets: ["Scan with your phone's camera or a scanner", 'Part cash, part transfer? No problem', 'Print the receipt or send it on WhatsApp'],
-    cta: { label: 'Try it now', href: '#demo' },
+    cta: { label: 'Try it now', href: '/demo' },
     toast: 'Sale recorded. Stock updated.',
     screen: 'sell',
   },

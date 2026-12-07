@@ -1,6 +1,6 @@
 // Guest screen preview harness: renders signed-out and setup screens directly.
 // Usage: /tests/visual/guest.html?page=login&theme=dark
-// Pages: login signup forgot reset verify callback welcome onboarding landing privacy startup
+// Pages: login signup forgot reset verify callback welcome onboarding landing demo privacy startup
 // Extra: onboarding&state=new|category|org, landing&pricing=failed, reset&ready=false
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -18,6 +18,7 @@ import AuthCallbackPage from '../../src/pages/auth/AuthCallbackPage';
 import WelcomePage from '../../src/pages/WelcomePage';
 import OnboardingPage from '../../src/pages/onboarding/OnboardingPage';
 import LandingPage from '../../src/pages/landing/LandingPage';
+import DemoPage from '../../src/pages/landing/DemoPage';
 import PrivacyPage from '../../src/pages/legal/PrivacyPage';
 import TermsPage from '../../src/pages/legal/TermsPage';
 import { StartupScreen } from '../../src/components/StartupScreen';
@@ -55,6 +56,7 @@ const pages: Record<string, [string, ReactElement]> = {
   welcome: ['/welcome', <WelcomePage />],
   onboarding: ['/onboarding', <OnboardingPage />],
   landing: ['/', <LandingPage />],
+  demo: ['/demo', <DemoPage />],
   privacy: ['/privacy', <PrivacyPage />],
   terms: ['/terms', <TermsPage />],
   startup: ['/startup', <StartupScreen />],

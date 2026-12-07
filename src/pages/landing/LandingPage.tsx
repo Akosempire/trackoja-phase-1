@@ -1,7 +1,7 @@
 // The public landing page. Copy lives in landingContent.ts; prices come only
 // from the published catalogue (SubscriptionService.getPublishedPlans()).
 import { useBillingAvailability } from '../../hooks/useBillingAvailability';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from '../../routes/nav';
 import {
   ANNUAL_SAVINGS_LABEL,
@@ -12,7 +12,6 @@ import {
   HERO_WORDS,
   MARQUEE,
   NAV_LINKS,
-  REVIEWS,
   SHOP_TYPES,
   SOCIAL_PROOF,
   STORY,
@@ -32,7 +31,7 @@ import { BrandMark } from '../../components/BrandMark';
 import { APP_NAME } from '../../config/brand';
 import { IconCheck, IconClose, IconMenu } from './LandingIcons';
 import { PosMockup } from './PosMockup';
-import { LiveDemo } from './LiveDemo';
+import { ShopArt } from './ShopArt';
 import sellScreen from '../../assets/landing-sell.webp';
 import phHome from '../../assets/landing-ph-home.webp';
 import phSell from '../../assets/landing-ph-sell.webp';
@@ -44,8 +43,6 @@ import sceneShelf from '../../assets/landing-scene-shelf.webp';
 import sceneBooks from '../../assets/landing-scene-books.webp';
 import './landing.css';
 
-const SHOP_PICTURES = import.meta.glob<string>('../../assets/landing-shop-*.webp', { eager: true, import: 'default' });
-const shopPicture = (id: string) => SHOP_PICTURES[`../../assets/landing-shop-${id}.webp`];
 const STORY_SCREENS = { sell: phSell, stock: phStock, reports: phReports } as const;
 const SCENES = { counter: sceneCounter, shelf: sceneShelf, books: sceneBooks } as const;
 
@@ -66,6 +63,11 @@ function Cta({ to, children, small }: { to: string; children: ReactNode; small?:
 
 function Phone({ src, alt }: { src: string; alt: string }) {
   return <div className="lp-phone"><img src={src} alt={alt} loading="lazy" /></div>;
+}
+
+/** A same-page anchor, or a link to another page */
+function NavLink({ href, ...rest }: { href: string; className?: string; onClick?: () => void; children: ReactNode }) {
+  return href.startsWith('/') ? <Link to={href} {...rest} /> : <a href={href} {...rest} />;
 }
 
 const d = (n: number) => ({ '--d': n } as CSSProperties);
@@ -153,10 +155,11 @@ export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [billing, setBilling] = useState<BillingCycle>('annual');
   const [pricing, setPricing] = useState<PricingState>({ status: 'loading' });
-  const [shopId, setShopId] = useState<string | null>(null);
+  const [shopIndex, setShopIndex] = useState(0);
+  const [shopPaused, setShopPaused] = useState(false);
   const [work, setWork] = useState(0);
   const [workPaused, setWorkPaused] = useState(false);
-  const shop = useMemo(() => SHOP_TYPES.find((s) => s.id === shopId) ?? null, [shopId]);
+  const shop = SHOP_TYPES[shopIndex];
   const trialDays = availability?.trialEnabled ? availability.trialDays : 0;
 
   // The published catalogue is the only source of prices on this page.
@@ -178,6 +181,13 @@ export default function LandingPage() {
     return () => window.clearTimeout(t);
   }, [work, workPaused]);
 
+  // one shop in focus at a time
+  useEffect(() => {
+    if (shopPaused) return;
+    const t = window.setTimeout(() => setShopIndex((i) => (i + 1) % SHOP_TYPES.length), 3500);
+    return () => window.clearTimeout(t);
+  }, [shopIndex, shopPaused]);
+
   return (
     <div className="lp min-h-dvh">
       <div className="lp-progress" aria-hidden="true" />
@@ -191,7 +201,7 @@ export default function LandingPage() {
             <span className="text-[19px] font-semibold tracking-[-0.02em]">{APP_NAME}</span>
           </a>
           <nav className="lp-nav hidden lg:flex" aria-label="Primary">
-            {NAV_LINKS.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+            {NAV_LINKS.map((l) => <NavLink key={l.href} href={l.href}>{l.label}</NavLink>)}
           </nav>
           <div className="hidden items-center gap-2 lg:flex">
             <Link to="/login" className="px-3 text-[14px] font-semibold no-underline transition hover:text-[var(--lp-brand)]">Sign in</Link>
@@ -204,7 +214,7 @@ export default function LandingPage() {
         {menuOpen && (
           <div id="lp-menu" className="lp-wrap lp-fade mt-3 lg:hidden">
             <div className="lp-card flex flex-col gap-1 p-3">
-              {NAV_LINKS.map((l) => <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-3 text-[15px] font-semibold no-underline hover:bg-[var(--lp-brand-soft)]">{l.label}</a>)}
+              {NAV_LINKS.map((l) => <NavLink key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="rounded-xl px-4 py-3 text-[15px] font-semibold no-underline hover:bg-[var(--lp-brand-soft)]">{l.label}</NavLink>)}
               <div className="mt-2 flex gap-2 border-t border-[var(--lp-line)] pt-3"><Link to="/login" className="lp-ghost flex-1 justify-center">Sign in</Link><Cta to="/signup">Start free</Cta></div>
             </div>
           </div>
@@ -232,7 +242,7 @@ export default function LandingPage() {
             <p className="lp-lead lp-reveal mx-auto mt-6 max-w-[660px]" style={d(2)}>You run the shop. {APP_NAME} keeps the count: what you sold, what's left on the shelf, who still owes you, and the cash that should be in your till. On the phone you already have.</p>
             <div className="lp-reveal mt-9 flex flex-wrap items-center justify-center gap-3" style={d(3)}>
               <Cta to="/signup">Start free</Cta>
-              <a className="lp-ghost" href="#demo">Try a sale first</a>
+              <Link className="lp-ghost" to="/demo">Try a sale first</Link>
             </div>
 
             <div className="relative mt-16 sm:mt-20">
@@ -301,24 +311,11 @@ export default function LandingPage() {
                     <p className="lp-label m-0">{c.eyebrow}</p>
                     <h3 className="lp-h3 mt-2 !text-[26px]">{c.title}</h3>
                     <p className="m-0 mt-2 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">{c.copy}</p>
-                    <a href={c.href} className="group mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--lp-brand)] no-underline">{c.cta}<span className="transition group-hover:translate-x-1"><ArrowIcon /></span></a>
+                    <NavLink href={c.href} className="group mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--lp-brand)] no-underline">{c.cta}<span className="transition group-hover:translate-x-1"><ArrowIcon /></span></NavLink>
                   </div>
                 </article>
               ))}
             </div>
-          </div>
-        </section>
-
-        {/* live demo */}
-        <section className="lp-section scroll-mt-20 bg-[var(--lp-brand-soft)]" id="demo">
-          <div className="lp-wrap">
-            <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
-              <SectionHead center={false} label="Live demo · no sign-up" title="Go on," accent="make a sale." copy="This is the real sell screen with a sample shop. Tap a few products, pick how they paid, and charge. Watch the stock go down." />
-              <div className="lp-reveal flex flex-wrap gap-2 lg:flex-col lg:items-end" style={d(2)}>
-                {['Tap a product', 'Pick how they paid', 'Charge'].map((s, i) => <span key={s} className="rounded-full border border-[var(--lp-line)] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[var(--lp-ink-2)] transition hover:border-[var(--lp-brand)]"><b className="mr-1.5 text-[var(--lp-brand)]">{i + 1}</b>{s}</span>)}
-              </div>
-            </div>
-            <div className="lp-reveal mt-12" style={d(3)}><LiveDemo /></div>
           </div>
         </section>
 
@@ -406,56 +403,37 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* whatever you sell */}
-        <section className="lp-section scroll-mt-20 overflow-hidden" id="shops">
+        {/* whatever you sell: one shop in focus at a time */}
+        <section className="lp-section scroll-mt-20" id="shops" onMouseEnter={() => setShopPaused(true)} onMouseLeave={() => setShopPaused(false)}>
           <div className="lp-wrap">
-            <SectionHead label="Made for your kind of shop" title="Whatever you sell," accent="it fits your counter." copy="Tell us what kind of shop you run when you sign up, and TrackOja shows the fields and words that fit." />
-            <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {SHOP_TYPES.map((t, i) => (
-                <button key={t.id} type="button" onMouseEnter={() => setShopId(t.id)} onFocus={() => setShopId(t.id)} onClick={() => setShopId(t.id)}
-                  className="lp-reveal group text-left" style={d(i % 5)}>
-                  <span className="lp-sway block" style={{ '--r': `${i % 2 ? 2 : -2}deg`, animationDelay: `${-i * 0.7}s` } as CSSProperties}>
-                    <span className={`lp-card block overflow-hidden p-2 transition duration-300 group-hover:-translate-y-2 group-hover:rotate-0 group-hover:shadow-[0_30px_50px_-30px_rgba(74,82,224,.6)] ${shopId === t.id ? '!border-[var(--lp-brand)]' : ''}`}>
-                      <img src={shopPicture(t.id)} alt="" loading="lazy" className="block aspect-square w-full rounded-[18px] object-cover transition duration-500 group-hover:scale-105" />
-                      <span className="block px-1.5 pb-1 pt-2.5 text-[14px] font-semibold">{t.label}</span>
-                      <span className="block h-0 overflow-hidden px-1.5 text-[12.5px] leading-snug text-[var(--lp-ink-3)] transition-all duration-300 group-hover:h-9">{t.line}</span>
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="lp-label m-0 mt-8 text-center" aria-live="polite">{shop ? `${shop.label} · ${shop.line}` : 'Point at a shop to see what fits'}</p>
-          </div>
-        </section>
-
-        {/* social proof */}
-        <section className="lp-section bg-[var(--lp-brand-soft)]">
-          <div className="lp-wrap text-center">
-            <div className="lp-reveal">
-              <p className="m-0 font-serif text-[clamp(72px,12vw,150px)] leading-none tracking-[-0.04em] text-[var(--lp-brand)]"><CountUp to={50} />+</p>
-              <p className="lp-h3 mt-3">shops and business owners already sell with {APP_NAME}.</p>
-            </div>
-            {REVIEWS.length > 0 && (
-              <div className="lp-chips mt-12 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
-                <div className="lp-marquee-track gap-5">
-                  {[...REVIEWS, ...REVIEWS].map((r, i) => (
-                    <figure key={i} className="lp-card m-0 w-[340px] shrink-0 p-6 text-left" aria-hidden={i >= REVIEWS.length}>
-                      <p className="m-0 text-[var(--lp-amber)]">★★★★★</p>
-                      <blockquote className="m-0 mt-3 text-[15px] leading-relaxed text-[var(--lp-ink)]">“{r.quote}”</blockquote>
-                      <figcaption className="mt-4 text-[13px] text-[var(--lp-ink-3)]"><b className="text-[var(--lp-ink)]">{r.name}</b> · {r.shop}, {r.city}</figcaption>
-                    </figure>
-                  ))}
+            <SectionHead label="Made for your kind of shop" title="Whatever you sell," accent="it fits your counter." copy={`Tell us what kind of shop you run when you sign up, and ${APP_NAME} shows the fields and words that fit.`} />
+            <div className="lp-reveal mt-12 grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]" style={d(1)}>
+              <div className="relative flex min-h-[380px] flex-col items-center justify-center overflow-hidden rounded-[28px] bg-[var(--lp-brand-soft)] px-6 pb-10 pt-8 text-center" aria-live="polite">
+                <div aria-hidden="true" className="lp-dots absolute inset-0 opacity-60" />
+                <div key={shop.id} className="relative flex flex-col items-center">
+                  <div className="lp-pop grid size-[200px] place-items-center rounded-full bg-white sm:size-[230px]">
+                    <ShopArt id={shop.id} className="lp-float size-[150px] sm:size-[170px]" />
+                  </div>
+                  <h3 className="lp-h3 lp-fade mt-6">{shop.label}</h3>
+                  <p className="lp-fade m-0 mt-2 text-[16px] text-[var(--lp-ink-2)]" style={{ animationDelay: '120ms' }}>{shop.line}</p>
                 </div>
+                <span aria-hidden="true" className="absolute inset-x-8 bottom-5 h-[3px] overflow-hidden rounded-full bg-[var(--lp-brand-tint)]">
+                  {!shopPaused && <span key={`bar-${shopIndex}`} className="lp-tabbar block h-full rounded-full bg-[var(--lp-brand)]" style={{ animationDuration: '3.5s' }} />}
+                </span>
               </div>
-            )}
-            <div className="lp-chips mt-10 space-y-3 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]" aria-hidden="true">
-              {[false, true].map((rev) => (
-                <div key={String(rev)} className={`lp-marquee-track gap-3 ${rev ? 'rev' : ''}`}>
-                  {[...SHOP_TYPES, ...SHOP_TYPES].map((t, i) => <span key={i} className="flex items-center gap-2 rounded-full border border-[var(--lp-line)] bg-white py-1.5 pl-1.5 pr-4 text-[14px] font-medium"><img src={shopPicture(t.id)} alt="" className="size-8 rounded-full object-cover" />{t.label}</span>)}
-                </div>
-              ))}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5 lg:grid-cols-2" role="tablist" aria-label="Kinds of shop">
+                {SHOP_TYPES.map((t, i) => {
+                  const on = i === shopIndex;
+                  return (
+                    <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => setShopIndex(i)} onFocus={() => setShopIndex(i)}
+                      className={`group flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition duration-300 sm:flex-col sm:text-center lg:flex-row lg:text-left ${on ? 'border-[var(--lp-brand)] bg-white' : 'border-transparent bg-[#fafafc] opacity-55 hover:opacity-100'}`}>
+                      <span className={`grid size-11 shrink-0 place-items-center rounded-xl transition duration-300 ${on ? 'bg-[var(--lp-brand-soft)]' : 'bg-white grayscale group-hover:grayscale-0'}`}><ShopArt id={t.id} className="size-8" /></span>
+                      <span className={`text-[14px] font-semibold ${on ? 'text-[var(--lp-brand)]' : ''}`}>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <a className="lp-ghost lp-reveal mt-10" href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`My ${APP_NAME} story`)}`}>Using {APP_NAME}? Tell us your story</a>
           </div>
         </section>
 
@@ -553,7 +531,7 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-6 text-[14px]">
-            <nav aria-label="Product" className="flex flex-col gap-2.5"><p className="lp-label m-0 mb-1 !text-white/40">Product</p>{NAV_LINKS.map((l) => <a key={l.href} href={l.href} className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">{l.label}</a>)}</nav>
+            <nav aria-label="Product" className="flex flex-col gap-2.5"><p className="lp-label m-0 mb-1 !text-white/40">Product</p>{NAV_LINKS.map((l) => <NavLink key={l.href} href={l.href} className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">{l.label}</NavLink>)}</nav>
             <nav aria-label="Account" className="flex flex-col gap-2.5"><p className="lp-label m-0 mb-1 !text-white/40">Account</p>
               <Link to="/signup" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Start free</Link><Link to="/login" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Sign in</Link><Link to="/forgot-password" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Reset password</Link></nav>
             <nav aria-label="Company" className="flex flex-col gap-2.5"><p className="lp-label m-0 mb-1 !text-white/40">Company</p>

@@ -90,6 +90,7 @@ const SupportPage = lazyPage('./pages/SupportPage');
 const KitchenPage = lazyPage('./pages/restaurant/KitchenPage');
 const ExpiryAlertsPage = lazyPage('./pages/pharmacy/ExpiryAlertsPage');
 const LandingPage = lazyPage('./pages/landing/LandingPage');
+const DemoPage = lazyPage('./pages/landing/DemoPage');
 const WorkspaceSelectionPage = lazyPage('./pages/WorkspaceSelectionPage');
 const OverviewArea = lazyPage('./pages/platform/areas/OverviewArea');
 const BusinessesArea = lazyPage('./pages/platform/areas/BusinessesArea');
@@ -163,6 +164,8 @@ export default function App() {
       {/* Public legal pages linked from the landing page footer */}
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />
+      {/* The sample sell screen, linked from the landing page */}
+      <Route path="/demo" element={<DemoPage />} />
 
       <Route element={<OnboardingRoute />}>
         <Route path="/onboarding" element={<OnboardingPage />} />
