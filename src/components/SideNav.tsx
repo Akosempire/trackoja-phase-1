@@ -9,7 +9,8 @@ import { ArrowLeftIcon, LogoutIcon, SupportIcon, MoonIcon, ScanIcon, SalesIcon, 
 import { readTheme, saveTheme, type ThemePreference } from './ThemeSelect';
 import { ThemeToggle } from './ThemeToggle';
 import { readTextSize, saveTextSize, TEXT_SIZES, type TextSize } from './TextSizeSelect';
-import { APP_MARK, APP_NAME } from '../config/brand';
+import { APP_NAME } from '../config/brand';
+import { BrandMark } from './BrandMark';
 import { NAV_GROUPS } from '../utils/merchant-experience';
 import { cn } from './kit';
 
@@ -78,7 +79,7 @@ export function SideNav({ onLogout, mobile = false, onClose }: SideNavProps) {
     >
       {mobile && (
         <div className="flex h-16 shrink-0 items-center gap-2.5 px-4">
-          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-brand font-mono text-[13px] font-medium text-white" aria-label={APP_NAME}>{APP_MARK}</span>
+          <BrandMark className="size-7" title={APP_NAME} />
           <span className="flex-1 truncate text-[14px] font-medium text-ink">{APP_NAME}</span>
           <button type="button" className="inline-flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-hover" onClick={onClose} aria-label="Close navigation"><ArrowLeftIcon width={18} height={18} /></button>
         </div>

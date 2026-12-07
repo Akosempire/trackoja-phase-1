@@ -9,7 +9,8 @@ import { PageLoader } from '../../components/ui/PageLoader';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { BrandLockup } from '../../components/AuthLayout';
 import { Card, Pill, cn } from '../../components/kit';
-import { APP_MARK, APP_NAME } from '../../config/brand';
+import { APP_NAME } from '../../config/brand';
+import { BrandMark } from '../../components/BrandMark';
 import { useToast } from '../../components/ui/Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { BUSINESS_CATEGORIES, type BusinessCategory } from '../../config/businessModules';
@@ -281,7 +282,7 @@ export default function OnboardingPage() {
 
         {step === 'welcome' && (
           <Card className="px-6 py-8 text-center sm:px-10 sm:py-12">
-            <span aria-hidden="true" className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-brand text-2xl font-bold text-white">{APP_MARK}</span>
+            <BrandMark className="mx-auto size-14" />
             <p className="m-0 mt-6 text-[13px] font-medium text-ink-3">{APP_NAME}</p>
             <h1 className="m-0 mt-1 text-ink font-serif font-normal tracking-[-0.01em] text-[30px] leading-[36px] sm:text-[40px] sm:leading-[48px] text-balance">Welcome to {APP_NAME}</h1>
             <p className="m-0 mx-auto mt-2 max-w-[420px] text-sm leading-[22px] text-ink-2">Set up your business, choose your plan, and start working. Once your business is created, you can leave and continue later.</p>

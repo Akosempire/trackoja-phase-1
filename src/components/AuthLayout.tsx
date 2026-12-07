@@ -3,16 +3,17 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Tick02Icon } from '@hugeicons/core-free-icons';
 import { ThemeSelect } from './ThemeSelect';
 import { InstallAppAction } from './InstallAppAction';
-import { APP_MARK, APP_NAME } from '../config/brand';
+import { APP_NAME } from '../config/brand';
+import { BrandMark } from './BrandMark';
 import { btn, cn } from './kit';
+import shopImage from '../assets/auth-shop.webp';
 
 /** Square brand mark plus product name. Shared by the auth, welcome, onboarding and landing screens. */
-export function BrandLockup({ size = 'md', className }: { size?: 'sm' | 'md'; className?: string }) {
+export function BrandLockup({ size = 'md', className, onDark = false }: { size?: 'sm' | 'md'; className?: string; onDark?: boolean }) {
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
-      <span aria-hidden="true" className={cn('inline-flex shrink-0 items-center justify-center rounded-lg bg-brand font-bold text-white',
-        size === 'md' ? 'size-9 text-[17px]' : 'size-8 text-[15px]')}>{APP_MARK}</span>
-      <span className={cn('font-semibold tracking-tight text-ink', size === 'md' ? 'text-[18px]' : 'text-[16px]')}>{APP_NAME}</span>
+      <BrandMark className={size === 'md' ? 'size-9' : 'size-8'} />
+      <span className={cn('font-semibold tracking-tight', onDark ? 'text-white' : 'text-ink', size === 'md' ? 'text-[18px]' : 'text-[16px]')}>{APP_NAME}</span>
     </span>
   );
 }
@@ -44,26 +45,26 @@ export function AuthFrame({ children, panel = true }: { children: ReactNode; pan
   return (
     <div className={cn('min-h-dvh bg-canvas text-ink', panel && 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]')}>
       {panel && (
-        <aside className="sticky top-0 hidden h-dvh flex-col justify-between border-r border-line bg-surface px-12 py-10 lg:flex xl:px-16">
-          <BrandLockup />
-          <div className="max-w-[460px]">
-            <h2 className="m-0 text-[32px] font-semibold leading-10 tracking-tight text-ink">The simple way to run your shop.</h2>
-            <p className="m-0 mt-3 text-[15px] leading-6 text-ink-2">Sales, stock and staff in one place, on the phone you already use.</p>
-            <ul className="m-0 mt-8 list-none space-y-5 p-0">
+        <aside className="sticky top-0 hidden h-dvh flex-col overflow-hidden border-r border-white/10 bg-[#050608] px-12 py-10 text-white lg:flex xl:px-16">
+          <BrandLockup onDark />
+          {/* the shop: same striped awning as the logo */}
+          <div className="relative flex min-h-0 flex-1 items-center justify-center py-6">
+            <div aria-hidden="true" className="absolute inset-x-8 top-1/2 h-2/3 -translate-y-1/2 rounded-full bg-[#4a52e0]/25 blur-3xl" />
+            <img src={shopImage} alt="" className="relative max-h-full w-full max-w-[520px] object-contain mix-blend-lighten" />
+          </div>
+          <div className="max-w-[480px]">
+            <h2 className="m-0 font-serif text-[36px] font-normal leading-[42px] tracking-[-0.01em] text-white">The simple way to run your shop.</h2>
+            <p className="m-0 mt-3 text-[15px] leading-6 text-white/70">Sales, stock and staff in one place, on the phone you already use.</p>
+            <ul className="m-0 mt-6 flex list-none flex-wrap gap-2 p-0">
               {PROMISES.map(item => (
-                <li key={item.title} className="flex gap-3">
-                  <span aria-hidden="true" className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
-                    <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={2} />
-                  </span>
-                  <span>
-                    <span className="block text-[14px] font-medium text-ink">{item.title}</span>
-                    <span className="mt-0.5 block text-sm leading-5 text-ink-2">{item.body}</span>
-                  </span>
+                <li key={item.title} title={item.body} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[13px] text-white/85">
+                  <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} className="text-[#f5a524]" aria-hidden="true" />
+                  {item.title}
                 </li>
               ))}
             </ul>
           </div>
-          <p className="m-0 text-[13px] text-ink-3">Built for small shops and growing businesses.</p>
+          <p className="m-0 mt-8 text-[13px] text-white/45">Built for small shops and growing businesses.</p>
         </aside>
       )}
       <div className="flex min-h-dvh min-w-0 flex-col items-center px-4 py-8 sm:px-6 sm:py-12">

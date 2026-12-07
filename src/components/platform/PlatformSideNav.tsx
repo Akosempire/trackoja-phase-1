@@ -13,7 +13,8 @@ import { usePlatform } from './PlatformContext';
 import { EnvironmentMarker } from './EnvironmentBadge';
 import { ArrowLeftIcon, HomeIcon, LogoutIcon, SidebarIcon, DownloadIcon } from '../icons';
 import { InstallAppAction } from '../InstallAppAction';
-import { APP_MARK, APP_NAME } from '../../config/brand';
+import { APP_NAME } from '../../config/brand';
+import { BrandMark } from '../BrandMark';
 import { cn } from '../kit';
 
 interface PlatformSideNavProps {
@@ -91,9 +92,7 @@ export function PlatformSideNav({ mobile = false, onClose, onLogout, loggingOut 
       aria-label="Platform administration"
     >
       <div className={cn('flex h-16 shrink-0 items-center gap-2.5 px-4', compact && 'justify-center px-0')}>
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink text-[15px] font-bold text-surface" aria-label={`${APP_NAME} Platform`}>
-          {APP_MARK}
-        </span>
+        <BrandMark className="size-8" title={`${APP_NAME} Platform`} />
         {!compact && (
           <span className="min-w-0 flex-1 leading-tight">
             <span className="block truncate text-[14px] font-medium text-ink">{APP_NAME}</span>

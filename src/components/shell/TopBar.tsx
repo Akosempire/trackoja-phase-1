@@ -2,7 +2,8 @@
 // switchers ("Ada Obi / Ikeja branch"), then search, theme and account on the right.
 import { Children, type ReactNode } from 'react';
 import { Link } from '../../routes/nav';
-import { APP_MARK, APP_NAME } from '../../config/brand';
+import { APP_NAME } from '../../config/brand';
+import { BrandMark } from '../BrandMark';
 import { MenuIcon } from '../icons';
 
 export function TopBar({ home, crumbs, right, onMenu, menuOpen, menuControls, className = 'flex' }: {
@@ -23,8 +24,8 @@ export function TopBar({ home, crumbs, right, onMenu, menuOpen, menuControls, cl
           <MenuIcon width={18} height={18} />
         </button>
       )}
-      <Link to={home} aria-label={`${APP_NAME} home`} className="mr-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-brand font-mono text-[12px] font-medium text-white no-underline">
-        {APP_MARK}
+      <Link to={home} aria-label={`${APP_NAME} home`} className="mr-0.5 inline-flex shrink-0 no-underline">
+        <BrandMark className="size-6" />
       </Link>
       {Children.toArray(crumbs).filter(Boolean).map((crumb, i) => (
         <span key={i} className={i > 0 ? 'hidden min-w-0 items-center sm:flex' : 'flex min-w-0 items-center'}>
