@@ -9,6 +9,12 @@ import { ALL_RPCS } from '../rpc/index';
 
 registerRpcs(ALL_RPCS);
 
+/**
+ * Calls anyone may make without signing in: the landing page shows the price
+ * list and whether there's a free trial to visitors. Nothing private in either.
+ */
+export const PUBLIC_RPCS = new Set(['list_published_plan_versions', 'get_billing_availability']);
+
 /** SQLite's own errors, in the words the app's errorMessage() already knows */
 export function friendlySql(message: string): { message: string; code: string; status: number } | null {
   if (/UNIQUE constraint failed/i.test(message)) return { message: 'duplicate key value violates unique constraint', code: '23505', status: 409 };
@@ -33,7 +39,7 @@ export async function handleData(req: Request, path: string, db: D1Database, aut
     }
     const rpc = path.match(/^rpc\/([a-z0-9_]+)$/);
     if (rpc) {
-      if (!me) return json({ message: 'You were signed out. Sign in again to continue.', code: 'PGRST301' }, 401);
+      if (!me && !PUBLIC_RPCS.has(rpc[1])) return json({ message: 'You were signed out. Sign in again to continue.', code: 'PGRST301' }, 401);
       return json({ data: await runRpc(access, rpc[1], await readJson(req)) });
     }
     return json({ message: 'Not found' }, 404);
