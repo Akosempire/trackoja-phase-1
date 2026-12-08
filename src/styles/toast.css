@@ -4,12 +4,13 @@
 .toast-viewport {
   position: fixed;
   z-index: var(--z-tooltip);
+  /* Phones: across the top, below the notch or status bar. */
   left: var(--space-16);
   right: var(--space-16);
-  /* Clears the mobile bottom navigation, which the toast must not cover. */
-  bottom: calc(var(--space-16) + 64px);
+  top: calc(env(safe-area-inset-top, 0px) + var(--space-12));
   display: flex;
-  flex-direction: column;
+  /* the newest toast sits nearest the top edge */
+  flex-direction: column-reverse;
   gap: var(--space-8);
   pointer-events: none;
 }
@@ -35,7 +36,7 @@
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(-8px);
   }
   to {
     opacity: 1;
@@ -170,11 +171,14 @@
 }
 
 @media (min-width: 601px) {
+  /* Computers and tablets: top middle. */
   .toast-viewport {
-    left: auto;
-    right: var(--space-24);
-    bottom: var(--space-24);
-    width: 360px;
+    left: 50%;
+    right: auto;
+    top: var(--space-16);
+    width: 400px;
+    max-width: calc(100vw - 2 * var(--space-16));
+    transform: translateX(-50%);
   }
 }
 
