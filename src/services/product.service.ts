@@ -55,6 +55,22 @@ export class ProductService {
   }
 
   /**
+   * Add a product from the register. People who can add products just add it;
+   * a cashier passes the approval a manager or the owner gave with their PIN.
+   */
+  static async quickAdd(storeId: string, input: { name: string; price: number; quantity: number; barcode?: string | null }, approvalId?: string | null): Promise<Product> {
+    markCatalogStale();
+    const { data, error } = await supabase.rpc('quick_add_product', {
+      p_store_id: storeId, p_name: input.name, p_price: input.price, p_quantity: input.quantity,
+      p_barcode: input.barcode || null, p_approval_id: approvalId ?? null,
+    });
+    if (error) throw error;
+    const id = (Array.isArray(data) ? data[0] : data)?.id as string | undefined;
+    if (!id) throw new Error("The product wasn't added. Try again.");
+    return this.getProduct(id);
+  }
+
+  /**
    * Create many products in a single insert (used by bulk import)
    */
   static async bulkCreateProducts(

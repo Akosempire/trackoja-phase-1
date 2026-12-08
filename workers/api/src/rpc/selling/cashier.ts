@@ -6,9 +6,9 @@ import { consumeApproval, fail, isActiveMember, memberHasPermission, personName,
 import { hashPin, verifyPin } from './pinhash';
 
 const OBVIOUS = new Set(['0000', '1111', '1234', '000000', '123456', '111111', '12345']);
-const OVERRIDE_ACTIONS = ['void', 'refund', 'discount', 'price_override', 'remove_after_payment', 'open_drawer', 'exit_register', 'wholesale'];
+const OVERRIDE_ACTIONS = ['void', 'refund', 'discount', 'price_override', 'remove_after_payment', 'open_drawer', 'exit_register', 'wholesale', 'add_product'];
 /** _override_permission */
-const overridePermission = (action: string) => (action === 'void' ? 'sales:void' : action === 'refund' ? 'sales:refund' : 'sales:override');
+const overridePermission = (action: string) => (action === 'void' ? 'sales:void' : action === 'refund' ? 'sales:refund' : action === 'add_product' ? 'product:create' : 'sales:override');
 
 async function roleName(a: Access, storeId: string, userId: string, activeOnly: boolean): Promise<string | null> {
   const r = await one<{ name: string }>(a.db, `SELECT r.name FROM store_members m JOIN roles r ON r.id = m.role_id

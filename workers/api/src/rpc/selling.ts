@@ -6,6 +6,7 @@ import type { RpcHandler } from '../data/rpc';
 import { allocateLotsForSale, createSale } from './selling/sale';
 import { processRefund, processRefundWithPin, voidSale, voidSaleWithPin } from './selling/reverse';
 import { clearCashier, clearStaffPin, currentCashier, identifyCashier, requestManagerOverride, setStaffPin, staffPinStatus } from './selling/cashier';
+import { quickAddProduct } from './selling/quickAdd';
 import { getProductCosts, listPendingSalePayments, listRecentRefunds, saleCashierName, setProductFavourite, verifySalePayment } from './selling/misc';
 
 // for other areas that move stock or take lot stock the way selling does
@@ -24,6 +25,7 @@ export const rpcs: Record<string, RpcHandler> = {
   list_recent_refunds: listRecentRefunds,
   sale_cashier_name: saleCashierName,
   request_manager_override: requestManagerOverride,
+  quick_add_product: quickAddProduct,
   set_staff_pin: setStaffPin,
   clear_staff_pin: clearStaffPin,
   staff_pin_status: staffPinStatus,

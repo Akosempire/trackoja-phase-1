@@ -13,7 +13,9 @@ import { fail, fullName, nowOf, pgTrim, text } from './common';
 // ---------- encryption ----------
 
 let encryptionSecret: string | null = null;
-let cachedKey: { secret: string; key: Promise<CryptoKey> } | null = null;
+// only a finished key is kept between requests: on Workers a promise started by one
+// request can't be awaited by another (it never settles once that request ends)
+let cachedKey: { secret: string; key: CryptoKey } | null = null;
 
 /** The Worker calls this with env.KEYS_ENCRYPTION_KEY before handling a request */
 export function setKeysEncryptionKey(secret: string | null | undefined) {
@@ -25,14 +27,12 @@ const dec = new TextDecoder();
 
 function aesKey(): Promise<CryptoKey> | null {
   if (!encryptionSecret) return null;
-  if (cachedKey?.secret !== encryptionSecret) {
-    const secret = encryptionSecret;
-    // any length of secret works: its SHA-256 is the 256-bit AES key
-    const key = crypto.subtle.digest('SHA-256', enc.encode(secret))
-      .then((raw) => crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']));
-    cachedKey = { secret, key };
-  }
-  return cachedKey.key;
+  const secret = encryptionSecret;
+  if (cachedKey?.secret === secret) return Promise.resolve(cachedKey.key);
+  // any length of secret works: its SHA-256 is the 256-bit AES key
+  return crypto.subtle.digest('SHA-256', enc.encode(secret))
+    .then((raw) => crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']))
+    .then((key) => { cachedKey = { secret, key }; return key; });
 }
 
 const toB64 = (b: Uint8Array) => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); };

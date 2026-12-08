@@ -56,3 +56,19 @@ describe('dashboard keys', () => {
     warn.mockRestore();
   });
 });
+
+describe('dashboard keys on Cloudflare (D1)', () => {
+  it("a request never waits on another request's read", async () => {
+    const { readDashboardKeysWith } = await import('../supabase/functions/_shared/env.ts');
+    resetEnvForTests();
+    // the first request's read never finishes (that request ended)
+    readDashboardKeysWith(() => new Promise(() => {}));
+    void loadDashboardKeys(fetch, 2_000_000);
+    // the next request brings its own reader and gets its keys
+    readDashboardKeysWith(async () => ({ BREVO_API_KEY: 'xkeysib-test' }));
+    await loadDashboardKeys(fetch, 2_000_001);
+    expect(env('BREVO_API_KEY')).toBe('xkeysib-test');
+    readDashboardKeysWith(null);
+    resetEnvForTests();
+  });
+});

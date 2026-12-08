@@ -54,6 +54,7 @@ import { payToOf, receiptMessage, whatsappLink } from '../../utils/whatsapp';
 import type { ActingCashier } from '../../services/cashier.service';
 import type { OverrideAction, OverrideApproval } from '../../services/override.service';
 import { ManagerPinDialog } from '../../components/register/ManagerPinDialog';
+import { QuickAddDialog, type QuickAddValues } from '../../components/register/QuickAddDialog';
 import { HeldListDialog, HoldDialog, useHeld } from '../../components/register/HeldDialogs';
 import { ShortcutsDialog } from '../../components/register/ShortcutsDialog';
 import { TillOpenCard } from '../../components/register/TillOpenCard';
@@ -247,6 +248,11 @@ export default function CheckoutPage() {
   const cashierSession = Boolean(acting) || !isManagerRole;
   const canPin = hasPermission('product:update');
   const canAdjust = hasPermission('inventory:adjust');
+  const canAddProduct = hasPermission('product:create');
+  // adding a product without leaving the sale; a cashier gets a manager's or the owner's PIN first
+  const [quickAdd, setQuickAdd] = useState<{ barcode: string; name: string } | null>(null);
+  const [quickBusy, setQuickBusy] = useState(false);
+  const [quickError, setQuickError] = useState<string | null>(null);
   const tillBlocked = till.loaded && till.required && !till.open;
 
   // ---- focus: the search is always ready for the scanner ----
@@ -387,6 +393,35 @@ export default function CheckoutPage() {
   const needOverride = (action: OverrideAction, reason: string, then: (a: OverrideApproval | null) => void, context: Record<string, unknown> = {}) => {
     if (!cashierSession || !storeId) { then(null); return; }
     setOverride({ action, reason, context, then: (a) => { setOverride(null); then(a); focusSearch(); } });
+  };
+
+  const openQuickAdd = (barcode = '', name = '') => { setQuickError(null); setQuickAdd({ barcode, name }); };
+
+  const saveQuickAdd = async (values: QuickAddValues, approval: OverrideApproval | null) => {
+    if (!storeId) return;
+    setQuickBusy(true);
+    setQuickError(null);
+    try {
+      const product = await ProductService.quickAdd(storeId, values, approval?.approvalId);
+      setProducts((all) => [product, ...all.filter((x) => x.id !== product.id)]);
+      setQuickAdd(null);
+      setNotice(null);
+      setSearch('');
+      toast.success('Product added', { description: approval ? `Approved by ${approval.approverName}` : `${product.name} is on this sale.` });
+      addToCart(product);
+      focusSearch();
+    } catch (cause) {
+      setQuickError(errorMessage(cause, 'add the product'));
+    } finally { setQuickBusy(false); }
+  };
+
+  const submitQuickAdd = (values: QuickAddValues) => {
+    if (canAddProduct) { void saveQuickAdd(values, null); return; }
+    setOverride({
+      action: 'add_product', reason: `A manager or the owner approves adding ${values.name} at ${formatMoney(values.price)}.`,
+      context: { name: values.name, price: values.price, quantity: values.quantity },
+      then: (a) => { setOverride(null); if (a) void saveQuickAdd(values, a); },
+    });
   };
 
   // ---- cart actions ----
@@ -990,7 +1025,7 @@ export default function CheckoutPage() {
             {notice?.kind === 'unknown' && (
               <p className="m-0 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger" role="alert">
                 <span>No product with code <strong className="font-mono">{notice.code.length > 24 ? `${notice.code.slice(0, 24)}…` : notice.code}</strong></span>
-                {hasPermission('product:create') && <Link to={`/inventory/products/new?pick=1&barcode=${encodeURIComponent(notice.code)}`} className="tap font-semibold text-danger underline">Add product</Link>}
+                <button type="button" onClick={() => openQuickAdd(notice.code)} className="tap font-semibold text-danger underline">Add product</button>
               </p>
             )}
             {notice?.kind === 'oos' && (
@@ -1061,7 +1096,9 @@ export default function CheckoutPage() {
               <Empty
                 title={products.length === 0 ? `No ${config.productLabel.toLowerCase()} yet` : categoryId === FAVOURITES ? 'No favourites yet' : 'No matching products'}
                 body={products.length === 0 ? 'Add your first item to start taking sales.' : categoryId === FAVOURITES ? (canPin ? 'Choose favourites in the ⋯ menu, then tap ☆ on a product.' : 'A manager can pin quick-sell items here.') : 'Change the search or category and try again.'}
-                action={products.length === 0 && hasPermission('product:create') ? <Button variant="outline" onClick={() => navigate('/inventory/products/new')}>Add {config.productLabel.toLowerCase()}</Button> : undefined}
+                action={products.length === 0 || (search.trim() && categoryId !== FAVOURITES)
+                  ? <Button variant="outline" onClick={() => { const q = search.trim(); openQuickAdd(/^\d{6,}$/.test(q) ? q : '', /^\d{6,}$/.test(q) ? '' : q); }}>Add {products.length === 0 ? config.productLabel.toLowerCase() : `“${search.trim().slice(0, 30)}”`}</Button>
+                  : undefined}
               />
             </div>
           ) : view === 'list' ? (
@@ -1519,6 +1556,8 @@ export default function CheckoutPage() {
           <Dialog open={tillOpen} onClose={() => { setTillOpen(false); focusSearch(); }} title="Open the till" description="Count the cash in the drawer to start the day.">
             <TillOpenCard storeId={storeId} onOpened={(t) => { setTill((s) => ({ ...s, open: t })); setTillOpen(false); toast.success('Till open'); focusSearch(); }} />
           </Dialog>
+          <QuickAddDialog open={quickAdd != null} barcode={quickAdd?.barcode ?? ''} name={quickAdd?.name ?? ''} needsApproval={!canAddProduct}
+            busy={quickBusy} error={quickError} onClose={() => { setQuickAdd(null); focusSearch(); }} onSubmit={submitQuickAdd} />
           {override && <ManagerPinDialog open storeId={storeId} action={override.action} reason={override.reason} context={override.context} onClose={() => { setOverride(null); focusSearch(); }} onApproved={override.then} />}
         </>
       )}

@@ -42,10 +42,11 @@ export function env(name: string): string | undefined {
  */
 export function loadDashboardKeys(fetcher: typeof fetch = fetch, now = Date.now()): Promise<void> {
   if (now - loadedAt < DASHBOARD_KEYS_TTL_MS) return Promise.resolve();
-  if (loading) return loading;
   if (keysReader) {
+    // Cloudflare: each request reads for itself. A read started by another
+    // request is never shared, since it can't settle once that request ends.
     const read = keysReader;
-    loading = (async () => {
+    return (async () => {
       try {
         const data = await read();
         const next: Record<string, string> = {};
@@ -55,11 +56,10 @@ export function loadDashboardKeys(fetcher: typeof fetch = fetch, now = Date.now(
         console.warn('dashboard keys not loaded', err instanceof Error ? err.message : 'unknown error');
       } finally {
         loadedAt = now;
-        loading = null;
       }
     })();
-    return loading;
   }
+  if (loading) return loading;
   const url = hostEnv('SUPABASE_URL');
   const service = hostEnv('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !service) return Promise.resolve();
@@ -95,7 +95,10 @@ export function loadDashboardKeys(fetcher: typeof fetch = fetch, now = Date.now(
 let keysReader: (() => Promise<Record<string, string>>) | null = null;
 /** On Cloudflare the keys come from D1 (encrypted there), not Supabase Vault */
 export function readDashboardKeysWith(reader: (() => Promise<Record<string, string>>) | null) {
-  if (reader !== keysReader) { keysReader = reader; loadedAt = 0; }
+  // a new reader comes with every request (it holds that request's database);
+  // only switching between D1 and Supabase starts the cache again
+  if ((reader == null) !== (keysReader == null)) loadedAt = 0;
+  keysReader = reader;
 }
 
 /** For tests: forget everything loaded */
