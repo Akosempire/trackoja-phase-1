@@ -1,11 +1,31 @@
 // services/storage.service.ts
-// Product photos. With Cloudflare R2 set up (Edge secrets R2_*), the
-// media-upload-url function hands out a 10-minute signed upload link and the
-// browser uploads straight to R2. Without it, photos go to the public "media"
-// Supabase Storage bucket as before (database/012 and 054). Photos already
-// saved keep working either way: a product stores the full public URL.
+// Product photos. On Cloudflare the photo goes to our server (POST /media/upload),
+// which checks it and stores it in the trackoja-media R2 bucket; it is shown from
+// media.trackoja.cv. On the old Supabase backend: a signed R2 link from the
+// media-upload-url function, or the "media" Supabase Storage bucket. Photos
+// already saved keep working either way: a product stores the full public URL.
 
-import { supabase } from '../config/supabase';
+import { BACKEND, supabase } from '../config/supabase';
+
+const API = ((import.meta.env.VITE_FUNCTIONS_URL as string | undefined) ?? 'https://api.trackoja.cv').replace(/\/+$/, '');
+
+/** Cloudflare: send the photo to the server, which stores it and gives back its address */
+async function uploadThroughServer(storeId: string, file: File): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('You were signed out. Sign in again to continue.');
+  let res: Response;
+  try {
+    res = await fetch(`${API}/media/upload?store=${encodeURIComponent(storeId)}`, {
+      method: 'POST', body: file, headers: { 'Content-Type': file.type, Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new Error("The photo didn't upload. Check your connection and try again.");
+  }
+  const body = (await res.json().catch(() => null)) as { publicUrl?: string; message?: string } | null;
+  if (!res.ok || !body?.publicUrl) throw new Error(body?.message || "The photo didn't upload. Try again.");
+  return body.publicUrl;
+}
 
 const MEDIA_BUCKET = 'media';
 
@@ -38,6 +58,8 @@ export class StorageService {
   static async uploadProductImage(storeId: string, file: File): Promise<string> {
     if (!PRODUCT_IMAGE_ACCEPT.split(',').includes(file.type)) throw new Error('Use a JPG, PNG or WebP photo');
     if (file.size > PRODUCT_IMAGE_MAX_BYTES) throw new Error('The photo must be 5 MB or smaller');
+
+    if (BACKEND === 'cloudflare') return uploadThroughServer(storeId, file);
 
     const signed = await signedUpload(storeId, file);
     if (signed) {

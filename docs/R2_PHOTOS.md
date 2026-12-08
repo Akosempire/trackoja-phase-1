@@ -1,27 +1,23 @@
 # Product photos on Cloudflare R2
 
-The browser asks the `media-upload-url` Edge Function for a 10-minute signed
-upload link, then uploads the photo straight to the `trackoja-media` bucket. The
-R2 keys stay in Edge Function secrets. Until all five secrets are set, photos keep
-going to Supabase Storage as before. Photos already saved keep working.
+On Cloudflare (BACKEND=cloudflare) the app sends a product photo to the Worker
+(`POST https://api.trackoja.cv/media/upload?store=<id>`). The Worker checks the
+person may add or change products in that store, checks the file really is a
+JPG, PNG or WebP of 5 MB or less, and writes it into the `trackoja-media` bucket
+through its `MEDIA` binding (`workers/api/wrangler.toml`). No R2 access keys are
+needed. People see the photo at `https://media.trackoja.cv/products/<store>/<id>.<ext>`
+(the bucket's custom domain; `R2_PUBLIC_URL` overrides it).
 
-## Set up (once)
+Code: `workers/api/src/media.ts`, `src/services/storage.service.ts`.
+Tests: `tests/d1/media-upload.test.ts`.
 
-TrackOja's Supabase project → Edge Functions → Secrets → add:
+## Set up (done)
 
-| Name | Value |
-| --- | --- |
-| `R2_ACCOUNT_ID` | Cloudflare account ID (R2 overview, right side) |
-| `R2_BUCKET` | `trackoja-media` |
-| `R2_ACCESS_KEY_ID` | from the R2 API token (S3 credentials) |
-| `R2_SECRET_ACCESS_KEY` | from the R2 API token (S3 credentials) |
-| `R2_PUBLIC_URL` | `https://media.trackoja.cv` or the bucket's `https://pub-….r2.dev` URL |
+- Bucket `trackoja-media` (Western Europe), custom domain `media.trackoja.cv` active.
+- Worker binding `MEDIA` → `trackoja-media` (in wrangler.toml; applied by `npx wrangler deploy`).
 
-Then deploy: `npx supabase functions deploy media-upload-url`.
+## Old way (Supabase backend only)
 
-Bucket CORS must allow PUT from the app's address (trackoja.cv, and the Vercel
-address once it moves). Uploads: JPG, PNG or WebP, up to 5 MB, by people with
-product:create or product:update on the store.
-
-Rolling the R2 token later: create the new token, replace `R2_ACCESS_KEY_ID` and
-`R2_SECRET_ACCESS_KEY`, then delete the old token. No redeploy needed.
+The `media-upload-url` Edge Function hands out a 10-minute signed upload link,
+which needs `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. Not used on Cloudflare.
+Photos saved either way keep working: a product stores the full photo address.

@@ -21,6 +21,7 @@ import { json } from './src/http.ts';
 import { handleData } from './src/data/routes.ts';
 import { handleTrack } from './src/track.ts';
 import { handleSpeed } from './src/speed.ts';
+import { handleMediaUpload, type MediaBucket } from './src/media.ts';
 import { useMailer } from './src/mail.ts';
 import type { D1Database } from './src/db.ts';
 import { handler as dailyDigest } from '../../supabase/functions/daily-digest/index.ts';
@@ -162,7 +163,8 @@ async function route(req: Request, env: Record<string, unknown>): Promise<Respon
     const dataPath = pathname.match(/^\/rest\/v1\/(query|rpc\/[a-z0-9_]+)\/?$/);
     const trackPath = /^\/track\/?$/.test(pathname);
     const speedPath = /^\/speed\/?$/.test(pathname);
-    if (authPath || dataPath || trackPath || speedPath) {
+    const mediaPath = /^\/media\/upload\/?$/.test(pathname);
+    if (authPath || dataPath || trackPath || speedPath || mediaPath) {
       const db = env.DB as D1Database | undefined;
       const jwtSecret = env.AUTH_JWT_SECRET as string | undefined;
       const codePepper = env.AUTH_CODE_PEPPER as string | undefined;
@@ -171,6 +173,7 @@ async function route(req: Request, env: Record<string, unknown>): Promise<Respon
       const auth = createAuth({ db, jwtSecret, codePepper, mail: brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL')), ...googleDeps() });
       if (trackPath) return handleTrack(req, db, auth);
       if (speedPath) return handleSpeed(req, db, auth);
+      if (mediaPath) return handleMediaUpload(req, { db, auth, bucket: env.MEDIA as MediaBucket | undefined, publicUrl: setting('R2_PUBLIC_URL') });
       return authPath ? handleAuth(req, authPath[1], auth) : handleData(req, dataPath![1], db, auth);
     }
     const name = routeName(pathname);

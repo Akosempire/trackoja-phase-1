@@ -28,6 +28,12 @@ database_name = "trackoja"
 database_id = "51113e80-8f25-42f5-b70d-3403eee158ac"
 migrations_dir = "migrations"
 
+# Product photos: the Worker writes them straight into the bucket (no R2 access
+# keys needed); people see them at media.trackoja.cv, the bucket's own domain.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "trackoja-media"
+
 # Run the Worker next to its database (D1 is in Western Europe) instead of next to the visitor:
 # every call makes many small database trips, and each one is far shorter this way.
 # Run the Worker next to the D1 database (Western Europe). D1 has no Africa
