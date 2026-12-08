@@ -83,7 +83,7 @@ Object.defineProperty(supabase.functions, 'invoke', { configurable: true, value:
 const realRpc = supabase.rpc.bind(supabase);
 Object.defineProperty(supabase, 'rpc', { configurable: true, value: (fn: string, args?: unknown) => (fn === 'platform_moniepoint_health'
   ? Promise.resolve({ data: { liveConnections: 3, liveTransactionsToday: 12, liveFailedToday: 1, liveNeedsReconciliation: 0 }, error: null })
-  : fn === 'get_billing_availability' ? Promise.resolve({ data: { trial_enabled: true, trial_days: 14, payment_system: 'LIVE' }, error: null }) : realRpc(fn as never, args as never)) });
+  : fn === 'get_billing_availability' ? Promise.resolve({ data: { trial_enabled: true, trial_days: 14, payment_system: params.get('pay') ?? 'LIVE' }, error: null }) : realRpc(fn as never, args as never)) });
 
 // two-step sign-in: done already, or show setup / code screens
 const gate = params.get('gate');

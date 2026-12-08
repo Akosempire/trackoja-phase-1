@@ -14,6 +14,7 @@ import { IntegrationKeysService, isKeysNotSetUp, type IntegrationKeyStatus } fro
 import { errorDetail, errorMessage } from '../../utils/errors';
 import { formatDate } from '../../utils/format';
 import { LoadState } from './adminUi';
+import { PlatformAdminService } from '../../services/platformAdmin.service';
 
 interface GatewayStatus { gateway?: 'paystack' | 'bachs'; available: boolean; mode?: 'live' | 'test' | 'mock'; reason?: string }
 type Saved = Map<string, IntegrationKeyStatus>;
@@ -40,7 +41,7 @@ function Choice<T extends string>({ value, options, onPick, busy, label }: { val
 export default function AdminIntegrations() {
   const toast = useToast();
   const confirm = useConfirm();
-  const { billing } = useBillingAvailability();
+  const { billing, reload: reloadBilling } = useBillingAvailability();
   const [keys, setKeys] = useState<IntegrationKeyStatus[] | null>(null);
   const [keysError, setKeysError] = useState<string | null>(null);
   const [keysLoading, setKeysLoading] = useState(true);
@@ -72,6 +73,19 @@ export default function AdminIntegrations() {
     if (warning && !(await confirm({ title: 'Change how shops pay?', consequence: warning, confirmLabel: 'Change it' }))) return;
     setSwitching(true);
     try { await IntegrationKeysService.set(name, value); toast.success(done, { description: 'It reaches the server within a minute.' }); await loadKeys(); window.setTimeout(() => void loadGateway(), 60_000); }
+    catch (cause) { toast.error('Not changed', { description: errorDetail(cause) }); }
+    finally { setSwitching(false); }
+  };
+
+  /** The switch shops' Pay buttons follow: on (LIVE) or off (free trial only) */
+  const online = billing ? billing.paymentSystem === 'LIVE' : null;
+  const setOnline = async (on: boolean) => {
+    if (on && gateway && !gateway.available) { toast.error('Not switched on', { description: `The payment company isn’t ready yet: ${gateway.reason ?? 'a key is missing.'}` }); return; }
+    if (!(await confirm(on
+      ? { title: 'Let shops pay online?', consequence: `Shops see Pay buttons on the plan and billing pages and pay through ${company === 'paystack' ? 'Paystack' : 'Bachs'}${realMoney ? ', with real money' : ' in test mode'}.`, confirmLabel: 'Turn on' }
+      : { title: 'Stop online payments?', consequence: 'Shops can only start a free trial until you turn payments back on. Payments already made stay.', confirmLabel: 'Turn off', danger: true }))) return;
+    setSwitching(true);
+    try { await PlatformAdminService.setSetting('billing.payment_system', on ? 'LIVE' : 'DISABLED'); await reloadBilling(); toast.success(on ? 'Online payments on' : 'Online payments off'); }
     catch (cause) { toast.error('Not changed', { description: errorDetail(cause) }); }
     finally { setSwitching(false); }
   };
@@ -115,7 +129,15 @@ export default function AdminIntegrations() {
         <p className={cn('m-0 flex items-center gap-2 text-[15px]', gateway && !gateway.available ? 'text-warn-ink' : 'text-ink')}>
           <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', !gateway ? 'bg-line-strong' : !gateway.available ? 'bg-warn' : gateway.mode === 'live' ? 'bg-success' : 'bg-brand')} />{payLine}
         </p>
-        <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+        {online === false && (
+          <p className="m-0 mt-2 text-[13px] text-ink-2">Online payment is <strong className="font-medium text-ink">off</strong>, so shops only see “Start free trial”. Turn it on below to show the Pay buttons.</p>
+        )}
+        <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
+          <div>
+            <p className="label-mono m-0 mb-1.5">Online payment</p>
+            <Choice label="Online payment" value={online === null ? null : online ? 'on' : 'off'} busy={switching}
+              options={[{ id: 'on', label: 'On' }, { id: 'off', label: 'Off' }]} onPick={(v) => void setOnline(v === 'on')} />
+          </div>
           <div>
             <p className="label-mono m-0 mb-1.5">Payment company</p>
             <Choice label="Payment company" value={company} busy={switching} options={[{ id: 'bachs', label: 'Bachs' }, { id: 'paystack', label: 'Paystack' }]}

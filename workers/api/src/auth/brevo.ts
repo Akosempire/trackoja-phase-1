@@ -30,10 +30,14 @@ export class AuthError extends Error {
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+const SANS = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const SERIF = "Georgia,'Times New Roman',serif";
+
 /**
- * The six-digit code email: TrackOja's logo, the code large enough to read at a
- * glance, when it runs out, and what to do if it wasn't you. Tables and inline
- * styles only, so it looks the same in Gmail, Outlook and phone mail apps.
+ * The six-digit code email, in the landing page's look: the striped awning
+ * across the top, a serif heading, the code large in its own box, and the
+ * dark "Your shop, counted." footer. Tables and inline styles only, so it looks
+ * the same in Gmail, Outlook and phone mail apps.
  */
 export function codeEmail(code: string, purpose: 'signup' | 'recovery', to = '', appUrl = 'https://www.trackoja.cv'): Omit<Mail, 'to'> {
   const signup = purpose === 'signup';
@@ -44,31 +48,36 @@ export function codeEmail(code: string, purpose: 'signup' | 'recovery', to = '',
     ? 'Didn’t sign up? You can ignore this email. No account is made without the code.'
     : 'Didn’t ask for this? You can ignore this email. Your password stays the same.';
   const site = appUrl.replace(/\/+$/, '');
-  const text = `${heading}\n\nYour TrackOja code is ${code}. ${intro} It expires in 10 minutes.\n\n${notYou}\n\nTrackOja · ${site.replace(/^https?:\/\//, '')}`;
+  const host = site.replace(/^https?:\/\//, '');
+  const text = `${heading}\n\nYour TrackOja code is ${code}. ${intro} It expires in 10 minutes.\n\n${notYou} Never share this code with anyone.\n\nTrackOja · Your shop, counted. · ${host}`;
+  const link = (href: string, label: string) => `<a href="${href}" style="color:#c9ccf8;text-decoration:none;">${label}</a>`;
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(subject)}</title></head>
-<body style="margin:0;padding:0;background:#f6f5f2;">
+<body style="margin:0;padding:0;background:#f4f3ef;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your TrackOja code is ${code}. It expires in 10 minutes.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5f2;"><tr><td align="center" style="padding:32px 16px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">
-    <tr><td style="padding:0 4px 20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f3ef;"><tr><td align="center" style="padding:28px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e6e4de;border-radius:18px;overflow:hidden;">
+    <tr><td style="line-height:0;font-size:0;"><img src="${site}/email-awning.png" width="520" height="36" alt="" style="display:block;width:100%;height:auto;border:0;"></td></tr>
+    <tr><td style="padding:22px 28px 0;">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="vertical-align:middle;"><img src="${site}/email-logo.png" width="32" height="32" alt="" style="display:block;border:0;"></td>
-        <td style="vertical-align:middle;padding-left:10px;font:600 18px/1 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#17171c;letter-spacing:-0.2px;">TrackOja</td>
+        <td style="vertical-align:middle;"><img src="${site}/email-logo.png" width="28" height="28" alt="" style="display:block;border:0;"></td>
+        <td style="vertical-align:middle;padding-left:9px;font:600 16px/1 ${SANS};color:#0b0f1a;letter-spacing:-0.2px;">TrackOja</td>
       </tr></table>
     </td></tr>
-    <tr><td style="background:#ffffff;border:1px solid #e7e5e0;border-radius:16px;padding:28px 22px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-      <h1 style="margin:0 0 8px;font:600 22px/1.3 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#17171c;">${heading}</h1>
-      <p style="margin:0 0 24px;font-size:15px;line-height:1.55;color:#4b4b55;">${intro}</p>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#f0f1fe;border:1px solid #dcdffb;border-radius:12px;padding:20px 12px;">
-        <div style="font:700 32px/1 'SF Mono',Menlo,Consolas,'Courier New',monospace;letter-spacing:8px;white-space:nowrap;color:#2f36b8;padding-left:8px;">${code}</div>
-        <div style="margin-top:10px;font-size:13px;line-height:1.4;color:#6b6b76;">Expires in 10 minutes</div>
+    <tr><td style="padding:22px 28px 30px;font-family:${SANS};">
+      <h1 style="margin:0 0 10px;font:400 30px/1.1 ${SERIF};letter-spacing:-0.5px;color:#0b0f1a;">${heading}</h1>
+      <p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#4a5061;">${intro}</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#f3f4ff;border:1px solid #e0e2fd;border-radius:14px;padding:22px 12px 18px;">
+        <div style="font:700 32px/1 'SF Mono',Menlo,Consolas,'Courier New',monospace;letter-spacing:8px;white-space:nowrap;color:#343bb8;padding-left:8px;">${code}</div>
+        <div style="margin-top:12px;font:500 11px/1 ${SANS};letter-spacing:1.2px;text-transform:uppercase;color:#7b8091;">Expires in 10 minutes</div>
       </td></tr></table>
-      <p style="margin:24px 0 0;font-size:13px;line-height:1.55;color:#6b6b76;">${notYou} Never share this code with anyone, including people who say they work for TrackOja.</p>
+      <p style="margin:22px 0 0;font-size:13px;line-height:1.6;color:#7b8091;">${notYou} Never share this code with anyone, including people who say they work for TrackOja.</p>
     </td></tr>
-    <tr><td style="padding:20px 4px 0;font:12px/1.6 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#8a8a94;">
-      TrackOja · Sales, stock and staff in one place<br>
-      ${to ? `Sent to ${esc(to)} · ` : ''}<a href="${site}" style="color:#4a52e0;text-decoration:none;">${site.replace(/^https?:\/\//, '')}</a>
+    <tr><td style="background:#080c14;padding:26px 28px 24px;font-family:${SANS};">
+      <p style="margin:0;font:400 26px/1.1 ${SERIF};letter-spacing:-0.5px;color:#ffffff;">Your shop, <span style="color:#a3a8ff;">counted.</span></p>
+      <p style="margin:8px 0 18px;font-size:13px;line-height:1.55;color:rgba(255,255,255,0.6);">Sales, stock and staff in one place, on the phone you already have.</p>
+      <p style="margin:0;font-size:13px;line-height:1.6;">${link(`${site}/login`, 'Sign in')}<span style="color:rgba(255,255,255,0.25);"> &nbsp;·&nbsp; </span>${link(`${site}/privacy`, 'Privacy')}<span style="color:rgba(255,255,255,0.25);"> &nbsp;·&nbsp; </span>${link(site, esc(host))}</p>
+      ${to ? `<p style="margin:14px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,0.1);font-size:12px;line-height:1.5;color:rgba(255,255,255,0.45);">Sent to ${esc(to)} because it was used on TrackOja.</p>` : ''}
     </td></tr>
   </table>
 </td></tr></table>
