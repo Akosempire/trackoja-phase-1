@@ -86,7 +86,7 @@ export default function SalesHistoryPage() {
     setError(null);
     setSales([]);
     try {
-      setSales(await SaleService.getSales(storeId, { status: status || undefined }));
+      setSales(await SaleService.getSales(storeId, { status: status || undefined, withDetails: true }));
     } catch (err) {
       setError(errorMessage(err, 'load sales'));
     } finally {

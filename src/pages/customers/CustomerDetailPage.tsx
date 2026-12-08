@@ -130,7 +130,9 @@ export default function CustomerDetailPage() {
     );
   }
 
-  const remainingCredit = Math.max(customer.creditLimit - customer.balance, 0);
+  // money the customer has paid in beyond what they owe (a voided credit sale they'd paid for) is owed back to them
+  const owedToThem = customer.balance < 0 ? -customer.balance : 0;
+  const remainingCredit = Math.max(customer.creditLimit - Math.max(customer.balance, 0), 0);
   const label = 'mb-1.5 block text-[13px] font-medium text-ink-2';
   const when = (value: string) => new Date(value).toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const contact = [customer.phone, customer.email].filter(Boolean).join(' · ');
@@ -156,8 +158,10 @@ export default function CustomerDetailPage() {
       {error && <div className="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</div>}
 
       <section className="mb-4 grid grid-cols-2 gap-3 lg:mb-6 lg:grid-cols-4 lg:gap-4" aria-label="Account summary">
-        <Stat label="Balance owed" value={formatMoney(customer.balance)} tone={customer.balance > 0 ? 'warn' : undefined}
-          hint={customer.balance > 0 ? 'Unpaid credit sales' : 'All settled'} />
+        {owedToThem > 0
+          ? <Stat label="You owe them" value={formatMoney(owedToThem)} tone="warn" hint="Paid for a sale that was voided. Give it back or take it off their next credit sale." />
+          : <Stat label="Balance owed" value={formatMoney(customer.balance)} tone={customer.balance > 0 ? 'warn' : undefined}
+            hint={customer.balance > 0 ? 'Unpaid credit sales' : 'All settled'} />}
         <Stat label="Credit limit" value={formatMoney(customer.creditLimit)} hint={customer.creditLimit > 0 ? undefined : 'Credit is off'} />
         <Stat label="Remaining credit" value={formatMoney(remainingCredit)} tone={customer.creditLimit > 0 && remainingCredit === 0 ? 'danger' : undefined} />
         <Stat label="Loyalty points" value={customer.loyaltyPoints.toLocaleString()} />
@@ -237,7 +241,7 @@ export default function CustomerDetailPage() {
                       <p className={cn('m-0 text-sm font-semibold tabular-nums', t.amount >= 0 ? 'text-warn-ink' : 'text-success-ink')}>
                         {t.amount >= 0 ? '+' : '−'}{formatMoney(Math.abs(t.amount))}
                       </p>
-                      <p className="m-0 mt-0.5 text-xs tabular-nums text-ink-3">Balance {formatMoney(t.balanceAfter)}</p>
+                      <p className="m-0 mt-0.5 text-xs tabular-nums text-ink-3">{t.balanceAfter < 0 ? `You owe them ${formatMoney(-t.balanceAfter)}` : `Balance ${formatMoney(t.balanceAfter)}`}</p>
                     </div>
                   </li>
                 ))}

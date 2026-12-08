@@ -225,10 +225,11 @@ async function resolveEntry(a: Access): Promise<Row> {
   if (!product) throw new RpcError('TrackOja product is not configured');
   const now = nowOf(a);
 
-  const orgCount = Number((await one<{ n: number }>(a.db, `SELECT count(DISTINCT o.id) AS n ${MY_ORGS}`, [me]))?.n ?? 0);
-  let org = profile.current_org_id == null ? null
-    : (await one<{ id: string }>(a.db, `SELECT o.id FROM organizations o LEFT JOIN organization_members om ON om.org_id = o.id AND om.user_id = ?1
-        WHERE o.id = ?2 AND (o.owner_id = ?1 OR om.user_id = ?1)`, [me, profile.current_org_id]))?.id ?? null;
+  // how many businesses, and whether the current one is still yours, in one trip
+  const orgs = await one<{ n: number; current_ok: number }>(a.db, `SELECT count(DISTINCT o.id) AS n,
+      MAX(CASE WHEN o.id = ?2 THEN 1 ELSE 0 END) AS current_ok ${MY_ORGS}`, [me, profile.current_org_id ?? null]);
+  const orgCount = Number(orgs?.n ?? 0);
+  let org = profile.current_org_id != null && Number(orgs?.current_ok ?? 0) === 1 ? String(profile.current_org_id) : null;
 
   if (org == null && orgCount === 1) {
     org = (await one<{ id: string }>(a.db, `SELECT o.id ${MY_ORGS} ORDER BY o.created_at LIMIT 1`, [me]))?.id ?? null;
@@ -265,8 +266,11 @@ async function resolveEntry(a: Access): Promise<Row> {
     };
   }
 
-  let role = (await one<{ role: string | null }>(a.db, 'SELECT role FROM organization_members WHERE org_id = ? AND user_id = ?', [org, me]))?.role ?? null;
-  if (role == null && (await one(a.db, 'SELECT 1 AS ok FROM organizations WHERE id = ? AND owner_id = ?', [org, me]))) role = 'owner';
+  // the member role, or 'owner' for the business owner, in one trip
+  const roleRow = await one<{ role: string | null; is_owner: number }>(a.db, `SELECT
+      (SELECT role FROM organization_members WHERE org_id = ?1 AND user_id = ?2) AS role,
+      EXISTS (SELECT 1 FROM organizations WHERE id = ?1 AND owner_id = ?2) AS is_owner`, [org, me]);
+  const role = roleRow?.role ?? (Number(roleRow?.is_owner ?? 0) === 1 ? 'owner' : null);
 
   let store = (await one<{ store_id: string }>(a.db, `SELECT sm.store_id FROM store_members sm JOIN stores s ON s.id = sm.store_id
     WHERE sm.user_id = ? AND sm.status = 'active' AND s.org_id = ? ORDER BY sm.accepted_at NULLS LAST, sm.created_at LIMIT 1`, [me, org]))?.store_id ?? null;
@@ -282,7 +286,10 @@ async function resolveEntry(a: Access): Promise<Row> {
       OR EXISTS (SELECT 1 FROM store_members sm WHERE sm.store_id = s.id AND sm.user_id = ? AND sm.status = 'active'))`, [current, org, role, me]));
   }
   const finalStore = keep ? current : store;
-  await new Tx(a.db, me).sql('UPDATE users SET current_org_id = ?, current_store_id = ? WHERE id = ?', org, finalStore, me).run();
+  // write only when it changed (most sign-ins land where they were)
+  if (profile.current_org_id !== org || profile.current_store_id !== finalStore) {
+    await new Tx(a.db, me).sql('UPDATE users SET current_org_id = ?, current_store_id = ? WHERE id = ?', org, finalStore, me).run();
+  }
 
   const entitlement = await one<Row>(a.db, 'SELECT * FROM organization_products WHERE org_id = ? AND product_id = ?', [org, product]);
   let hasAccess = await entitlementHasAccess(a, org, product);

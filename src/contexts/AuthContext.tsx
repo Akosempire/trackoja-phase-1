@@ -25,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [entryLoading, setEntryLoading] = useState(!snapshot);
   const [entryError, setEntryError] = useState<string | null>(null);
   const sequence = useRef(0);
+  const restoring = useRef(false);
   const currentUser = useRef<User | null>(snapshot?.user ?? null);
   const resolved = useRef(Boolean(snapshot));
   const loadProfile = useCallback(async (next: User) => {
@@ -64,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const restoreSession = useCallback(async () => {
     const request = ++sequence.current;
+    restoring.current = true;
     if (!resolved.current) { setStatus('initializing'); setEntryLoading(true); }
     setEntryError(null);
     try {
@@ -75,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (request !== sequence.current) return;
       setStatus('recoverable_error'); setEntryLoading(false);
       setEntryError('We could not check your session. Check your connection and try again.');
-    }
+    } finally { if (request === sequence.current) restoring.current = false; }
   }, [loadProfile]);
   const refreshProfile = useCallback(async () => {
     if (currentUser.current) await loadProfile(currentUser.current); else await restoreSession();
@@ -94,6 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // SIGNED_IN also fires on focus. Token refresh is not a new login.
       if (!next || currentUser.current?.id === next.id) return;
+      // restoring the saved session loads this same person already: don't load them twice
+      if (restoring.current) return;
       timers.forEach(clearTimeout); timers.clear();
       // Leave Supabase's auth callback lock before starting any requests.
       const timer = setTimeout(() => { timers.delete(timer); if (active) void loadProfile(next); }, 0);

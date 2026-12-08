@@ -24,6 +24,8 @@ export interface SaleFilters {
   dateTo?: string;
   /** newest first; at most this many */
   limit?: number;
+  /** also each sale's item count, how it was paid and the customer's name (for the history list) */
+  withDetails?: boolean;
 }
 
 /** PostgREST could not find a function with these arguments (an older database) */
@@ -96,7 +98,7 @@ export class SaleService {
     try {
       let query = supabase
         .from('sales')
-        .select('*')
+        .select(filters?.withDetails ? '*, sale_items(quantity), sale_payments(method), customers(name)' : '*')
         .eq('store_id', storeId)
         .order('created_at', { ascending: false });
 
@@ -119,7 +121,15 @@ export class SaleService {
       const { data, error } = await query;
 
       if (error) throw error;
-      return data ? data.map((s) => this.mapSaleData(s)) : [];
+      return data ? data.map((s: any) => {
+        const sale = this.mapSaleData(s);
+        if (filters?.withDetails) {
+          sale.items = (s.sale_items ?? []).map((i: any) => ({ quantity: Number(i.quantity) }) as SaleItem);
+          sale.payments = (s.sale_payments ?? []).map((p: any) => ({ method: p.method }) as SalePayment);
+          if (!sale.customerName && s.customers?.name) sale.customerName = s.customers.name;
+        }
+        return sale;
+      }) : [];
     } catch (error) {
       console.error('Get sales error:', error);
       throw error;
