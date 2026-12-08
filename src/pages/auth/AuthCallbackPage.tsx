@@ -7,6 +7,7 @@ import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
 import { trackX } from '../../utils/x-pixel';
 import { btn } from '../../components/kit';
+import { LogoLoader } from '../../components/ui/LogoLoader';
 
 function parseHashError(): { code: string; description: string } | null {
   const hash = window.location.hash.slice(1);
@@ -152,11 +153,8 @@ export default function AuthCallbackPage() {
   }
 
   return (
-    <AuthLayout title="Checking your email link…" subtitle="This takes a few seconds.">
-      <div role="status" aria-label="Verifying" className="flex items-center gap-3 rounded-md bg-subtle px-4 py-3 text-sm text-ink-2">
-        <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-brand" />
-        This usually takes a few seconds.
-      </div>
+    <AuthLayout title="Signing you in…" subtitle="This takes a few seconds.">
+      <LogoLoader label="Signing you in" className="py-6" />
     </AuthLayout>
   );
 }

@@ -164,6 +164,8 @@
 .lp-burger span:last-child { transform: translateY(4px); left: 18px; }
 .lp-burger.open span:first-child { transform: rotate(45deg); }
 .lp-burger.open span:last-child { transform: rotate(-45deg); left: 14px; }
+/* the menu button is for phones and tablets only: this plain rule would otherwise beat lg:hidden */
+@media (min-width: 1024px) { .lp-burger:not(.open) { display: none; } }
 
 /* Buttons sit outside the layer so the global button reset does not flatten them; ! utilities still win. */
 .lp-cta { display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 8px 0 24px; border-radius: 999px; background: var(--lp-ink); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; border: 0; cursor: pointer; }

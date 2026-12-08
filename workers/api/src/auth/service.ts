@@ -82,7 +82,7 @@ export function createAuth(deps: AuthDeps) {
     await db.prepare('UPDATE auth_codes SET used_at = ? WHERE lower(email) = ? AND purpose = ? AND used_at IS NULL').bind(nowIso(now()), email, purpose).run();
     await db.prepare('INSERT INTO auth_codes (id, email, purpose, code_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(uuid(), email, purpose, await codeHash(email, purpose, code), nowIso(now() + CODE_TTL_MIN * 60_000), nowIso(now())).run();
-    await deps.mail({ to: email, ...codeEmail(code, purpose) });
+    await deps.mail({ to: email, ...codeEmail(code, purpose, email, deps.appUrl ? deps.appUrl.replace('://trackoja.cv', '://www.trackoja.cv') : undefined) });
   }
 
   /** Checks a code and uses it up. Wrong codes count toward the limit. */

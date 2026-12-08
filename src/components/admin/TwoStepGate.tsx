@@ -5,6 +5,7 @@
 // the way in, not the only lock.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { supabase } from '../../config/supabase';
+import { LogoLoader } from '../ui/LogoLoader';
 import { BrandMark } from '../BrandMark';
 import { Button } from '../ui/Button';
 import { inputClass } from '../kit';
@@ -81,7 +82,7 @@ function TwoStepScreen({ state, onDone, onRetry }: { state: State; onDone: () =>
       <div className="w-full max-w-[420px] rounded-xl border border-line bg-surface p-6 sm:p-8">
         <div className="flex items-center gap-2.5"><BrandMark className="size-8" /><span className="label-mono">Platform console</span></div>
 
-        {state.step === 'checking' && <p className="m-0 mt-6 text-[14px] text-ink-2" role="status">Checking your sign-in…</p>}
+        {state.step === 'checking' && <LogoLoader label="Checking your sign-in" showLabel className="mt-6" />}
 
         {state.step === 'unavailable' && (
           <>

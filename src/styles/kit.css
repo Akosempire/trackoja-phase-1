@@ -201,3 +201,10 @@
 .scan-line { top: 8%; animation: scan-line 2.2s ease-in-out infinite alternate; }
 @keyframes scan-line { to { top: 88%; } }
 @media (prefers-reduced-motion: reduce) { .scan-line { animation: none; top: 50%; } }
+
+/* the logo as a loader: the three bars rise in turn from the shelf, the awning shimmers */
+.brand-moving .brand-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: brand-bar 1.2s cubic-bezier(.4, 0, .2, 1) infinite; }
+.brand-moving .brand-stripe { animation: brand-stripe 1.2s ease-in-out infinite; }
+@keyframes brand-bar { 0%, 100% { transform: scaleY(.35); } 45%, 60% { transform: scaleY(1); } }
+@keyframes brand-stripe { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .brand-moving .brand-bar, .brand-moving .brand-stripe { animation: none; } }

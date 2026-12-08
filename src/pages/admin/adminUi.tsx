@@ -1,6 +1,7 @@
 // Small pieces shared by the /admin pages.
 import { useCallback, useEffect, useState } from 'react';
 import { Pill } from '../../components/kit';
+import { LogoLoader } from '../../components/ui/LogoLoader';
 import { humaniseToken } from '../../utils/format';
 import { errorMessage } from '../../utils/errors';
 
@@ -39,7 +40,7 @@ export function LoadState({ loading, error, onRetry }: { loading: boolean; error
       {error} <button type="button" className="ml-2 font-medium underline" onClick={onRetry}>Try again</button>
     </div>
   );
-  if (loading) return <p className="m-0 py-6 text-center text-[13px] text-ink-3" role="status">Loading…</p>;
+  if (loading) return <LogoLoader size="sm" className="py-6" />;
   return null;
 }
 

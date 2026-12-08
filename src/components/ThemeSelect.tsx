@@ -46,7 +46,7 @@ export function ThemeSelect() {
   }, [preference]);
   return (
     <div className="tl-theme flex flex-wrap items-center justify-between gap-2">
-      <span className="text-sm font-medium text-ink" id="appearance-label">Appearance</span>
+      <span className="sr-only" id="appearance-label">Light or dark screen</span>
       <div className="inline-flex gap-0.5 rounded-md bg-tray p-0.5" role="radiogroup" aria-labelledby="appearance-label">
         {([['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']] as const).map(([value, label]) => (
           <button key={value} type="button" role="radio" aria-checked={preference === value}
