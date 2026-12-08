@@ -68,3 +68,17 @@ export async function verifyJwt(token: string, secret: string, nowSec = Math.flo
     return claims;
   } catch { return null; }
 }
+
+/** PKCE: the S256 challenge for a verifier (base64url of its SHA-256) */
+export async function pkceChallenge(verifier: string): Promise<string> {
+  return b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(verifier))));
+}
+
+/** The claims inside a JWT, without checking its signature. Only for a token fetched straight from its issuer over HTTPS. */
+export function jwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return null;
+    return JSON.parse(new TextDecoder().decode(fromB64url(part))) as Record<string, unknown>;
+  } catch { return null; }
+}

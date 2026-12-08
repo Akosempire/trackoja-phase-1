@@ -4,7 +4,7 @@
 // shapes follow Supabase's so the app's sign-in screens keep working.
 import { type D1Database, nowIso, uuid } from '../db';
 import { AuthError, codeEmail, type Mailer } from './brevo';
-import { equalStrings, hashPassword, randomToken, sha256, signJwt, sixDigitCode, verifyJwt, verifyPassword, type AccessClaims } from './crypto';
+import { equalStrings, hashPassword, jwtPayload, pkceChallenge, randomToken, sha256, signJwt, sixDigitCode, verifyJwt, verifyPassword, type AccessClaims } from './crypto';
 
 export const ACCESS_TTL_SEC = 60 * 60; // 1 hour
 export const REFRESH_TTL_DAYS = 30;
@@ -14,6 +14,9 @@ export const CODES_PER_HOUR = 5;
 export const MIN_PASSWORD = 8;
 export const SIGN_IN_MAX_FAILURES = 10;
 export const SIGN_IN_LOCK_MIN = 15;
+/** How long a trip to Google may take, and how long the app has to collect its session afterwards */
+export const OAUTH_STATE_MIN = 10;
+export const HANDOFF_SEC = 120;
 
 export interface AuthDeps {
   db: D1Database;
@@ -22,12 +25,17 @@ export interface AuthDeps {
   codePepper: string;
   mail: Mailer;
   now?: () => number;
+  /** Google sign-in keys, read when needed so keys saved in the dashboard work at once */
+  google?: () => { clientId?: string; clientSecret?: string };
+  /** The app's address (APP_URL): Google sign-in only sends people back here */
+  appUrl?: string;
+  fetcher?: typeof fetch;
 }
 
 interface UserRow { id: string; email: string; password_hash: string | null; email_confirmed_at: string | null; user_meta: string; created_at: string; banned_until: string | null; last_sign_in_at: string | null; failed_sign_ins?: number; locked_until?: string | null }
 
 export interface PublicUser { id: string; email: string; email_confirmed_at: string | null; user_metadata: Record<string, unknown>; created_at: string; last_sign_in_at: string | null; role: 'authenticated'; aud: 'authenticated' }
-export interface Session { access_token: string; refresh_token: string; token_type: 'bearer'; expires_in: number; expires_at: number; user: PublicUser }
+export interface Session { access_token: string; refresh_token: string; token_type: 'bearer'; expires_in: number; expires_at: number; user: PublicUser & { app_metadata?: Record<string, unknown> } }
 
 const normEmail = (e: unknown) => String(e ?? '').trim().toLowerCase();
 const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
@@ -104,7 +112,117 @@ export function createAuth(deps: AuthDeps) {
     }
   }
 
+  // ---- Continue with Google (authorization code + PKCE)
+  const appOrigin = (() => { try { return new URL(deps.appUrl ?? 'https://trackoja.cv').origin; } catch { return 'https://trackoja.cv'; } })();
+  const allowedOrigins = new Set([appOrigin, appOrigin.replace('://www.', '://'), appOrigin.replace('://', '://www.')]);
+  /** Only back to the app's own /auth/callback */
+  function safeReturn(raw: unknown): string {
+    try {
+      const u = new URL(String(raw ?? ''));
+      if (allowedOrigins.has(u.origin) && u.pathname.replace(/\/+$/, '') === '/auth/callback') return `${u.origin}/auth/callback`;
+    } catch { /* fall through */ }
+    return `${appOrigin}/auth/callback`;
+  }
+  const withError = (to: string, code: string, message: string) => `${to}#error=${encodeURIComponent(code)}&error_code=${encodeURIComponent(code)}&error_description=${encodeURIComponent(message)}`;
+  function googleKeys() {
+    const k = deps.google?.() ?? {};
+    if (!k.clientId || !k.clientSecret) throw new AuthError('provider_disabled', 'Google sign-in is not set up yet. Use your email instead.', 400);
+    return { clientId: k.clientId, clientSecret: k.clientSecret };
+  }
+
   return {
+    /** Where to send the browser to start Google sign-in */
+    async googleStart(p: { redirectTo?: unknown; callbackUrl: string }): Promise<string> {
+      const back = safeReturn(p.redirectTo);
+      let keys: { clientId: string };
+      try { keys = googleKeys(); } catch (err) { return withError(back, 'provider_disabled', (err as Error).message); }
+      const state = randomToken();
+      const verifier = randomToken(48);
+      await db.prepare('INSERT INTO auth_oauth_states (id, state_hash, verifier, redirect_to, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(uuid(), await sha256(state), verifier, back, nowIso(now()), nowIso(now() + OAUTH_STATE_MIN * 60_000)).run();
+      const q = new URLSearchParams({
+        client_id: keys.clientId, redirect_uri: p.callbackUrl, response_type: 'code', scope: 'openid email profile',
+        state, code_challenge: await pkceChallenge(verifier), code_challenge_method: 'S256', prompt: 'select_account',
+      });
+      return `https://accounts.google.com/o/oauth2/v2/auth?${q.toString()}`;
+    },
+
+    /** Google sent the person back: check it, find or create the account, and return to the app with a one-time code */
+    async googleFinish(p: { code?: string | null; state?: string | null; error?: string | null; callbackUrl: string }): Promise<string> {
+      const row = p.state
+        ? await db.prepare('SELECT * FROM auth_oauth_states WHERE state_hash = ?').bind(await sha256(p.state)).first<{ id: string; verifier: string; redirect_to: string; expires_at: string; used_at: string | null }>()
+        : null;
+      const back = row?.redirect_to ?? `${appOrigin}/auth/callback`;
+      if (!row || row.used_at || row.expires_at <= nowIso(now())) return withError(back, 'bad_oauth_state', 'That Google sign-in took too long. Try again.');
+      await db.prepare('UPDATE auth_oauth_states SET used_at = ? WHERE id = ?').bind(nowIso(now()), row.id).run();
+      if (p.error || !p.code) return withError(back, 'access_denied', 'Google sign-in was cancelled.');
+      try {
+        const keys = googleKeys();
+        const res = await (deps.fetcher ?? fetch)('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ code: p.code, client_id: keys.clientId, client_secret: keys.clientSecret, redirect_uri: p.callbackUrl, grant_type: 'authorization_code', code_verifier: row.verifier }).toString(),
+        });
+        const body = await res.json().catch(() => ({})) as { id_token?: string };
+        if (!res.ok || !body.id_token) { console.error('google token exchange failed', res.status); return withError(back, 'google_failed', 'Google didn’t confirm your account. Try again.'); }
+        // fetched straight from Google over HTTPS with our secret, so its claims can be trusted; still check who it is for
+        const c = jwtPayload(body.id_token) ?? {};
+        const email = normEmail(c.email);
+        const fresh = typeof c.exp === 'number' && c.exp * 1000 > now();
+        if (c.aud !== keys.clientId || !['accounts.google.com', 'https://accounts.google.com'].includes(String(c.iss)) || !fresh || !validEmail(email)) {
+          return withError(back, 'google_failed', 'Google didn’t confirm your account. Try again.');
+        }
+        if (c.email_verified !== true && c.email_verified !== 'true') return withError(back, 'email_not_verified', 'Confirm your email with Google first, or sign up with your email.');
+
+        const t = nowIso(now());
+        let u = await userByEmail(email);
+        if (!u) {
+          const id = uuid();
+          const first = typeof c.given_name === 'string' ? c.given_name : typeof c.name === 'string' ? c.name.split(' ')[0] : null;
+          const last = typeof c.family_name === 'string' ? c.family_name : null;
+          await db.batch([
+            db.prepare('INSERT INTO auth_users (id, email, password_hash, email_confirmed_at, user_meta, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?, ?)')
+              .bind(id, email, t, JSON.stringify({ first_name: first, last_name: last, provider: 'google' }), t, t),
+            db.prepare("INSERT INTO users (id, email, first_name, last_name, email_verified_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'active', ?, ?) ON CONFLICT (id) DO NOTHING")
+              .bind(id, email, first, last, t, t, t),
+          ]);
+          u = (await userById(id))!;
+        } else if (!u.email_confirmed_at) {
+          // never confirmed: whoever set that password never proved the email, so it stops working
+          await db.batch([
+            db.prepare('UPDATE auth_users SET email_confirmed_at = ?, password_hash = NULL, updated_at = ? WHERE id = ?').bind(t, t, u.id),
+            db.prepare('UPDATE users SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL').bind(t, u.id),
+          ]);
+          u.email_confirmed_at = t;
+        }
+        if (u.banned_until && u.banned_until > t) return withError(back, 'user_banned', 'This account is blocked. Contact TrackOja support.');
+        const handoff = randomToken();
+        await db.prepare('INSERT INTO auth_handoffs (id, code_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
+          .bind(uuid(), await sha256(handoff), u.id, t, nowIso(now() + HANDOFF_SEC * 1000)).run();
+        return `${back}?code=${encodeURIComponent(handoff)}`;
+      } catch (err) {
+        if (err instanceof AuthError) return withError(back, err.code, err.message);
+        console.error('google sign-in failed', err);
+        return withError(back, 'google_failed', 'Google sign-in didn’t work. Try again.');
+      }
+    },
+
+    /** Swap the one-time code from googleFinish for a session */
+    async googleSession(body: { code?: string }, userAgent?: string | null): Promise<Session> {
+      const bad = new AuthError('bad_code', 'That sign-in link has expired. Try Continue with Google again.', 400);
+      const code = String(body.code ?? '');
+      if (!code) throw bad;
+      const h = await db.prepare('SELECT * FROM auth_handoffs WHERE code_hash = ?').bind(await sha256(code)).first<{ id: string; user_id: string; expires_at: string; used_at: string | null }>();
+      if (!h || h.used_at || h.expires_at <= nowIso(now())) throw bad;
+      const used = await db.prepare('UPDATE auth_handoffs SET used_at = ? WHERE id = ? AND used_at IS NULL').bind(nowIso(now()), h.id).run();
+      if ((used.meta?.changes ?? 1) === 0) throw bad;
+      const u = await userById(h.user_id);
+      if (!u || (u.banned_until && u.banned_until > nowIso(now()))) throw bad;
+      await markSignedIn(u);
+      const session = await issueSession(u, userAgent);
+      return { ...session, user: { ...session.user, app_metadata: { provider: 'google' } } };
+    },
+
     async signUp(body: { email?: string; password?: string; data?: Record<string, unknown> }) {
       const email = normEmail(body.email);
       if (!validEmail(email)) throw new AuthError('validation_failed', 'Enter a valid email address.', 422);

@@ -3,6 +3,8 @@ import { AuthError } from './brevo';
 import type { Auth } from './service';
 import { bearer, CORS, json, readJson } from '../http';
 
+const redirect = (to: string) => new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+
 export async function handleAuth(req: Request, path: string, auth: Auth): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const url = new URL(req.url);
@@ -14,8 +16,16 @@ export async function handleAuth(req: Request, path: string, auth: Auth): Promis
         const grant = url.searchParams.get('grant_type');
         if (grant === 'password') return json(await auth.signInWithPassword(await readJson(req) as never, ua));
         if (grant === 'refresh_token') return json(await auth.refresh(await readJson(req) as never));
+        if (grant === 'google') return json(await auth.googleSession(await readJson(req) as never, ua));
         throw new AuthError('validation_failed', 'Unknown grant type.', 422);
       }
+      // Continue with Google: off to Google, and back
+      case 'GET authorize': {
+        if (url.searchParams.get('provider') !== 'google') throw new AuthError('validation_failed', 'Unknown sign-in provider.', 422);
+        return redirect(await auth.googleStart({ redirectTo: url.searchParams.get('redirect_to'), callbackUrl: `${url.origin}/auth/v1/callback` }));
+      }
+      case 'GET callback':
+        return redirect(await auth.googleFinish({ code: url.searchParams.get('code'), state: url.searchParams.get('state'), error: url.searchParams.get('error'), callbackUrl: `${url.origin}/auth/v1/callback` }));
       case 'POST verify': return json(await auth.verifyOtp(await readJson(req) as never, ua));
       case 'POST resend': return json(await auth.resend(await readJson(req) as never));
       case 'POST recover': return json(await auth.recover(await readJson(req) as never));

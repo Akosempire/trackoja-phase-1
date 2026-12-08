@@ -95,6 +95,15 @@ export const INTEGRATION_KEY_GROUPS: IntegrationKeyGroup[] = [
     keys: [{ name: 'SUPABASE_ANON_KEY', label: 'Anon (public) key', hint: 'Supabase → Project settings → API keys' }],
   },
   {
+    id: 'google',
+    title: 'Google sign-in',
+    usedFor: 'Continue with Google on the sign-up and sign-in pages',
+    keys: [
+      { name: 'GOOGLE_CLIENT_ID', label: 'Client ID', plain: true, hint: 'Ends in .apps.googleusercontent.com. Google Cloud → APIs & Services → Credentials' },
+      { name: 'GOOGLE_CLIENT_SECRET', label: 'Client secret', hint: 'Starts with GOCSPX-. Shown when you create the OAuth client' },
+    ],
+  },
+  {
     id: 'email',
     title: 'Email (Brevo)',
     usedFor: 'Sign-up and password reset codes, and the end-of-day summary',

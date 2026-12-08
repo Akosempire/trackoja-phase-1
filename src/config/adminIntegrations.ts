@@ -41,6 +41,10 @@ export const ADMIN_INTEGRATIONS: AdminIntegration[] = [
     required: ['BREVO_API_KEY', 'BREVO_SENDER_EMAIL'], keys: keysOf('email'),
   },
   {
+    id: 'google', name: 'Google sign-in', forWhat: 'Continue with Google on the sign-up and sign-in pages', where: 'Google Cloud → APIs & Services → Credentials',
+    required: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], keys: keysOf('google'),
+  },
+  {
     id: 'photos', name: 'Cloudflare R2', forWhat: 'Product photos', where: 'Cloudflare → R2 → Manage API tokens',
     required: ['R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_URL'], keys: keysOf('photos'),
   },

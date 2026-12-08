@@ -121,6 +121,20 @@ export function createD1Client(apiUrl: string, fetcher: typeof fetch = (...a) =>
       save(r.data.session, p.type === 'recovery' ? 'PASSWORD_RECOVERY' : 'SIGNED_IN');
       return { data: r.data, error: null };
     },
+    /** Continue with Google: the Worker sends the browser to Google and back to redirectTo with ?code= */
+    async signInWithOAuth(p: { provider: 'google'; options?: { redirectTo?: string; queryParams?: Row } }) {
+      const q = new URLSearchParams({ provider: p.provider, redirect_to: p.options?.redirectTo ?? `${window.location.origin}/auth/callback` });
+      const url = `${base}/auth/v1/authorize?${q.toString()}`;
+      window.location.assign(url);
+      return { data: { provider: p.provider, url }, error: null };
+    },
+    /** Swap the one-time ?code= from Google sign-in for a session */
+    async exchangeCodeForSession(code: string) {
+      const r = await authCall<D1Session>('token?grant_type=google', { code });
+      if (r.error) return { data: { user: null, session: null }, error: r.error };
+      save(r.data, 'SIGNED_IN');
+      return { data: { user: r.data.user, session: r.data }, error: null };
+    },
     async resend(p: { type: 'signup'; email: string; options?: unknown }) {
       const r = await authCall('resend', { email: p.email, type: p.type });
       return { data: {}, error: r.error };

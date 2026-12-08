@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '../../routes/nav';
-import { supabase } from '../../config/supabase';
+import { BACKEND, supabase } from '../../config/supabase';
 import { AuthService } from '../../services/auth.service';
 import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLayout';
 import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
 import { trackX } from '../../utils/x-pixel';
+import { btn } from '../../components/kit';
 
 function parseHashError(): { code: string; description: string } | null {
   const hash = window.location.hash.slice(1);
@@ -17,16 +18,21 @@ function parseHashError(): { code: string; description: string } | null {
   };
 }
 
+/** Errors the Google sign-in sends back (workers/api/src/auth/service.ts) */
+const GOOGLE_ERRORS = new Set(['access_denied', 'provider_disabled', 'google_failed', 'bad_oauth_state', 'email_not_verified', 'user_banned', 'bad_code']);
+
 export default function AuthCallbackPage() {
   const navigate = useNavigate();
   const navigated = useRef(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [resendEmail, setResendEmail] = useState('');
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState(false);
 
   useEffect(() => {
     const err = parseHashError();
+    if (err && GOOGLE_ERRORS.has(err.code)) { setGoogleError(err.description.replace(/\+/g, ' ')); return; }
     if (err) {
       const saved = sessionStorage.getItem('tk_verify_email') ?? '';
       setResendEmail(saved);
@@ -47,6 +53,15 @@ export default function AuthCallbackPage() {
         navigate('/auth/continue', { replace: true });
       }
     };
+
+    // Cloudflare: Google sign-in comes back with a one-time ?code= to swap for a session
+    const code = BACKEND === 'cloudflare' ? new URLSearchParams(window.location.search).get('code') : null;
+    if (code) {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+      void supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
+        if (error) setGoogleError(error.message || 'That sign-in link has expired. Try Continue with Google again.');
+      });
+    }
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) go(session);
@@ -72,6 +87,14 @@ export default function AuthCallbackPage() {
       setResending(false);
     }
   };
+
+  if (googleError) {
+    return (
+      <AuthLayout title="Google sign-in didn’t finish" subtitle={googleError} footer={<Link to="/signup">Sign up with email instead</Link>}>
+        <Link to="/login" className={`${btn('primary', 'lg')} w-full`}>Back to sign in</Link>
+      </AuthLayout>
+    );
+  }
 
   if (errorMsg) {
     return (

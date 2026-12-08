@@ -78,6 +78,11 @@ const ROUTES: Record<string, Handler> = {
   'usetally-sync': usetallySync,
 };
 
+/** Continue with Google: keys from the dashboard (or Cloudflare), and the app to send people back to */
+function googleDeps() {
+  return { google: () => ({ clientId: setting('GOOGLE_CLIENT_ID'), clientSecret: setting('GOOGLE_CLIENT_SECRET') }), appUrl: setting('APP_URL') ?? 'https://trackoja.cv' };
+}
+
 /** The function name from /name or /functions/v1/name */
 export function routeName(pathname: string): string {
   return pathname.replace(/^\/+/, '').replace(/^functions\/v1\//, '').split('/')[0] ?? '';
@@ -98,7 +103,7 @@ export function useBackend(env: Record<string, unknown>) {
     return null;
   }
   // the mail settings are read when a code is sent, so keys saved a minute ago work
-  const auth = createAuth({ db, jwtSecret, codePepper, mail: (m) => brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL'))(m) });
+  const auth = createAuth({ db, jwtSecret, codePepper, mail: (m) => brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL'))(m), ...googleDeps() });
   useServerDatabase(({ authorization }) => createServerClient(db, auth, { authorization }));
   readDashboardKeysWith(() => serverIntegrationKeys(db));
   return { db, auth };
@@ -154,7 +159,7 @@ async function route(req: Request, env: Record<string, unknown>): Promise<Respon
       const codePepper = env.AUTH_CODE_PEPPER as string | undefined;
       if (!db || !jwtSecret || !codePepper) return json({ error: 'not_set_up', message: "TrackOja on Cloudflare isn't set up yet." }, 503);
       await loadDashboardKeys();
-      const auth = createAuth({ db, jwtSecret, codePepper, mail: brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL')) });
+      const auth = createAuth({ db, jwtSecret, codePepper, mail: brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL')), ...googleDeps() });
       return authPath ? handleAuth(req, authPath[1], auth) : handleData(req, dataPath![1], db, auth);
     }
     const name = routeName(pathname);

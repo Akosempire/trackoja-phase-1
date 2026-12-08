@@ -3,7 +3,6 @@
 // (a new account goes on to set up its shop).
 import { useState } from 'react';
 import { AuthService } from '../../services/auth.service';
-import { BACKEND } from '../../config/supabase';
 import { errorMessage } from '../../utils/errors';
 import { trackX } from '../../utils/x-pixel';
 
@@ -16,10 +15,9 @@ const GoogleMark = () => (
   </svg>
 );
 
-/** The button and an "or" line under it. Hidden where the server has no Google sign-in yet. */
+/** The button and an "or" line under it. Works on Supabase and on Cloudflare (workers/api/src/auth). */
 export function GoogleButton({ onError }: { onError: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
-  if (BACKEND !== 'supabase') return null;
   const go = async () => {
     setBusy(true);
     trackX('startSignup');
