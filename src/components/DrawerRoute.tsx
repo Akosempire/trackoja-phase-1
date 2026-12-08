@@ -6,6 +6,7 @@ import { Drawer } from './ui/Drawer';
 import { PageLoader } from './ui/PageLoader';
 import { announceDrawerClosed, InDrawerContext } from '../routes/nav';
 import { CloseIcon } from './icons';
+import { BusinessProvider } from '../contexts/BusinessContext';
 
 export function DrawerRoute() {
   const navigate = useNavigate();
@@ -21,9 +22,12 @@ export function DrawerRoute() {
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <InDrawerContext.Provider value>
-            <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
-          </InDrawerContext.Provider>
+          {/* the drawer sits outside the app shell, so it needs the business type (labels, units) itself */}
+          <BusinessProvider>
+            <InDrawerContext.Provider value>
+              <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
+            </InDrawerContext.Provider>
+          </BusinessProvider>
         </div>
       </div>
     </Drawer>

@@ -20,14 +20,18 @@ interface BusinessContextValue {
 
 const BusinessContext = createContext<BusinessContextValue | undefined>(undefined);
 
+/** The last answer per business, so a second provider (the side drawer) starts with it */
+const known = new Map<string, { category: BusinessCategory; modules: string[] }>();
+
 export function BusinessProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth();
-  const [category, setCategory] = useState<BusinessCategory>(DEFAULT_CATEGORY);
-  const [modules, setModules] = useState<string[]>(['inventory', 'sales', 'customers']);
-  const [loading, setLoading] = useState(true);
+  const seen = profile?.currentOrgId ? known.get(profile.currentOrgId) : undefined;
+  const [category, setCategory] = useState<BusinessCategory>(seen?.category ?? DEFAULT_CATEGORY);
+  const [modules, setModules] = useState<string[]>(seen?.modules ?? ['inventory', 'sales', 'customers']);
+  const [loading, setLoading] = useState(!seen);
 
   const load = useCallback(async (orgId: string) => {
-    setLoading(true);
+    if (!known.has(orgId)) setLoading(true);
     try {
       const { data } = await supabase
         .from('organizations')
@@ -36,8 +40,10 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
         .single();
 
       if (data) {
-        setCategory((data.business_category as BusinessCategory) ?? DEFAULT_CATEGORY);
-        setModules(data.enabled_modules ?? ['inventory', 'sales', 'customers']);
+        const next = { category: (data.business_category as BusinessCategory) ?? DEFAULT_CATEGORY, modules: (data.enabled_modules as string[] | null) ?? ['inventory', 'sales', 'customers'] };
+        known.set(orgId, next);
+        setCategory(next.category);
+        setModules(next.modules);
       }
     } catch {
       // keep defaults on error
