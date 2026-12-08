@@ -8,6 +8,7 @@ import { Button } from '../../../components/ui/Button';
 import { PageLoader } from '../../../components/ui/PageLoader';
 import { StateBlock } from '../../../components/ui/StateBlock';
 import { useToast } from '../../../components/ui/Toast';
+import { useConfirm } from '../../../components/ui/Confirm';
 import { Card, Page, PageHeader, Pill, btn, cn } from '../../../components/kit';
 import { formatDateTime } from '../../../utils/format';
 import { NumberBox } from './shared';
@@ -20,6 +21,7 @@ export default function TransferDetailPage() {
   const { profile } = useAuth();
   const { hasPermission } = usePermissions();
   const toast = useToast();
+  const askConfirm = useConfirm();
   const storeId = profile?.currentStoreId ?? '';
   const [d, setD] = useState<TransferDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +37,12 @@ export default function TransferDetailPage() {
   const receiving = t.status === 'in_transit' && t.to_store_id === storeId && hasPermission('inventory:adjust');
   const sending = t.status === 'in_transit' && t.from_store_id === storeId && hasPermission('inventory:adjust');
   async function act(kind: 'receive' | 'cancel') {
+    if (kind === 'cancel' && !(await askConfirm({
+      title: 'Cancel this transfer?',
+      consequence: `The stock comes back to ${t.from_name} and ${t.to_name} won't receive it. You can't reopen a cancelled transfer.`,
+      confirmLabel: 'Cancel transfer',
+      danger: true,
+    }))) return;
     setBusy(true);
     try {
       if (kind === 'receive') await RestockService.receiveTransfer(t.id, d!.lines.map((l) => ({ lineId: l.id, quantityReceived: Number(got[l.id] ?? l.quantity_sent) })));
