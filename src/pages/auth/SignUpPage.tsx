@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { AuthService } from '../../services/auth.service';
 import { errorMessage } from '../../utils/errors';
 import { trackX } from '../../utils/x-pixel';
+import { GoogleButton } from '../../components/auth/GoogleButton';
 
 export default function SignUpPage() {
   const navigate = useNavigate();
@@ -41,6 +42,7 @@ export default function SignUpPage() {
   return <AuthLayout title="Create your account" subtitle={`Start managing your business with ${APP_NAME}`}
     footer={<span>Already have an account? <Link to="/login">Sign in</Link></span>}>
     {error && <AuthNotice>{error}</AuthNotice>}
+    <GoogleButton onError={setError} />
     <form onSubmit={handleSubmit}>
       <div className="grid gap-x-4 sm:grid-cols-2">
         <FormField id="firstName" label="First name" value={firstName} onChange={setFirstName} autoComplete="given-name" required />

@@ -5,6 +5,7 @@ import { AuthService } from '../../services/auth.service';
 import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLayout';
 import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
+import { trackX } from '../../utils/x-pixel';
 
 function parseHashError(): { code: string; description: string } | null {
   const hash = window.location.hash.slice(1);
@@ -37,19 +38,22 @@ export default function AuthCallbackPage() {
       return;
     }
 
-    const go = () => {
+    const go = (session?: { user?: { created_at?: string; app_metadata?: { provider?: string } } } | null) => {
       if (!navigated.current) {
         navigated.current = true;
+        // X ads: a Google account made in the last few minutes is a new sign-up
+        const user = session?.user;
+        if (user?.app_metadata?.provider === 'google' && user.created_at && Date.now() - Date.parse(user.created_at) < 5 * 60_000) trackX('signup', { status: 'completed' });
         navigate('/auth/continue', { replace: true });
       }
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) go();
+      if (session) go(session);
     });
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) go();
+      if (session) go(session);
     });
 
     return () => subscription.unsubscribe();

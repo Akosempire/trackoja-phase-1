@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Link, useNavigate } from '../../routes/nav';
 import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLayout';
+import { GoogleButton } from '../../components/auth/GoogleButton';
 import { APP_NAME } from '../../config/brand';
 import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
@@ -48,6 +49,7 @@ export default function LoginPage() {
       }
     >
       {error && <AuthNotice>{error}</AuthNotice>}
+      <GoogleButton onError={setError} />
       <form onSubmit={handleSubmit}>
         <FormField
           id="email"

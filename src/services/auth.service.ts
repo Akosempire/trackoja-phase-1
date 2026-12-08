@@ -49,6 +49,18 @@ export class AuthService {
   }
 
   /**
+   * Sign up or sign in with Google. The browser leaves for Google and comes back
+   * to /auth/callback signed in.
+   */
+  static async continueWithGoogle() {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/auth/callback`, queryParams: { prompt: 'select_account' } },
+    });
+    if (error) throw error;
+  }
+
+  /**
    * Log in a user
    */
   static async login(request: LoginRequest) {
