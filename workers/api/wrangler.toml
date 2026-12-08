@@ -30,8 +30,13 @@ migrations_dir = "migrations"
 
 # Run the Worker next to its database (D1 is in Western Europe) instead of next to the visitor:
 # every call makes many small database trips, and each one is far shorter this way.
+# Run the Worker next to the D1 database (Western Europe). D1 has no Africa
+# location; Smart Placement stayed "local" (all traffic comes from one region),
+# so each database trip went Durban -> Europe. Pinned instead: one long trip
+# per request, then short ones to the database. Check the cf-placement header
+# (remote-XXX means it ran in Europe). To undo, set back to mode = "smart".
 [placement]
-mode = "smart"
+region = "aws:eu-central-1"
 
 [observability]
 enabled = true
