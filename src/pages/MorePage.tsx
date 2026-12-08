@@ -102,9 +102,9 @@ export default function MorePage() {
             <span className="min-w-0 flex-1">Take the tour</span>
           </button>
           {profile?.isPlatformAdmin && (
-            <Link to="/platform" className={row}>
+            <Link to="/admin" className={row}>
               <span className={iconBox}><SettingsIcon width={16} height={16} /></span>
-              <span className="min-w-0 flex-1 font-medium">Platform</span>
+              <span className="min-w-0 flex-1 font-medium">Admin console</span>
               <ChevronRightIcon width={16} height={16} className="shrink-0 text-ink-3" />
             </Link>
           )}

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setEnv } from '../supabase/functions/_shared/env';
 import { billingGateway, publicPaymentConfig, redactSecrets, resolvePaymentConfig, secretKeyForMode } from '../supabase/functions/_shared/payments';
 import { hmacHex, majorAmount, verifyBachsSignature, withReference, isPaid, bachsBaseUrl } from '../supabase/functions/_shared/bachs';
-import { gatewayStatusText } from '../src/components/platform/IntegrationsSection';
+import { gatewayStatusText } from '../src/config/adminIntegrations';
 
 afterEach(() => setEnv({}));
 

@@ -2,6 +2,8 @@
 // one card each, in plain words, with only the keys that service needs. Key
 // names and help come from config/integrationKeys.ts (what the server reads).
 import { INTEGRATION_KEY_GROUPS, type IntegrationKeyInfo } from './integrationKeys';
+import type { IntegrationKeyStatus } from '../services/integrationKeys.service';
+import { formatDateTime } from '../utils/format';
 
 export interface AdminIntegration {
   id: string;
@@ -19,6 +21,35 @@ export interface AdminIntegration {
 
 const keysOf = (group: string, skip: string[] = []) =>
   (INTEGRATION_KEY_GROUPS.find((g) => g.id === group)?.keys ?? []).filter((k) => !skip.includes(k.name));
+
+/** Where Bachs sends payment results: paste it in Bachs under Webhooks */
+export const BACHS_WEBHOOK_URL = 'https://api.trackoja.cv/bachs-webhook';
+
+/** What payments-config reports about the payment company */
+export interface GatewayStatus {
+  gateway?: 'paystack' | 'bachs';
+  available: boolean;
+  mode?: 'live' | 'test' | 'mock';
+  reason?: string;
+}
+
+const GATEWAY_NAME = { paystack: 'Paystack', bachs: 'Bachs' } as const;
+
+/** "Bachs · live", "Paystack · test", "Bachs · not ready" */
+export function gatewayStatusText(status: GatewayStatus): string {
+  const name = GATEWAY_NAME[status.gateway ?? 'bachs'];
+  if (!status.available) return `${name} · not ready`;
+  const mode = status.mode === 'live' ? 'live' : status.mode === 'mock' ? 'mock (no money moves)' : (status.gateway ?? 'bachs') === 'bachs' ? 'sandbox' : 'test';
+  return `${name} · ${mode}`;
+}
+
+/** A saved key in words, never its value: "Set · ends 1234 · 6 Dec 2026, 11:00 by Ada" */
+export function keyStatusText(status: IntegrationKeyStatus | undefined): string {
+  if (!status) return 'Not set here';
+  const ends = status.hint ? ` · ends ${status.hint}` : '';
+  const by = status.updatedBy ? ` by ${status.updatedBy}` : '';
+  return `Set${ends} · ${formatDateTime(status.updatedAt)}${by}`;
+}
 
 /** Settings that are choices, not keys: the Payments card shows them as switches */
 export const PAYMENT_SETTINGS = { company: 'BILLING_GATEWAY', mode: 'PAYMENTS_ENVIRONMENT' } as const;

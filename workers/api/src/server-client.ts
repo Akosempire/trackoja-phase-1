@@ -47,7 +47,13 @@ export function createServerClient(db: D1Database, auth: Auth, opts: { authoriza
   const token = tokenOf(opts.authorization);
   const me = token ? auth.userFromToken(token) : null;
   const system = !opts.authorization;
-  const access = async () => (system ? Access.system(db) : new Access(db, (await me)?.user.id ?? null));
+  const access = async () => {
+    if (system) return Access.system(db);
+    const who = await me;
+    const a = new Access(db, who?.user.id ?? null);
+    a.twoStep = who?.claims.aal === 'aal2';
+    return a;
+  };
 
   async function exec(spec: Row): Promise<Result> {
     try {

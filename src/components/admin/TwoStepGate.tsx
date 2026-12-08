@@ -4,7 +4,7 @@
 // session that hasn't done this (migration 20261208001001), so this screen is
 // the way in, not the only lock.
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { supabase, BACKEND } from '../../config/supabase';
+import { supabase } from '../../config/supabase';
 import { BrandMark } from '../BrandMark';
 import { Button } from '../ui/Button';
 import { inputClass } from '../kit';
@@ -18,10 +18,10 @@ type State =
   | { step: 'code'; factorId: string }
   | { step: 'unavailable'; reason: string };
 
-/** The Supabase MFA calls, or null when this server has none (the Cloudflare sign-in) */
+/** The two-step (MFA) calls: supabase-js on Supabase, workers/api/src/auth on Cloudflare (same shape) */
 function mfa() {
   const api = (supabase.auth as unknown as { mfa?: typeof supabase.auth.mfa }).mfa;
-  return BACKEND === 'supabase' && api ? api : null;
+  return api ?? null;
 }
 
 export function TwoStepGate({ children }: { children: ReactNode }) {

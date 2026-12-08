@@ -135,6 +135,38 @@ export function createD1Client(apiUrl: string, fetcher: typeof fetch = (...a) =>
       save(r.data, 'SIGNED_IN');
       return { data: { user: r.data.user, session: r.data }, error: null };
     },
+    /** Two-step sign-in with an authenticator app, shaped like supabase-js auth.mfa */
+    mfa: {
+      async getAuthenticatorAssuranceLevel() {
+        const s = await currentSession();
+        let level: 'aal1' | 'aal2' | null = null;
+        try { if (s) level = JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal === 'aal2' ? 'aal2' : 'aal1'; } catch { level = s ? 'aal1' : null; }
+        return { data: { currentLevel: level, nextLevel: level, currentAuthenticationMethods: [] }, error: null };
+      },
+      async listFactors() {
+        const r = await authCall<{ all: Row[]; totp: Row[] }>('factors', undefined, 'GET', true);
+        return { data: r.data ?? { all: [], totp: [] }, error: r.error };
+      },
+      async enroll(p: { factorType: 'totp'; friendlyName?: string }) {
+        const r = await authCall<{ id: string; type: string; friendly_name: string; totp: { secret: string; uri: string } }>('factors', { factor_type: p.factorType, friendly_name: p.friendlyName }, 'POST', true);
+        if (r.error) return { data: null, error: r.error };
+        // the QR code is drawn here, so the secret never goes to another service
+        const { toString } = await import('qrcode');
+        const svg = await toString(r.data.totp.uri, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+        return { data: { ...r.data, totp: { ...r.data.totp, qr_code: `data:image/svg+xml;utf-8,${encodeURIComponent(svg)}` } }, error: null };
+      },
+      async unenroll(p: { factorId: string }) {
+        const r = await authCall(`factors?id=${encodeURIComponent(p.factorId)}`, undefined, 'DELETE', true);
+        return { data: r.error ? null : { id: p.factorId }, error: r.error };
+      },
+      async challengeAndVerify(p: { factorId: string; code: string }) {
+        const r = await authCall<Pick<D1Session, 'access_token' | 'expires_at' | 'expires_in' | 'token_type' | 'user'>>('mfaverify', { factor_id: p.factorId, code: p.code }, 'POST', true);
+        if (r.error || !session) return { data: null, error: r.error ?? { message: 'You were signed out. Sign in again to continue.' } };
+        // same refresh token; the new access token says this session is two-step
+        save({ ...session, ...r.data }, 'TOKEN_REFRESHED');
+        return { data: r.data, error: null };
+      },
+    },
     async resend(p: { type: 'signup'; email: string; options?: unknown }) {
       const r = await authCall('resend', { email: p.email, type: p.type });
       return { data: {}, error: r.error };

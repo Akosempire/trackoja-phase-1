@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from '../routes/nav';
 import { PlatformAdminService, type ImpersonationInfo } from '../services/platformAdmin.service';
-import { useAuth } from '../contexts/AuthContext';
 import { btn } from './kit';
 
 /**
@@ -13,7 +11,6 @@ import { btn } from './kit';
  * an immediate exit control.
  */
 export function DeveloperModeBanner() {
-  const { profile } = useAuth();
   const [developerMode, setDeveloperMode] = useState(false);
   const [impersonation, setImpersonation] = useState<ImpersonationInfo | null>(null);
   const [exiting, setExiting] = useState(false);
@@ -77,7 +74,6 @@ export function DeveloperModeBanner() {
           <span className="min-w-0 flex-1">
             <strong className="font-semibold">Developer access granted.</strong> Diagnostics and sandbox records only. Customer permissions still apply.
           </span>
-          {profile?.isPlatformAdmin && <Link className={action} to="/platform/developer">Manage access</Link>}
         </div>
       )}
 

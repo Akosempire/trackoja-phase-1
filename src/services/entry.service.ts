@@ -7,7 +7,7 @@ export type EntryKind =
 
 export interface EntryResolution {
   kind: EntryKind;
-  destination: '/platform' | '/onboarding' | '/dashboard' | '/billing' | '/workspace';
+  destination: '/admin' | '/onboarding' | '/dashboard' | '/billing' | '/workspace';
   hasAccess: boolean;
   currentOrgId: string | null;
   currentStoreId: string | null;
@@ -29,7 +29,7 @@ export interface WorkspaceChoice {
 
 function mapResolution(data: any): EntryResolution {
   return {
-    kind: data.kind, destination: data.destination, hasAccess: Boolean(data.has_access),
+    kind: data.kind, destination: data.destination === '/platform' ? '/admin' : data.destination, hasAccess: Boolean(data.has_access),
     currentOrgId: data.current_org_id, currentStoreId: data.current_store_id,
     organizationCount: Number(data.organization_count ?? 0), role: data.role ?? null,
     isInvitedUser: Boolean(data.is_invited_user), onboardingState: data.onboarding_state ?? null,

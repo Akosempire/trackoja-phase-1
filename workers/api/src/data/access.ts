@@ -12,6 +12,13 @@ export class Access {
   /** TrackOja's own server code (Postgres: the service role). Table rules don't apply. */
   system = false;
 
+  /**
+   * The caller's session was confirmed with an authenticator code ('aal2').
+   * Platform admin rights only count when it was (platform_session_is_two_step).
+   * Set from the access token for app requests; true for internal checks.
+   */
+  twoStep = true;
+
   constructor(readonly db: D1Database, readonly userId: string | null, private readonly now: () => number = Date.now) {}
 
   /** Access for TrackOja's server functions: sees and changes every row, like the service role */
@@ -151,7 +158,8 @@ export class Access {
 
   private platformRow(): Promise<{ legacy: boolean; superFlag: boolean; level: string | null; status: string | null }> {
     return this.memo('platform', async () => {
-      if (!this.userId) return { legacy: false, superFlag: false, level: null, status: null };
+      // no admin rights from a password alone
+      if (!this.userId || !this.twoStep) return { legacy: false, superFlag: false, level: null, status: null };
       const u = await this.db.prepare('SELECT is_platform_admin, is_platform_super_admin FROM users WHERE id = ?').bind(this.userId).first<{ is_platform_admin: number; is_platform_super_admin: number }>();
       const pa = await this.db.prepare('SELECT level, status FROM platform_admins WHERE user_id = ? LIMIT 1').bind(this.userId).first<{ level: string; status: string }>();
       return { legacy: Boolean(u?.is_platform_admin), superFlag: Boolean(u?.is_platform_super_admin), level: pa?.level ?? null, status: pa?.status ?? null };

@@ -30,7 +30,7 @@ export function restoredRoute(userId: string, entry: EntryResolution): string | 
 }
 export function allowedReturn(value: string | null, entry: EntryResolution): string | null {
   const path = safeReturnPath(value); if (!path) return null;
-  if (path.startsWith('/platform')) return entry.kind === 'platform_admin' ? path : null;
+  if (path.startsWith('/admin')) return entry.kind === 'platform_admin' ? path : null;
   const destination = entry.kind === 'platform_admin' ? entry.merchantDestination : entry.destination;
   return destination === '/dashboard' && entry.hasAccess ? path : path === '/billing' && destination === '/billing' ? path : null;
 }

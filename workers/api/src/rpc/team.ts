@@ -235,7 +235,7 @@ async function resolveEntry(a: Access): Promise<Row> {
   } else if (org == null && orgCount > 1) {
     return {
       kind: isAdmin ? 'platform_admin' : 'workspace_selection_required',
-      destination: isAdmin ? '/platform' : '/workspace',
+      destination: isAdmin ? '/admin' : '/workspace',
       merchant_kind: 'workspace_selection_required',
       merchant_destination: '/workspace',
       has_access: false,
@@ -253,7 +253,7 @@ async function resolveEntry(a: Access): Promise<Row> {
     const merchantKind = progress ? 'onboarding_in_progress' : 'new_user';
     return {
       kind: isAdmin ? 'platform_admin' : merchantKind,
-      destination: isAdmin ? '/platform' : '/onboarding',
+      destination: isAdmin ? '/admin' : '/onboarding',
       merchant_kind: merchantKind,
       merchant_destination: '/onboarding',
       has_access: false,
@@ -313,7 +313,7 @@ async function resolveEntry(a: Access): Promise<Row> {
 
   return {
     kind: isAdmin ? 'platform_admin' : merchantKind,
-    destination: isAdmin ? '/platform' : merchantDestination,
+    destination: isAdmin ? '/admin' : merchantDestination,
     merchant_kind: merchantKind,
     merchant_destination: merchantDestination,
     has_access: hasAccess,

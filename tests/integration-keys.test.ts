@@ -1,7 +1,7 @@
 // Keys for outside services in the platform dashboard: names and what's shown
 import { describe, expect, it } from 'vitest';
 import { INTEGRATION_KEY_GROUPS, KNOWN_KEY_NAMES, keyNameProblem, normaliseKeyName } from '../src/config/integrationKeys';
-import { keyStatusText } from '../src/components/platform/IntegrationKeys';
+import { keyStatusText } from '../src/config/adminIntegrations';
 import { isKeysNotSetUp } from '../src/services/integrationKeys.service';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

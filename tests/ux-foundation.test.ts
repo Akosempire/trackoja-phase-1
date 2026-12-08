@@ -7,7 +7,6 @@ import { BottomNav } from '../src/components/BottomNav';
 import { Pagination } from '../src/components/ui/Pagination';
 import { DataTable } from '../src/components/ui/DataTable';
 import { CATEGORY_CONFIGS, type BusinessCategory } from '../src/config/businessModules';
-import { platformUsesWideLayout } from '../src/utils/navigation-layout';
 
 const access = vi.hoisted(() => ({ category: 'general_retail', permissions: [] as string[], loading: false, modules: undefined as string[] | undefined }));
 // Icon rendering is covered by browser checks; these tests exercise route policy.
@@ -85,11 +84,5 @@ describe('truthful shared data states', () => {
     expect(region?.getAttribute('tabindex')).toBe('0');
     expect(screen.textContent).toContain('Loading records');
     expect(screen.textContent).not.toContain('No records');
-  });
-  it('chooses platform width by route, independent of loaded content', () => {
-    expect(platformUsesWideLayout('/platform/billing')).toBe(true);
-    expect(platformUsesWideLayout('/platform/businesses/123')).toBe(true);
-    expect(platformUsesWideLayout('/platform/settings')).toBe(false);
-    expect(platformUsesWideLayout('/platform/developer')).toBe(false);
   });
 });

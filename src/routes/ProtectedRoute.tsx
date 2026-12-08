@@ -41,11 +41,11 @@ export function ProtectedRoute() {
   if (!user) return <SignInRedirect />;
   if (!entry) return <ResolutionFailure />;
   if (entry.kind === 'platform_admin' || profile?.isPlatformAdmin) {
-    if (location.pathname.startsWith('/platform')) return <RememberedOutlet />;
+    if (location.pathname.startsWith('/admin')) return <RememberedOutlet />;
     const destination = merchantDestination(entry);
     if (destination === '/dashboard') return <RememberedOutlet />;
     if (destination === '/billing' && location.pathname === '/billing') return <RememberedOutlet />;
-    return <Navigate to={destination ?? '/platform'} replace />;
+    return <Navigate to={destination ?? '/admin'} replace />;
   }
   if (entry.kind === 'workspace_selection_required') return <Navigate to="/workspace" replace />;
   if (entry.kind === 'new_user' || entry.kind === 'onboarding_in_progress') {

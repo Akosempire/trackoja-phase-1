@@ -4,7 +4,7 @@
 // shapes follow Supabase's so the app's sign-in screens keep working.
 import { type D1Database, nowIso, uuid } from '../db';
 import { AuthError, codeEmail, type Mailer } from './brevo';
-import { equalStrings, hashPassword, jwtPayload, pkceChallenge, randomToken, sha256, signJwt, sixDigitCode, verifyJwt, verifyPassword, type AccessClaims } from './crypto';
+import { equalStrings, hashPassword, jwtPayload, pkceChallenge, randomToken, sha256, signJwt, sixDigitCode, totpSecret, verifyJwt, verifyPassword, verifyTotp, type AccessClaims } from './crypto';
 
 export const ACCESS_TTL_SEC = 60 * 60; // 1 hour
 export const REFRESH_TTL_DAYS = 30;
@@ -17,6 +17,9 @@ export const SIGN_IN_LOCK_MIN = 15;
 /** How long a trip to Google may take, and how long the app has to collect its session afterwards */
 export const OAUTH_STATE_MIN = 10;
 export const HANDOFF_SEC = 120;
+/** Wrong authenticator codes allowed before a pause */
+export const FACTOR_MAX_FAILURES = 5;
+export const FACTOR_LOCK_MIN = 15;
 
 export interface AuthDeps {
   db: D1Database;
@@ -31,6 +34,8 @@ export interface AuthDeps {
   appUrl?: string;
   fetcher?: typeof fetch;
 }
+
+type Row = Record<string, unknown>;
 
 interface UserRow { id: string; email: string; password_hash: string | null; email_confirmed_at: string | null; user_meta: string; created_at: string; banned_until: string | null; last_sign_in_at: string | null; failed_sign_ins?: number; locked_until?: string | null }
 
@@ -62,9 +67,9 @@ export function createAuth(deps: AuthDeps) {
     return sessionFor(u, sid, refresh);
   }
 
-  async function sessionFor(u: UserRow, sid: string, refresh: string): Promise<Session> {
+  async function sessionFor(u: UserRow, sid: string, refresh: string, aal: 'aal1' | 'aal2' = 'aal1'): Promise<Session> {
     const iat = Math.floor(now() / 1000);
-    const claims: AccessClaims = { sub: u.id, email: u.email, sid, role: 'authenticated', iat, exp: iat + ACCESS_TTL_SEC };
+    const claims: AccessClaims = { sub: u.id, email: u.email, sid, role: 'authenticated', iat, exp: iat + ACCESS_TTL_SEC, aal };
     return { access_token: await signJwt(claims, deps.jwtSecret), refresh_token: refresh, token_type: 'bearer', expires_in: ACCESS_TTL_SEC, expires_at: claims.exp, user: publicUser(u) };
   }
 
@@ -279,7 +284,7 @@ export function createAuth(deps: AuthDeps) {
 
     async refresh(body: { refresh_token?: string }) {
       const token = String(body.refresh_token ?? '');
-      const s = await db.prepare('SELECT * FROM auth_sessions WHERE refresh_hash = ?').bind(await sha256(token)).first<{ id: string; user_id: string; expires_at: string; revoked_at: string | null }>();
+      const s = await db.prepare('SELECT * FROM auth_sessions WHERE refresh_hash = ?').bind(await sha256(token)).first<{ id: string; user_id: string; expires_at: string; revoked_at: string | null; aal?: string | null }>();
       if (!s || s.revoked_at || s.expires_at <= nowIso(now())) throw new AuthError('refresh_token_not_found', 'You were signed out. Sign in again to continue.', 401);
       const u = await userById(s.user_id);
       if (!u || (u.banned_until && u.banned_until > nowIso(now()))) throw new AuthError('refresh_token_not_found', 'You were signed out. Sign in again to continue.', 401);
@@ -287,7 +292,7 @@ export function createAuth(deps: AuthDeps) {
       // rotate: the old refresh token stops working
       const r = await db.prepare('UPDATE auth_sessions SET refresh_hash = ?, refreshed_at = ? WHERE id = ? AND refresh_hash = ?').bind(await sha256(next), nowIso(now()), s.id, await sha256(token)).run();
       if ((r.meta?.changes ?? 1) === 0) throw new AuthError('refresh_token_not_found', 'You were signed out. Sign in again to continue.', 401);
-      return sessionFor(u, s.id, next);
+      return sessionFor(u, s.id, next, s.aal === 'aal2' ? 'aal2' : 'aal1');
     },
 
     /** The signed-in user from an access token, or null. Also checks the session wasn't signed out. */
@@ -300,6 +305,64 @@ export function createAuth(deps: AuthDeps) {
       const u = await userById(claims.sub);
       if (!u || (u.banned_until && u.banned_until > nowIso(now()))) return null;
       return { user: publicUser(u), claims };
+    },
+
+    // ---- Two-step sign-in: an authenticator app code (shaped like Supabase's auth.mfa)
+
+    /** This person's authenticator apps (never the secret) */
+    async listFactors(claims: AccessClaims) {
+      const { results } = await db.prepare('SELECT id, friendly_name, status, created_at, updated_at FROM auth_factors WHERE user_id = ? ORDER BY created_at').bind(claims.sub).all<Row>();
+      const all = results.map((f) => ({ id: f.id, friendly_name: f.friendly_name, factor_type: 'totp', status: f.status, created_at: f.created_at, updated_at: f.updated_at }));
+      return { all, totp: all.filter((f) => f.status === 'verified') };
+    },
+
+    /** Start adding an authenticator app: the secret to scan, shown once */
+    async enrollTotp(claims: AccessClaims, body: { friendly_name?: string }) {
+      const verified = await db.prepare("SELECT 1 AS ok FROM auth_factors WHERE user_id = ? AND status = 'verified'").bind(claims.sub).first();
+      // adding a second app needs the first one's code
+      if (verified && claims.aal !== 'aal2') throw new AuthError('insufficient_aal', 'Enter a code from your authenticator app first.', 403);
+      await db.prepare("DELETE FROM auth_factors WHERE user_id = ? AND status = 'unverified'").bind(claims.sub).run();
+      const id = uuid();
+      const secret = totpSecret();
+      const name = String(body.friendly_name ?? '').slice(0, 100) || 'Authenticator app';
+      await db.prepare('INSERT INTO auth_factors (id, user_id, friendly_name, secret, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(id, claims.sub, name, secret, nowIso(now()), nowIso(now())).run();
+      const uri = `otpauth://totp/${encodeURIComponent(`TrackOja:${claims.email}`)}?secret=${secret}&issuer=TrackOja&algorithm=SHA1&digits=6&period=30`;
+      return { id, type: 'totp', friendly_name: name, totp: { secret, uri } };
+    },
+
+    /** Remove an authenticator app. A confirmed one can only go from a two-step session. */
+    async unenrollFactor(claims: AccessClaims, body: { factor_id?: string }) {
+      const f = await db.prepare('SELECT status FROM auth_factors WHERE id = ? AND user_id = ?').bind(String(body.factor_id ?? ''), claims.sub).first<{ status: string }>();
+      if (!f) throw new AuthError('mfa_factor_not_found', 'That authenticator app isn’t set up any more.', 404);
+      if (f.status === 'verified' && claims.aal !== 'aal2') throw new AuthError('insufficient_aal', 'Enter a code from your authenticator app first.', 403);
+      await db.prepare('DELETE FROM auth_factors WHERE id = ?').bind(String(body.factor_id)).run();
+      return { id: body.factor_id };
+    },
+
+    /** Check a code. Right: the app is confirmed and this session becomes two-step (a new access token). */
+    async verifyFactor(claims: AccessClaims, body: { factor_id?: string; code?: string }) {
+      const f = await db.prepare('SELECT * FROM auth_factors WHERE id = ? AND user_id = ?').bind(String(body.factor_id ?? ''), claims.sub)
+        .first<{ id: string; secret: string; status: string; last_used_step: number | null; failed_attempts: number; locked_until: string | null }>();
+      if (!f) throw new AuthError('mfa_factor_not_found', 'That authenticator app isn’t set up any more.', 404);
+      if (f.locked_until && f.locked_until > nowIso(now())) throw new AuthError('over_request_rate_limit', `Too many wrong codes. Wait ${FACTOR_LOCK_MIN} minutes, then try again.`, 429);
+      const step = await verifyTotp(f.secret, String(body.code ?? ''), now(), f.last_used_step);
+      if (step == null) {
+        const failures = f.failed_attempts + 1;
+        const lock = failures >= FACTOR_MAX_FAILURES;
+        await db.prepare('UPDATE auth_factors SET failed_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?')
+          .bind(lock ? 0 : failures, lock ? nowIso(now() + FACTOR_LOCK_MIN * 60_000) : null, nowIso(now()), f.id).run();
+        throw new AuthError('mfa_verification_failed', 'That code didn’t match. Codes change every 30 seconds, so use the one showing now.', 422);
+      }
+      const t = nowIso(now());
+      await db.batch([
+        db.prepare("UPDATE auth_factors SET status = 'verified', last_used_step = ?, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?").bind(step, t, f.id),
+        db.prepare("UPDATE auth_sessions SET aal = 'aal2' WHERE id = ?").bind(claims.sid),
+      ]);
+      const u = (await userById(claims.sub))!;
+      const iat = Math.floor(now() / 1000);
+      const next: AccessClaims = { ...claims, iat, exp: iat + ACCESS_TTL_SEC, aal: 'aal2' };
+      return { access_token: await signJwt(next, deps.jwtSecret), token_type: 'bearer' as const, expires_in: ACCESS_TTL_SEC, expires_at: next.exp, user: publicUser(u) };
     },
 
     async signOut(claims: AccessClaims) {

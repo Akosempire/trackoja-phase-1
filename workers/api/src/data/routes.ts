@@ -25,6 +25,7 @@ export async function handleData(req: Request, path: string, db: D1Database, aut
   if (req.method !== 'POST') return json({ message: 'Not found' }, 404);
   const me = await auth.userFromToken(bearer(req));
   const access = new Access(db, me?.user.id ?? null);
+  access.twoStep = me?.claims.aal === 'aal2';
   try {
     if (path === 'query') {
       const r = await runQuery(access, await readJson(req) as unknown as QuerySpec);

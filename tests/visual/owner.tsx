@@ -6,8 +6,6 @@ import { JobService } from '../../src/services/job.service';
 ﻿import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import DashboardPage from '../../src/pages/DashboardPage';
-import OverviewArea from '../../src/pages/platform/areas/OverviewArea';
-import { PlatformProvider } from '../../src/components/platform/PlatformContext';
 import { StoreService } from '../../src/services/store.service';
 import { ReportService } from '../../src/services/report.service';
 import { ProductService } from '../../src/services/product.service';
@@ -72,4 +70,4 @@ document.documentElement.dataset.theme = params.get('theme') ?? 'light';
 function MerchantShell() {
  return <ToastProvider><Routes><Route element={<AppLayout />}><Route path="/more" element={<MorePage />} /><Route path="*" element={<DashboardPage />} /></Route></Routes></ToastProvider>;
 }
-createRoot(document.getElementById('root')!).render(<MemoryRouter>{params.get('role') === 'platform' ? <PlatformProvider><main className="page plat-page is-wide"><OverviewArea /></main></PlatformProvider> : params.get('shell') === 'true' ? <MerchantShell /> : <DashboardPage />}</MemoryRouter>);
+createRoot(document.getElementById('root')!).render(<MemoryRouter>{params.get('shell') === 'true' ? <MerchantShell /> : <DashboardPage />}</MemoryRouter>);

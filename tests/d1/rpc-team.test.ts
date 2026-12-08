@@ -186,7 +186,7 @@ describe('entry: resolve, list and select workspaces', () => {
     await w.rpc(u, 'get_my_onboarding', {});
     expect(await w.rpc<R>(u, 'resolve_my_trackoja_entry')).toMatchObject({ kind: 'onboarding_in_progress', merchant_kind: 'onboarding_in_progress' });
     const admin = w.user('Admin', { platformAdmin: true });
-    expect(await w.rpc<R>(admin, 'resolve_my_trackoja_entry')).toMatchObject({ kind: 'platform_admin', destination: '/platform', merchant_kind: 'new_user' });
+    expect(await w.rpc<R>(admin, 'resolve_my_trackoja_entry')).toMatchObject({ kind: 'platform_admin', destination: '/admin', merchant_kind: 'new_user' });
     await expect(w.rpc(null, 'resolve_my_trackoja_entry')).rejects.toThrow('permission denied for function resolve_my_trackoja_entry');
   });
 

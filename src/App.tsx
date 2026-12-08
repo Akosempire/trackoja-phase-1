@@ -4,8 +4,6 @@ import { AuthEntryRedirect, ProtectedRoute, GuestRoute, OnboardingRoute, Platfor
 import { AppLayout } from './components/AppLayout';
 import { RegisterLayout } from './components/register/RegisterLayout';
 import { PageLoader } from './components/ui/PageLoader';
-import { PlatformProvider } from './components/platform/PlatformContext';
-import { PlatformLayout } from './components/platform/PlatformLayout';
 import { TwoStepGate } from './components/admin/TwoStepGate';
 import { keepTwclid } from './utils/x-pixel';
 import { withTimeout } from './utils/session-continuity';
@@ -94,17 +92,6 @@ const ExpiryAlertsPage = lazyPage('./pages/pharmacy/ExpiryAlertsPage');
 const LandingPage = lazyPage('./pages/landing/LandingPage');
 const DemoPage = lazyPage('./pages/landing/DemoPage');
 const WorkspaceSelectionPage = lazyPage('./pages/WorkspaceSelectionPage');
-const OverviewArea = lazyPage('./pages/platform/areas/OverviewArea');
-const BusinessesArea = lazyPage('./pages/platform/areas/BusinessesArea');
-const BusinessDetailArea = lazyPage('./pages/platform/areas/BusinessDetailArea');
-const BillingArea = lazyPage('./pages/platform/areas/BillingArea');
-const ActivationArea = lazyPage('./pages/platform/areas/ActivationArea');
-const SupportArea = lazyPage('./pages/platform/areas/SupportArea');
-const HealthArea = lazyPage('./pages/platform/areas/HealthArea');
-const DeveloperArea = lazyPage('./pages/platform/areas/DeveloperArea');
-const AuditArea = lazyPage('./pages/platform/areas/AuditArea');
-const SettingsArea = lazyPage('./pages/platform/areas/SettingsArea');
-const UsageArea = lazyPage('./pages/platform/areas/UsageArea');
 const AdminLayout = lazyPage('./pages/admin/AdminLayout');
 const AdminOverview = lazyPage('./pages/admin/AdminOverview');
 const AdminBusinesses = lazyPage('./pages/admin/AdminBusinesses');
@@ -248,38 +235,14 @@ export default function App() {
           <Route path="/pharmacy/expiry" element={<ExpiryAlertsPage />} />
         </Route>
 
-        {/* The platform console is a sibling of the merchant shell, not a child of
+        {/* The admin console is a sibling of the merchant shell, not a child of
             it: a platform operator has no store, so the merchant sidebar, store
             switcher and bottom tabs must not render around these screens. */}
         <Route element={<PlatformAdminRoute />}>
-          <Route
-            path="/platform"
-            element={
-              <TwoStepGate>
-                <PlatformProvider>
-                  <PlatformLayout />
-                </PlatformProvider>
-              </TwoStepGate>
-            }
-          >
-            <Route index element={<OverviewArea />} />
-            <Route path="businesses" element={<BusinessesArea />} />
-            <Route path="businesses/:orgId" element={<BusinessDetailArea />} />
-            {/* Activation is the last area still being implemented. It routes to
-                an honest stand-in rather than a blank page or a mock-up, so the
-                navigation can never dead-end. */}
-            <Route path="billing" element={<BillingArea />} />
-            <Route path="activation" element={<ActivationArea />} />
-            <Route path="support" element={<SupportArea />} />
-            <Route path="integrations" element={<Navigate to="/platform/settings" replace />} />
-            <Route path="health" element={<HealthArea />} />
-            <Route path="developer" element={<DeveloperArea />} />
-            <Route path="audit" element={<AuditArea />} />
-            <Route path="usage" element={<UsageArea />} />
-            <Route path="settings" element={<SettingsArea />} />
-          </Route>
+          {/* The old /platform console is gone: old links and bookmarks land on /admin */}
+          <Route path="/platform/*" element={<Navigate to="/admin" replace />} />
 
-          {/* The new console: four areas, two-step sign-in. Replaces /platform once it's settled. */}
+          {/* The admin console, behind two-step sign-in */}
           <Route path="/admin" element={<TwoStepGate><AdminLayout /></TwoStepGate>}>
             <Route index element={<AdminOverview />} />
             <Route path="businesses" element={<AdminBusinesses />} />

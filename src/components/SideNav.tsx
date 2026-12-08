@@ -211,8 +211,8 @@ function AccountMenu({ compact, mobile, onLogout, onClose }: { compact: boolean;
           </div>
           <div className="mt-3 border-t border-line pt-2">
             {profile?.isPlatformAdmin && (
-              <NavLink to="/platform" onClick={() => { setOpen(false); onClose?.(); }} className="flex min-h-10 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-ink no-underline hover:bg-subtle">
-                <SettingsIcon width={16} height={16} />Platform
+              <NavLink to="/admin" onClick={() => { setOpen(false); onClose?.(); }} className="flex min-h-10 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-ink no-underline hover:bg-subtle">
+                <SettingsIcon width={16} height={16} />Admin console
               </NavLink>
             )}
             <NavLink to="/support" onClick={() => { setOpen(false); onClose?.(); }} className="flex min-h-10 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-ink no-underline hover:bg-subtle">

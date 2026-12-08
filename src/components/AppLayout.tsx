@@ -77,7 +77,7 @@ export function AppLayout() {
           <div className="search-compact md:hidden"><MerchantCommandSearch /></div>
           <ThemeToggle className={circleButton} />
           <AccountMenu onLogout={handleLogout} loggingOut={loggingOut} links={[
-            ...(profile?.isPlatformAdmin ? [{ to: '/platform', label: 'Platform', icon: SettingsIcon }] : []),
+            ...(profile?.isPlatformAdmin ? [{ to: '/admin', label: 'Admin console', icon: SettingsIcon }] : []),
             { to: '/support', label: 'Help and support', icon: SupportIcon },
           ]} />
         </>}

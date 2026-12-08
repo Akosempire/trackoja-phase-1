@@ -12,6 +12,6 @@ export function MerchantCommandSearch() {
     group: 'Workspace',
     to: item.to,
   }));
-  if (profile?.isPlatformAdmin) items.push({ id: 'platform', label: 'Platform', description: 'Open platform administration', group: 'Administration', to: '/platform' });
+  if (profile?.isPlatformAdmin) items.push({ id: 'platform', label: 'Admin console', description: 'Open the TrackOja admin console', group: 'Administration', to: '/admin' });
   return <CommandSearch items={items} label="Search pages and actions" />;
 }

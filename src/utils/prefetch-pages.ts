@@ -4,7 +4,7 @@
  * and stops if the tab is hidden. Same files the router loads, so nothing is
  * downloaded twice.
  */
-const pages = import.meta.glob(['../pages/**/*.tsx', '!../pages/landing/**', '!../pages/auth/**', '!../pages/legal/**', '!../pages/platform/**']);
+const pages = import.meta.glob(['../pages/**/*.tsx', '!../pages/landing/**', '!../pages/auth/**', '!../pages/legal/**', '!../pages/admin/**']);
 
 let started = false;
 export function prefetchPages(): void {
