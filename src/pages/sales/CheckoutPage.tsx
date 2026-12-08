@@ -33,6 +33,7 @@ import { StoreService } from '../../services/store.service';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { PageLoader } from '../../components/ui/PageLoader';
+import { readScreen, saveScreen } from '../../utils/screenCache';
 import { StateBlock } from '../../components/ui/StateBlock';
 import { BarcodeScanner } from '../../components/BarcodeScanner';
 import { OfflineSalesService, isNetworkError, newClientSaleId } from '../../services/offlineSales.service';
@@ -87,6 +88,8 @@ interface CartLine {
 }
 
 type Method = RegisterMethod | 'moniepoint_pos';
+/** What the sell screen showed last time (utils/screenCache) */
+interface SellSnapshot { store: Store | null; products: Product[]; categories: ProductCategory[]; customers: Customer[]; settings: StoreSettings | null; variants: ProductVariant[] }
 
 // In Nigeria "POS" means the card terminal on the counter, so card payments are labelled that way.
 const METHODS: { value: RegisterMethod; label: string; key: string }[] = [
@@ -152,13 +155,15 @@ export default function CheckoutPage() {
   const storeId = profile?.currentStoreId;
 
   // ---- data ----
-  const [store, setStore] = useState<Store | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [settings, setSettings] = useState<StoreSettings | null>(null);
-  const [variants, setVariants] = useState<ProductVariant[]>([]);
-  const [loading, setLoading] = useState(true);
+  // coming back to the sell screen shows the last products at once; fresh stock loads quietly
+  const seed = storeId ? readScreen<SellSnapshot>(`sell:${storeId}`) : null;
+  const [store, setStore] = useState<Store | null>(seed?.store ?? null);
+  const [products, setProducts] = useState<Product[]>(seed?.products ?? []);
+  const [categories, setCategories] = useState<ProductCategory[]>(seed?.categories ?? []);
+  const [customers, setCustomers] = useState<Customer[]>(seed?.customers ?? []);
+  const [settings, setSettings] = useState<StoreSettings | null>(seed?.settings ?? null);
+  const [variants, setVariants] = useState<ProductVariant[]>(seed?.variants ?? []);
+  const [loading, setLoading] = useState(!seed);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -259,7 +264,9 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!storeId) { setLoading(false); setLoadError('Choose a business workspace to start a sale.'); return; }
     let active = true;
-    setLoading(true); setLoadError(null);
+    const cached = readScreen<SellSnapshot>(`sell:${storeId}`);
+    if (!cached) setLoading(true);
+    setLoadError(null);
     Promise.all([
       ProductService.getProducts(storeId, { status: 'active' }),
       CategoryService.getCategories(storeId),
@@ -267,10 +274,20 @@ export default function CheckoutPage() {
       StoreService.getStoreSettings(storeId),
       StoreService.getStore(storeId).catch(() => null),
     ])
-      .then(([p, c, cu, s, st]) => { if (!active) return; setProducts(p); setCategories(c); setCustomers(cu); setSettings(s); setStore(st); })
-      .catch((err) => { if (active) setLoadError(errorMessage(err, 'open the sell screen')); })
+      .then(([p, c, cu, s, st]) => {
+        if (!active) return;
+        setProducts(p); setCategories(c); setCustomers(cu); setSettings(s); setStore(st);
+        saveScreen<SellSnapshot>(`sell:${storeId}`, { ...(readScreen<SellSnapshot>(`sell:${storeId}`) ?? { variants: [] }), products: p, categories: c, customers: cu, settings: s, store: st });
+      })
+      // with last time's products on screen, a failed refresh doesn't block selling
+      .catch((err) => { if (active && !cached) setLoadError(errorMessage(err, 'open the sell screen')); })
       .finally(() => { if (active) setLoading(false); });
-    VariantService.forStore(storeId).then((v) => { if (active) setVariants(v); }).catch(() => undefined);
+    VariantService.forStore(storeId).then((v) => {
+      if (!active) return;
+      setVariants(v);
+      const now = readScreen<SellSnapshot>(`sell:${storeId}`);
+      if (now) saveScreen<SellSnapshot>(`sell:${storeId}`, { ...now, variants: v });
+    }).catch(() => undefined);
     return () => { active = false; };
   }, [storeId, loadAttempt]);
 
@@ -282,8 +299,9 @@ export default function CheckoutPage() {
     return () => { active = false; };
   }, [storeId]);
 
+  // Moniepoint terminals: checked once the sell screen is showing, so its slower check never holds the screen up
   useEffect(() => {
-    if (!storeId) return;
+    if (!storeId || loading) return;
     let active = true;
     Promise.all([
       MerchantPaymentService.connection(storeId),
@@ -298,7 +316,7 @@ export default function CheckoutPage() {
       if (unresolved) setPosAttempt(unresolved);
     }).catch(() => { if (active) setPosConnection(null); });
     return () => { active = false; };
-  }, [storeId, user?.id]);
+  }, [storeId, user?.id, loading]);
 
   // a store switch never carries a draft sale into another workspace
   useEffect(() => {

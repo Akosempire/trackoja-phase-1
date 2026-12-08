@@ -131,11 +131,11 @@ export function SalesPanel({ storeId, today, nowHour, updatedLabel, refreshing, 
                       : <><span className={cn('font-semibold', diff > 0 ? 'text-success' : 'text-danger')}>{diff > 0 ? '▲' : '▼'} {formatMoney(Math.abs(diff))}</span> {diff > 0 ? 'more' : 'less'} than {compareWords}</>}
             </p>
           </div>
-          <div className="flex flex-col items-end gap-1">
-            <div className="inline-flex rounded-md bg-tray p-0.5" role="radiogroup" aria-label="Period">
+          <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
+            <div className="grid grid-cols-4 rounded-md bg-tray p-0.5 sm:inline-flex" role="radiogroup" aria-label="Period">
               {PERIODS.map((p) => (
                 <button key={p.value} type="button" role="radio" aria-checked={period === p.value} onClick={() => setPeriod(p.value)}
-                  className={cn('h-8 rounded-md px-2.5 text-[12px] font-semibold', period === p.value ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink')}>
+                  className={cn('h-9 whitespace-nowrap rounded-md px-2 text-[12px] font-semibold sm:h-8 sm:px-2.5', period === p.value ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink')}>
                   {p.value === 'today' ? 'Today' : p.value === '7d' ? '7 days' : p.value === '30d' ? '30 days' : 'Month'}
                 </button>
               ))}

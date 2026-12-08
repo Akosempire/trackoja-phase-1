@@ -15,6 +15,7 @@ import { SaleService } from '../services/sale.service';
 import { CustomerService } from '../services/customer.service';
 import { Button } from '../components/ui/Button';
 import { PageLoader } from '../components/ui/PageLoader';
+import { readScreen, saveScreen } from '../utils/screenCache';
 import { StateBlock } from '../components/ui/StateBlock';
 import { getBusinessExperience, type DashboardMetric } from '../config/businessExperience';
 import { isResolvableMetric } from '../config/dashboardMetrics';
@@ -125,6 +126,19 @@ function actionIcon(route: string): Icon {
   return ScanIcon;
 }
 
+/**
+ * The last numbers each store's Overview showed. Coming back to the Overview
+ * shows them at once and refreshes quietly, instead of a loader every time.
+ * Kept for this visit only (utils/screenCache), per person, store and permission set.
+ */
+interface DashboardSnapshot {
+  store: Store | null; jobs: JobSummary | null; summary: SalesSummary | null; yesterday: SalesSummary | null;
+  methods: PaymentMethodSummary[] | null; timesToday: SaleTime[] | null; timesYesterday: SaleTime[] | null;
+  products: Product[] | null; lowStock: Product[] | null; kitchenOrders: Sale[] | null; refundCount: number | null;
+  customerCount: number | null; topProducts: TopProduct[] | null; recentSales: Sale[] | null; activity: AuditLog[] | null;
+  partialFailures: number; updatedAt: Date;
+}
+
 /** Pages the side nav already links to: on a computer their shortcuts would repeat it */
 const IN_SIDE_NAV = ['/customers', '/sales/history', '/reports', '/kitchen'];
 
@@ -141,27 +155,29 @@ export default function DashboardPage() {
   const canReadJobs = enabled.includes('tailoring') && hasPermission('job:view');
   const storeId = profile?.currentStoreId;
   const dashboardRequest = useRef(0);
+  const snapshotKey = `${profile?.id ?? ''}:${storeId ?? ''}:${[canReadReports, canReadInventory, canReadSales, canReadCustomers, canReadJobs].map(Number).join('')}:${category ?? ''}`;
+  const seed = readScreen<DashboardSnapshot>(`dashboard:${snapshotKey}`);
 
-  const [jobs, setJobs] = useState<JobSummary | null>(null);
-  const [store, setStore] = useState<Store | null>(null);
-  const [summary, setSummary] = useState<SalesSummary | null>(null);
-  const [yesterday, setYesterday] = useState<SalesSummary | null>(null);
-  const [methods, setMethods] = useState<PaymentMethodSummary[] | null>(null);
-  const [timesToday, setTimesToday] = useState<SaleTime[] | null>(null);
-  const [timesYesterday, setTimesYesterday] = useState<SaleTime[] | null>(null);
-  const [products, setProducts] = useState<Product[] | null>(null);
-  const [lowStock, setLowStock] = useState<Product[] | null>(null);
-  const [kitchenOrders, setKitchenOrders] = useState<Sale[] | null>(null);
-  const [refundCount, setRefundCount] = useState<number | null>(null);
-  const [customerCount, setCustomerCount] = useState<number | null>(null);
-  const [topProducts, setTopProducts] = useState<TopProduct[] | null>(null);
-  const [recentSales, setRecentSales] = useState<Sale[] | null>(null);
-  const [activity, setActivity] = useState<AuditLog[] | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [jobs, setJobs] = useState<JobSummary | null>(seed?.jobs ?? null);
+  const [store, setStore] = useState<Store | null>(seed?.store ?? null);
+  const [summary, setSummary] = useState<SalesSummary | null>(seed?.summary ?? null);
+  const [yesterday, setYesterday] = useState<SalesSummary | null>(seed?.yesterday ?? null);
+  const [methods, setMethods] = useState<PaymentMethodSummary[] | null>(seed?.methods ?? null);
+  const [timesToday, setTimesToday] = useState<SaleTime[] | null>(seed?.timesToday ?? null);
+  const [timesYesterday, setTimesYesterday] = useState<SaleTime[] | null>(seed?.timesYesterday ?? null);
+  const [products, setProducts] = useState<Product[] | null>(seed?.products ?? null);
+  const [lowStock, setLowStock] = useState<Product[] | null>(seed?.lowStock ?? null);
+  const [kitchenOrders, setKitchenOrders] = useState<Sale[] | null>(seed?.kitchenOrders ?? null);
+  const [refundCount, setRefundCount] = useState<number | null>(seed?.refundCount ?? null);
+  const [customerCount, setCustomerCount] = useState<number | null>(seed?.customerCount ?? null);
+  const [topProducts, setTopProducts] = useState<TopProduct[] | null>(seed?.topProducts ?? null);
+  const [recentSales, setRecentSales] = useState<Sale[] | null>(seed?.recentSales ?? null);
+  const [activity, setActivity] = useState<AuditLog[] | null>(seed?.activity ?? null);
+  const [loading, setLoading] = useState(!seed);
   const [refreshing, setRefreshing] = useState(false);
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(seed?.updatedAt ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [partialFailures, setPartialFailures] = useState(0);
+  const [partialFailures, setPartialFailures] = useState(seed?.partialFailures ?? 0);
 
   const loadDashboard = useCallback(async (quiet = false) => {
     if (permissionsLoading) return;
@@ -198,7 +214,7 @@ export default function DashboardPage() {
       ));
       const from = todayStart.toISOString();
       const to = now.toISOString();
-      const [storeRow, sales, before, byMethod, saleTimes, saleTimesBefore, allProducts, low, logs, orders, refundRows, customers, jobSummary, top, recent] = await Promise.all([
+      const [storeRow, sales, before, byMethod, saleTimes, saleTimesBefore, allProducts, , logs, orders, refundRows, customers, jobSummary, top, recent] = await Promise.all([
         StoreService.getStore(storeId),
         canReadReports ? optional(ReportService.getSalesSummary(storeId, from, to)) : Promise.resolve(null),
         canReadReports ? ReportService.getSalesSummary(storeId, yesterdayStart.toISOString(), yesterdaySameTime.toISOString()).catch(() => null) : Promise.resolve(null),
@@ -207,7 +223,8 @@ export default function DashboardPage() {
         // the whole of yesterday, drawn faintly behind today's bars
         canReadReports ? ReportService.getSaleTimes(storeId, yesterdayStart.toISOString(), todayStart.toISOString()).catch(() => null) : Promise.resolve(null),
         canReadInventory ? optional(ProductService.getProducts(storeId)) : Promise.resolve(null),
-        canReadInventory ? optional(ProductService.getProducts(storeId, { status: 'active', lowStockOnly: true })) : Promise.resolve(null),
+        // low stock is worked out from the same product list below (one request instead of two)
+        Promise.resolve(null),
         optional(AuditService.getStoreAuditLogs(storeId, 8, 0, permittedActivityTypes)),
         category === 'restaurant' && canReadSales ? optional(SaleService.getKitchenOrders(storeId)) : Promise.resolve(null),
         canReadSales ? optional(SaleService.getRefundCount(storeId, from, to)) : Promise.resolve(null),
@@ -217,6 +234,7 @@ export default function DashboardPage() {
         canReadSales ? SaleService.getSales(storeId, { status: 'completed', limit: 4 }).catch(() => null) : Promise.resolve(null),
       ]);
       if (request !== dashboardRequest.current) return;
+      const low = allProducts ? allProducts.filter((p) => p.status === 'active' && p.trackInventory && p.stockQty <= p.reorderLevel) : null;
       setStore(storeRow);
       setJobs(jobSummary);
       setSummary(sales);
@@ -233,15 +251,24 @@ export default function DashboardPage() {
       setTopProducts(top);
       setRecentSales(recent);
       setPartialFailures(failed);
-      setUpdatedAt(new Date());
+      const at = new Date();
+      setUpdatedAt(at);
+      saveScreen<DashboardSnapshot>(`dashboard:${snapshotKey}`, {
+        store: storeRow, jobs: jobSummary, summary: sales, yesterday: before, methods: byMethod, timesToday: saleTimes,
+        timesYesterday: saleTimesBefore, products: allProducts,
+        lowStock: low?.filter((p) => p.trackInventory && stockState(p)).sort((a, b) => a.stockQty - b.stockQty) ?? null,
+        kitchenOrders: orders, refundCount: refundRows, customerCount: customers?.length ?? null, topProducts: top, recentSales: recent,
+        activity: logs === null ? null : businessActivity(logs, permittedActivityTypes), partialFailures: failed, updatedAt: at,
+      });
     } catch (err) {
       if (request === dashboardRequest.current) setError(errorMessage(err, 'load your dashboard'));
     } finally {
       if (request === dashboardRequest.current) { setLoading(false); setRefreshing(false); }
     }
-  }, [storeId, permissionsLoading, canReadReports, canReadInventory, canReadSales, canReadCustomers, canReadJobs, category]);
+  }, [storeId, permissionsLoading, canReadReports, canReadInventory, canReadSales, canReadCustomers, canReadJobs, category, snapshotKey]);
 
-  useEffect(() => { void loadDashboard(); }, [loadDashboard]);
+  // with last time's numbers on screen, refresh without the loader
+  useEffect(() => { void loadDashboard(Boolean(readScreen(`dashboard:${snapshotKey}`))); }, [loadDashboard, snapshotKey]);
 
   const canUseAction = (route: string) => {
     if (permissionsLoading || (routeModule(route) && !enabled.includes(routeModule(route)!))) return false;
@@ -265,7 +292,7 @@ export default function DashboardPage() {
     return experience.dashboard.filter((m) => m.implemented).map((m) => resolveMetric(m, ctx)).filter((e): e is ResolvedMetric => e !== null);
   }, [experience, jobs, summary, products, lowStock, kitchenOrders, refundCount, customerCount]);
 
-  if (loading || permissionsLoading) return <PageLoader />;
+  if ((loading || permissionsLoading) && !seed) return <PageLoader />;
 
   const t = experience.terminology;
   const primary = experience.primaryAction.implemented && canUseAction(experience.primaryAction.route)
@@ -323,7 +350,7 @@ export default function DashboardPage() {
       <section className="mb-8 grid min-w-0 gap-8 lg:mb-10 lg:grid-cols-2 lg:gap-12">
         <div className="min-w-0">
           <p className="m-0 truncate font-mono text-[13px] text-ink-2">{store?.name ?? experience.displayName} · {new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="m-0 mt-2 text-balance font-serif text-[36px] font-normal leading-[42px] tracking-[-0.01em] text-ink sm:text-[48px] sm:leading-[54px]">{greetingForNow(profile?.firstName)}</h1>
+          <h1 className="m-0 mt-2 text-balance font-serif text-[30px] font-normal leading-[36px] tracking-[-0.01em] text-ink sm:text-[48px] sm:leading-[54px]">{greetingForNow(profile?.firstName)}</h1>
           {(primary || quick.length > 0) && (
             <nav className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center" aria-label="Quick actions">
               {primary && (
@@ -335,7 +362,7 @@ export default function DashboardPage() {
                 <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:flex sm:flex-wrap">
                   {quick.map(({ label, to, icon: I }) => (
                     <li key={to} className={cn('min-w-0', IN_SIDE_NAV.some((r) => to.startsWith(r)) && 'lg:hidden')}>
-                      <Link to={to} className={cn(btn('outline', 'md'), 'w-full justify-start gap-2 whitespace-normal leading-tight sm:justify-center')}>
+                      <Link to={to} className={cn(btn('outline', 'md'), 'w-full justify-start gap-2 whitespace-normal px-3 leading-tight max-sm:text-[13px] sm:justify-center')}>
                         <I width={15} height={15} className="shrink-0 text-ink-3" aria-hidden="true" />
                         <span className="min-w-0">{label}</span>
                       </Link>
@@ -345,7 +372,7 @@ export default function DashboardPage() {
               )}
             </nav>
           )}
-          <div className="mt-8 grid grid-cols-1 gap-x-5 gap-y-5 min-[360px]:grid-cols-2 sm:gap-x-7">
+          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-4 sm:mt-8 sm:gap-x-7 sm:gap-y-5">
             <Tile icon={StoreIcon} label="Branch" value={store?.name ?? experience.displayName} />
             {summary && <Tile icon={SalesIcon} label="Sales made" value={`${formatNumber(summary.transactionCount)} today`} to={canReadSales ? '/sales/history' : undefined} />}
             {methods && <Tile icon={CashIcon} label="Cash taken" value={formatMoney(methods.find((m) => m.method === 'cash')?.amount ?? 0)} to={hasPermission('sales:create') ? '/till' : undefined} />}
@@ -355,8 +382,8 @@ export default function DashboardPage() {
           </div>
         </div>
         {canReadReports && methods && (
-          <div className="dotfield relative flex min-h-[300px] items-center justify-center rounded-lg border border-line p-5 sm:p-8">
-            <div className="w-full max-w-sm"><MoneyIn methods={methods} canTill={hasPermission('sales:create')} /></div>
+          <div className="dotfield-sm relative flex items-center justify-center sm:min-h-[300px] sm:rounded-lg sm:border sm:border-line sm:p-8">
+            <div className="w-full sm:max-w-sm"><MoneyIn methods={methods} canTill={hasPermission('sales:create')} /></div>
           </div>
         )}
       </section>

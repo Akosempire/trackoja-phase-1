@@ -50,13 +50,13 @@ export function PageHeader({ title, subtitle, eyebrow, actions }: { title: React
         <h1 className={cn('page-title m-0 text-balance font-serif font-normal tracking-[-0.01em] text-ink', inDrawer ? 'text-[30px] leading-[36px]' : 'text-[34px] leading-[40px] sm:text-[44px] sm:leading-[52px]')}>{title}</h1>
         {subtitle && <p className="mt-1.5 text-sm text-ink-2">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="page-actions -mx-5 flex items-center gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">{actions}</div>}
     </div>
   );
 }
 
 export function Card({ children, className, padded = true, ...rest }: { children: ReactNode; className?: string; padded?: boolean } & HTMLAttributes<HTMLElement>) {
-  return <section className={cn('min-w-0 rounded-lg border border-line bg-surface', padded && 'p-5', className)} {...rest}>{children}</section>;
+  return <section className={cn('min-w-0 rounded-lg border border-line bg-surface', padded && 'p-4 sm:p-5', className)} {...rest}>{children}</section>;
 }
 
 export function CardHead({ title, hint, action }: { title: ReactNode; hint?: ReactNode; action?: ReactNode }) {

@@ -13,17 +13,40 @@ import type { Permission } from '../types';
 type Cached = { permissions: Permission[]; roleName: string | null; acting: { user_id: string; name: string } | null };
 const cache = new Map<string, Cached>();
 const inflight = new Map<string, Promise<Cached>>();
+
+// Also kept on this device between visits, so opening the app doesn't wait for
+// the permission check before showing anything. They only decide which screens
+// and buttons show: the server checks every read and write on its own, and the
+// fresh answer replaces this one within a second.
+const SAVED = 'tk_perms:';
+function readSaved(identity: string): Cached | null {
+  try { const raw = localStorage.getItem(SAVED + identity); return raw ? JSON.parse(raw) as Cached : null; } catch { return null; }
+}
+function writeSaved(identity: string, value: Cached) {
+  try { localStorage.setItem(SAVED + identity, JSON.stringify(value)); } catch { /* private mode */ }
+}
+function forgetSaved() {
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(SAVED)) localStorage.removeItem(k); } catch { /* private mode */ }
+}
+/** The answer to show straight away: this visit's, or the one saved on this device */
+function known(identity: string): Cached | undefined {
+  const hit = cache.get(identity);
+  if (hit) return hit;
+  const saved = readSaved(identity);
+  if (saved) cache.set(identity, saved);
+  return saved ?? undefined;
+}
 function loadPermissions(userId: string, storeId: string, identity: string): Promise<Cached> {
   const running = inflight.get(identity);
   if (running) return running;
   const p = RbacService.getUserPermissions(userId, storeId)
-    .then((r) => { const v = { permissions: r.permissions, roleName: r.role?.name ?? null, acting: r.acting ?? null }; cache.set(identity, v); return v; })
+    .then((r) => { const v = { permissions: r.permissions, roleName: r.role?.name ?? null, acting: r.acting ?? null }; cache.set(identity, v); writeSaved(identity, v); return v; })
     .finally(() => { inflight.delete(identity); });
   inflight.set(identity, p);
   return p;
 }
 /** For sign-out and role changes: forget cached permissions. */
-export function clearPermissionsCache(): void { cache.clear(); }
+export function clearPermissionsCache(): void { cache.clear(); forgetSaved(); }
 
 // A cashier switch (PIN) changes what this account may do: every mounted
 // screen reloads its permissions straight away.
@@ -31,6 +54,7 @@ let version = 0;
 const listeners = new Set<() => void>();
 export function refreshPermissions(): void {
   cache.clear();
+  forgetSaved();
   inflight.clear();
   version += 1;
   listeners.forEach((l) => l());
@@ -53,7 +77,7 @@ export function usePermissions() {
     acting: Cached['acting'];
     loading: boolean;
   }>(() => {
-    const hit = identity ? cache.get(identity) : undefined;
+    const hit = identity ? known(identity) : undefined;
     return hit ? { identity, ...hit, loading: false } : { identity: null, permissions: [], roleName: null, acting: null, loading: true };
   });
 
@@ -64,7 +88,7 @@ export function usePermissions() {
     }
 
     let active = true;
-    const hit = cache.get(identity);
+    const hit = known(identity);
     // after a switch the previous answer stays on screen until the new one
     // arrives (the server enforces the new one immediately either way)
     setResult((prev) => hit ? { identity, ...hit, loading: false } : prev.identity === identity ? prev : { identity, permissions: [], roleName: null, acting: null, loading: true });

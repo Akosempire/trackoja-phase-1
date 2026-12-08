@@ -140,17 +140,17 @@ export default function ProductsPage() {
           </div>
           <button type="button" className={btn('outline')} onClick={() => setScanning(true)} aria-label="Scan a barcode to search"><ScanIcon width={17} height={17} /><span className="hidden sm:inline">Scan</span></button>
         </div>
-        <div className="flex gap-2 overflow-x-auto">
-          <select className={cn(inputClass, 'w-auto min-w-40')} aria-label="Filter by category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <select className={cn(inputClass, 'w-full sm:w-auto sm:min-w-40')} aria-label="Filter by category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
             <option value="">All categories</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <div className="inline-flex shrink-0 rounded-md bg-tray p-0.5" role="group" aria-label="Stock filter">
+          <div className="grid shrink-0 grid-cols-3 rounded-md bg-tray p-0.5 sm:inline-flex" role="group" aria-label="Stock filter">
             {([['all', 'All'], ['low', 'Low stock'], ['out', 'Out of stock']] as const).map(([key, label]) => {
               const active = key === 'low' ? lowStockOnly : key === 'out' ? stockFilter === 'out' : !lowStockOnly && stockFilter !== 'out';
               return (
                 <button key={key} type="button" aria-pressed={active}
-                  className={cn('h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium', active ? 'bg-surface text-ink shadow-card' : 'text-ink-2')}
+                  className={cn('h-9 whitespace-nowrap rounded-md px-3 text-[13px] font-medium sm:h-8', active ? 'bg-surface text-ink shadow-card' : 'text-ink-2')}
                   onClick={() => { setLowStockOnly(key === 'low'); setStockFilter(key === 'out' ? 'out' : 'all'); }}>
                   {label}
                 </button>

@@ -208,3 +208,13 @@
 @keyframes brand-bar { 0%, 100% { transform: scaleY(.35); } 45%, 60% { transform: scaleY(1); } }
 @keyframes brand-stripe { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .brand-moving .brand-bar, .brand-moving .brand-stripe { animation: none; } }
+
+/* a loader that only appears if loading takes longer than a blink */
+.loader-delayed { animation: loader-in .2s ease .25s both; }
+@keyframes loader-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* the dotted panel behind Money in, from tablets up (on phones it only took space) */
+@media (min-width: 640px) { .dotfield-sm { background-image: radial-gradient(var(--color-border) 1px, transparent 1px); background-size: 14px 14px; } }
+
+/* page header actions on phones: one sideways row, each button its natural width */
+@media (max-width: 639px) { .page-actions > * { flex-shrink: 0; white-space: nowrap; } }

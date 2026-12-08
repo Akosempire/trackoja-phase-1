@@ -2,6 +2,7 @@
 // Authentication service for TrackOja Phase 1
 
 import { clearPermissionsCache } from '../hooks/usePermissions';
+import { forgetScreens } from '../utils/screenCache';
 import { supabase } from '../config/supabase';
 import { clearStartup } from '../utils/startup-cache';
 import { CatalogService } from './catalog.service';
@@ -96,6 +97,7 @@ export class AuthService {
     clearStartup();
     void CatalogService.clearAll();
     clearPermissionsCache();
+    forgetScreens();
     try {
       // Record the LOGOUT audit log while the session is still valid - logout
       // has no corresponding database write to hook a trigger into, so this is
