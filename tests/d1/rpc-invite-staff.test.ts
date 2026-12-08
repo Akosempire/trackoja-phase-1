@@ -33,11 +33,11 @@ describe('invite_staff_member', () => {
     const inv = await w.rpc<R>(owner, 'invite_staff_member', { p_store_id: store, p_email: 'tunde@example.com', p_role_id: roleOf('manager') });
     expect(inv.emailed).toBe(false);
     await expect(w.rpc(owner, 'invite_staff_member', { p_store_id: store, p_email: 'x@example.com', p_role_id: roleOf('owner') }))
-      .rejects.toThrow('A branch can only have one owner');
+      .rejects.toThrow('A store can only have one owner');
     await expect(w.rpc(owner, 'invite_staff_member', { p_store_id: store, p_email: 'not-an-email', p_role_id: roleOf('cashier') }))
       .rejects.toThrow('Enter a valid email address');
     const cashier = w.staff(store, 'cashier', 'Kemi');
     await expect(w.rpc(cashier, 'invite_staff_member', { p_store_id: store, p_email: 'y@example.com', p_role_id: roleOf('cashier') }))
-      .rejects.toThrow('You can’t invite staff to this branch');
+      .rejects.toThrow('You can’t invite staff to this store');
   });
 });

@@ -10,8 +10,8 @@ import { useToast } from '../ui/Toast';
 import { errorMessage } from '../../utils/errors';
 
 /**
- * The business's branches, for the owner: see them, switch to one, and add
- * another (the plan's branch limit is checked by the server).
+ * The business's stores, for the owner: see them, switch to one, and add
+ * another (the plan's store limit is checked by the server).
  */
 export function BranchesCard() {
   const toast = useToast();
@@ -35,16 +35,17 @@ export function BranchesCard() {
 
   const add = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (name.trim().length < 2) { setProblem('Enter a branch name.'); return; }
+    if (name.trim().length < 2) { setProblem('Enter a store name.'); return; }
     setBusy(true);
     setProblem(null);
     try {
       const branch = await StoreService.addBranch({ name: name.trim(), address: address.trim(), phone: phone.trim() });
       setAdding(false);
-      toast.success('Branch added', { description: `${branch.name} is ready. Switch to it from the branch menu at the top.` });
-      await load();
+      setBranches((all) => [...(all ?? []), branch]);
+      toast.success('Store added', { description: `${branch.name} is ready. Switch to it here or from the store menu at the top.` });
+      void load();
     } catch (cause) {
-      setProblem(errorMessage(cause, 'add the branch'));
+      setProblem(errorMessage(cause, 'add the store'));
     } finally { setBusy(false); }
   };
 
@@ -56,16 +57,16 @@ export function BranchesCard() {
       await refreshProfile();
       toast.success(`Now working in ${branch.name}`);
     } catch (cause) {
-      toast.error("Branch didn't switch", { description: errorMessage(cause, 'switch branch') });
+      toast.error("Store didn't switch", { description: errorMessage(cause, 'switch store') });
     }
   };
 
   return (
-    <Card aria-labelledby="branches-title">
-      <CardHead title={<span id="branches-title">Branches</span>} hint="Each branch has its own stock, till and sales"
-        action={<Button className="btn-sm" variant="outline" onClick={open}>Add branch</Button>} />
+    <Card aria-labelledby="stores-title">
+      <CardHead title={<span id="stores-title">Stores</span>} hint="Each store has its own stock, till and sales"
+        action={<Button className="btn-sm" variant="outline" onClick={open}>Add store</Button>} />
       {branches === null ? (
-        <p className="m-0 text-[13px] text-ink-3">Loading branches…</p>
+        <p className="m-0 text-[13px] text-ink-3">Loading stores…</p>
       ) : (
         <ul className="m-0 list-none divide-y divide-line p-0">
           {branches.map((b) => {
@@ -83,18 +84,18 @@ export function BranchesCard() {
         </ul>
       )}
 
-      <Dialog open={adding} onClose={() => setAdding(false)} title="Add branch"
+      <Dialog open={adding} onClose={() => setAdding(false)} title="Add store"
         description="It starts with no products or stock. Move stock to it with Transfers."
-        footer={<><Button variant="ghost" onClick={() => setAdding(false)} disabled={busy}>Cancel</Button><Button onClick={() => void add()} loading={busy}>Add branch</Button></>}>
+        footer={<><Button variant="ghost" onClick={() => setAdding(false)} disabled={busy}>Cancel</Button><Button onClick={() => void add()} loading={busy}>Add store</Button></>}>
         <form onSubmit={add} className="grid gap-3.5">
           {problem && <p className="m-0 rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger" role="alert">{problem}</p>}
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Branch name
-            <input className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ikeja branch" autoFocus />
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Store name
+            <input className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ikeja shop" data-autofocus />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Address <span className="font-normal text-ink-3">(optional)</span>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink"><span>Address <span className="font-normal text-ink-3">(optional)</span></span>
             <input className={inputClass} value={address} onChange={(e) => setAddress(e.target.value)} />
           </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Phone <span className="font-normal text-ink-3">(optional)</span>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink"><span>Phone <span className="font-normal text-ink-3">(optional)</span></span>
             <input className={inputClass} value={phone} inputMode="tel" onChange={(e) => setPhone(e.target.value)} />
           </label>
           <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />

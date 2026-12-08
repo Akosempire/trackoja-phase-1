@@ -107,19 +107,19 @@ const RACE = 'team:onboarding-already-created';
 const addBranch: RpcHandler = async (a, args) => {
   const me = needUser(a);
   const name = pgTrim(String(args.p_name ?? ''));
-  if (name.length < 2) throw new RpcError('Enter a branch name');
-  if (name.length > 80) throw new RpcError('Use a shorter branch name');
+  if (name.length < 2) throw new RpcError('Enter a store name');
+  if (name.length > 80) throw new RpcError('Use a shorter store name');
   const org = await one<{ id: string; owner_id: string; timezone: string | null }>(a.db,
     'SELECT o.id, o.owner_id, o.timezone FROM users u JOIN organizations o ON o.id = u.current_org_id WHERE u.id = ?', [me]);
   if (!org) throw new RpcError('No business is linked to your account');
-  if (org.owner_id !== me) throw new RpcError('Only the business owner can add a branch');
-  if (await one(a.db, 'SELECT 1 AS ok FROM stores WHERE org_id = ? AND lower(name) = lower(?)', [org.id, name])) throw new RpcError(`You already have a branch called ${name}`);
+  if (org.owner_id !== me) throw new RpcError('Only the business owner can add a store');
+  if (await one(a.db, 'SELECT 1 AS ok FROM stores WHERE org_id = ? AND lower(name) = lower(?)', [org.id, name])) throw new RpcError(`You already have a store called ${name}`);
   const plan = await one<{ name: string; store_limit: number | null }>(a.db, `SELECT pp.name, pp.store_limit FROM organization_products op
     JOIN platform_products p ON p.id = op.product_id AND p.key = 'trackoja' JOIN product_plans pp ON pp.id = op.plan_id WHERE op.org_id = ?`, [org.id]);
   const used = Number((await one<{ n: number }>(a.db, "SELECT count(*) AS n FROM stores WHERE org_id = ? AND status <> 'archived'", [org.id]))?.n ?? 0);
   const limit = plan?.store_limit == null ? null : Number(plan.store_limit);
   if (limit != null && limit > 0 && used >= limit) {
-    throw new RpcError(`Your ${plan!.name} plan includes ${limit} ${limit === 1 ? 'branch' : 'branches'}. Choose a bigger plan in Billing to add another.`);
+    throw new RpcError(`Your ${plan!.name} plan includes ${limit} ${limit === 1 ? 'store' : 'stores'}. Choose a bigger plan in Billing to add another.`);
   }
   const role = await one<{ id: string }>(a.db, "SELECT id FROM roles WHERE name = 'owner' AND is_system = 1 ORDER BY created_at LIMIT 1");
   if (!role) throw new RpcError('Owner role is not configured');
@@ -153,13 +153,13 @@ const inviteStaffMember: RpcHandler = async (a, args) => {
   const email = pgTrim(String(args.p_email ?? '')).toLowerCase();
   const roleId = String(args.p_role_id ?? '');
   if (!EMAIL_RE.test(email)) throw new RpcError('Enter a valid email address');
-  await requirePermission(a, storeId, 'member:invite', 'You can’t invite staff to this branch');
+  await requirePermission(a, storeId, 'member:invite', 'You can’t invite staff to this store');
   const store = await one<{ id: string; name: string; org_id: string; business: string }>(a.db,
     'SELECT s.id, s.name, s.org_id, o.name AS business FROM stores s JOIN organizations o ON o.id = s.org_id WHERE s.id = ?', [storeId]);
-  if (!store) throw new RpcError('Branch not found', 404);
+  if (!store) throw new RpcError('Store not found', 404);
   const role = await one<{ id: string; name: string }>(a.db, 'SELECT id, name FROM roles WHERE id = ? AND (org_id IS NULL OR org_id = ?)', [roleId, store.org_id]);
   if (!role) throw new RpcError('Choose a role');
-  if (role.name === 'owner') throw new RpcError('A branch can only have one owner');
+  if (role.name === 'owner') throw new RpcError('A store can only have one owner');
   const existing = await one<{ status: string }>(a.db, `SELECT sm.status FROM store_members sm LEFT JOIN users u ON u.id = sm.user_id
     WHERE sm.store_id = ? AND (lower(sm.invited_email) = ? OR lower(u.email) = ?) AND sm.status IN ('active', 'invited') LIMIT 1`, [storeId, email, email]);
   if (existing?.status === 'active') throw new RpcError('This person is already on your staff');

@@ -244,7 +244,7 @@ export async function sendStockTransfer(a: Access, args: Args): Promise<Row> {
   const to = str(args, 'p_to_store_id');
   const fromStore = await one<{ org_id: string }>(a.db, 'SELECT org_id FROM stores WHERE id = ?', [from]);
   const toStore = to && fromStore ? await one<{ name: string }>(a.db, "SELECT name FROM stores WHERE id = ? AND org_id = ? AND status = 'active' AND id <> ?", [to, fromStore.org_id, from]) : null;
-  if (!toStore) throw fail('Choose another branch of this business');
+  if (!toStore) throw fail('Choose another store of this business');
   const raw = jsonArg(args.p_lines);
   if (!Array.isArray(raw) || raw.length === 0) throw fail('Add at least one product');
   if (raw.length > 300) throw fail('A transfer can have at most 300 lines');
@@ -259,7 +259,7 @@ export async function sendStockTransfer(a: Access, args: Args): Promise<Row> {
   tx.insert('stock_transfers', { id, org_id: fromStore!.org_id, from_store_id: from, to_store_id: to, notes: trimOrNull(args.p_notes), sent_by: actor });
   for (const l of lines) {
     const p = products.get(l.productId);
-    if (!p) throw fail('A product on this transfer is not in this branch');
+    if (!p) throw fail('A product on this transfer is not in this store');
     if (!Number.isFinite(l.quantity) || l.quantity <= 0) throw fail('Every line needs a quantity above zero');
     if (!p.track_inventory) throw fail(`${p.name} does not track stock`);
     if (Number(p.lots) > 0) throw fail(`${p.name} is tracked by batch. Move batches from Stock & Batches.`);

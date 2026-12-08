@@ -50,7 +50,7 @@ export function QuickAddDialog({ open, barcode, name: startName, needsApproval, 
       <form onSubmit={submit} className="grid gap-3.5">
         {shown && <p className="m-0 rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger" role="alert">{shown}</p>}
         <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Product name
-          <input className={inputClass} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoFocus autoComplete="off" />
+          <input className={inputClass} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} data-autofocus autoComplete="off" />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Selling price (₦)
@@ -60,7 +60,7 @@ export function QuickAddDialog({ open, barcode, name: startName, needsApproval, 
             <input className={inputClass} value={quantity} inputMode="numeric" onChange={(e) => setQuantity(e.target.value.replace(/[^\d]/g, ''))} />
           </label>
         </div>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Barcode <span className="font-normal text-ink-3">(optional)</span>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-ink"><span>Barcode <span className="font-normal text-ink-3">(optional)</span></span>
           <input className={`${inputClass} font-mono`} value={code} maxLength={64} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
         </label>
         <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />

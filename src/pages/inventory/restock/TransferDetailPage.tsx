@@ -39,7 +39,7 @@ export default function TransferDetailPage() {
     try {
       if (kind === 'receive') await RestockService.receiveTransfer(t.id, d!.lines.map((l) => ({ lineId: l.id, quantityReceived: Number(got[l.id] ?? l.quantity_sent) })));
       else await RestockService.cancelTransfer(t.id);
-      toast.success(kind === 'receive' ? 'Stock added to this branch' : 'Transfer cancelled', { description: kind === 'cancel' ? 'The stock is back in this branch.' : undefined });
+      toast.success(kind === 'receive' ? 'Stock added to this store' : 'Transfer cancelled', { description: kind === 'cancel' ? 'The stock is back in this store.' : undefined });
       load();
     } catch (e) { toast.error("That didn't work", { description: errorDetail(e) }); } finally { setBusy(false); }
   }
@@ -64,7 +64,7 @@ export default function TransferDetailPage() {
         </ul>
         {(receiving || sending) && (
           <div className="flex flex-col gap-2 border-t border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <p className="m-0 text-xs text-ink-3">{receiving ? 'Change a number if less arrived. Products new to this branch are added with the same SKU and price.' : 'Cancelling puts the stock back in this branch.'}</p>
+            <p className="m-0 text-xs text-ink-3">{receiving ? 'Change a number if less arrived. Products new to this store are added with the same SKU and price.' : 'Cancelling puts the stock back in this store.'}</p>
             {receiving ? <Button onClick={() => act('receive')} loading={busy} disabled={invalid}>Confirm arrival</Button> : <Button variant="danger" onClick={() => act('cancel')} loading={busy}>Cancel transfer</Button>}
           </div>
         )}

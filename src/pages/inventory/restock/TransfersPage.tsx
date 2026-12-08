@@ -53,6 +53,9 @@ export default function TransfersPage() {
     try {
       const id = await RestockService.sendTransfer(storeId, to, lines.map((l) => ({ productId: l.product.id, quantity: Number(l.qty) })), notes);
       toast.success('Sent', { description: 'Stock left this store. The other store confirms when it arrives.' });
+      // close the form so the same stock can't be sent twice
+      setComposing(false); setLines([]); setNotes('');
+      load();
       navigate(`/inventory/transfers/${id}`);
     } catch (e) { toast.error('Not sent', { description: errorDetail(e) }); } finally { setBusy(false); }
   }
@@ -91,7 +94,7 @@ export default function TransfersPage() {
           </div>
         </Card>
       )}
-      {canSend && branches.length === 0 && <p className="mb-4 text-sm text-ink-3">You have one branch. <Link to="/settings" className="font-medium text-brand-ink">Add another in Settings</Link> to move stock between them.</p>}
+      {canSend && branches.length === 0 && <p className="mb-4 text-sm text-ink-3">You have one store. <Link to="/settings" className="font-medium text-brand-ink">Add another in Settings</Link> to move stock between them.</p>}
       <Card padded={false} className="overflow-hidden">
         {rows.length ? (
           <ul className="m-0 list-none divide-y divide-line p-0">

@@ -49,7 +49,7 @@ export default function StaffPage() {
 
   const load = () => {
     if (!storeId) return;
-    setLoading(true);
+    // only the first load shows the page loader; later ones refresh in place
     // roles are only needed to invite; if they can't load, still show who's on the staff
     Promise.all([MemberService.getStoreMembersDetailed(storeId), RbacService.getSystemRoles().catch(() => [])])
       .then(([m, r]) => {
@@ -111,6 +111,8 @@ export default function StaffPage() {
     setError(null);
     try {
       await MemberService.removeMember(storeId, member.id);
+      setMembers((all) => all.filter((m) => m.id !== member.id));
+      toast.success(member.status === 'invited' ? 'Invitation cancelled' : `${label} removed`);
       load();
     } catch (err: any) {
       setError(errorMessage(err, 'remove this person'));
