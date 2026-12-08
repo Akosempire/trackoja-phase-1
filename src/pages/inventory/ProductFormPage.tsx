@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { BarcodeScanner } from '../../components/BarcodeScanner';
+import { SwitchRow } from '../../components/ui/Switch';
 import { VariantsEditor } from '../../components/VariantsEditor';
 import { Card, Page, PageHeader, btn, cn, inputClass } from '../../components/kit';
 import { ScanIcon } from '../../components/icons';
@@ -432,13 +433,8 @@ export default function ProductFormPage() {
           </Card>
 
           <Card aria-labelledby="pack-title">
-            <label className="flex cursor-pointer items-start gap-3">
-              <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={packOn} onChange={(e) => setPackOn(e.target.checked)} />
-              <span>
-                <span className="block text-[14px] font-medium text-ink" id="pack-title">Also sell by the pack</span>
-                {!packOn && <span className="block text-[13px] text-ink-3">For when customers can buy a whole pack, crate or dozen.</span>}
-              </span>
-            </label>
+            <SwitchRow id="pack-title" title="Also sell by the pack" hint="For when customers can buy a whole pack, crate or dozen."
+              checked={packOn} onChange={setPackOn} disabled={readOnly} />
             {packOn && (
               <div className="mt-4">
                 <div className="grid grid-cols-2 gap-x-3">
@@ -511,12 +507,9 @@ export default function ProductFormPage() {
           </Card>
 
           <Card aria-labelledby="inventory-title">
-            <div className="flex items-start justify-between gap-4">
-              {section('inventory-title', 'Stock', 'We count it down with every sale and warn you before it runs out.')}
-              <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[13px] font-medium text-ink-2">
-                <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={trackInventory} onChange={(e) => setTrackInventory(e.target.checked)} />
-                Track stock
-              </label>
+            <div className="mb-4">
+              <SwitchRow id="inventory-title" title="Track stock" hint="We count it down with every sale and warn you before it runs out."
+                checked={trackInventory} onChange={setTrackInventory} disabled={readOnly} />
             </div>
             {trackInventory ? (
               <>

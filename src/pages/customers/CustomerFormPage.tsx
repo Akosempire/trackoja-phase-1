@@ -1,3 +1,4 @@
+import { SwitchRow } from '../../components/ui/Switch';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Link, useNavigate } from '../../routes/nav';
@@ -145,15 +146,8 @@ export default function CustomerFormPage() {
 
           <Card aria-labelledby="customer-options-title">
             <h2 id="customer-options-title" className="sr-only">Wholesale, credit and notes</h2>
-            <label className="flex cursor-pointer items-start gap-3">
-              <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-accent)]" checked={isWholesaler} disabled={!canMarkWholesaler} onChange={(e) => setIsWholesaler(e.target.checked)} />
-              <span>
-                <span className="block text-[14px] font-medium text-ink">Wholesaler</span>
-                <span className="block text-[13px] text-ink-3">{canMarkWholesaler
-                  ? 'Gets wholesale prices on every sale.'
-                  : 'Only an owner or manager can mark a customer as a wholesaler.'}</span>
-              </span>
-            </label>
+            <SwitchRow id="customer-wholesaler" title="Wholesaler" checked={isWholesaler} onChange={setIsWholesaler} disabled={!canMarkWholesaler}
+              hint={canMarkWholesaler ? 'Gets wholesale prices on every sale.' : 'Only an owner or manager can mark a customer as a wholesaler.'} />
 
             <div className="mt-4 border-t border-line pt-4">
               {creditOpen || Number(creditLimit) > 0 ? (
