@@ -1560,7 +1560,7 @@ export default function CheckoutPage() {
           <Dialog open={tillOpen} onClose={() => { setTillOpen(false); focusSearch(); }} title="Open the till" description="Count the cash in the drawer to start the day.">
             <TillOpenCard storeId={storeId} onOpened={(t) => { setTill((s) => ({ ...s, open: t })); setTillOpen(false); toast.success('Till open'); focusSearch(); }} />
           </Dialog>
-          <QuickAddDialog open={quickAdd != null} barcode={quickAdd?.barcode ?? ''} name={quickAdd?.name ?? ''} needsApproval={!canAddProduct}
+          <QuickAddDialog open={quickAdd != null} storeId={storeId} barcode={quickAdd?.barcode ?? ''} name={quickAdd?.name ?? ''} needsApproval={!canAddProduct}
             busy={quickBusy} error={quickError} onClose={() => { setQuickAdd(null); focusSearch(); }} onSubmit={submitQuickAdd} />
           {override && <ManagerPinDialog open storeId={storeId} action={override.action} reason={override.reason} context={override.context} onClose={() => { setOverride(null); focusSearch(); }} onApproved={override.then} />}
         </>

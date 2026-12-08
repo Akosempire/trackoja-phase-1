@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { Link, useLeave, useNavigate } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
@@ -58,6 +58,21 @@ export default function ProductFormPage() {
   const [status, setStatus] = useState<'active' | 'inactive' | 'archived'>('active');
   const [imageUrl, setImageUrl] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
+  // a scanned or typed barcode is looked up (this business's products, then free product databases)
+  const [lookup, setLookup] = useState<{ state: 'idle' | 'looking' | 'found' | 'none'; code?: string; source?: string }>({ state: 'idle' });
+  const findBarcode = useCallback(async (raw: string) => {
+    const code = raw.replace(/\s/g, '');
+    if (!isNew || !storeId || code.length < 8) return;
+    setLookup({ state: 'looking', code });
+    const match = await ProductService.lookupBarcode(storeId, code);
+    if (!match) { setLookup({ state: 'none', code }); return; }
+    // fill only what's still empty; the person checks it before saving
+    setName((n) => (n.trim() ? n : match.name));
+    if (match.imageUrl) setImageUrl((u) => u || match.imageUrl!);
+    setLookup({ state: 'found', code, source: match.source });
+  }, [isNew, storeId]);
+  // opened from the till with the code it scanned
+  useEffect(() => { const code = query.get('barcode'); if (isNew && code) void findBarcode(code); }, [isNew, findBarcode]); // eslint-disable-line react-hooks/exhaustive-deps
   const [scanning, setScanning] = useState(false);
   // sold by the pack and the carton too: stock still counts in pieces. A pack
   // costs pieces × piece price and a carton packs × pack price, unless the
@@ -318,6 +333,23 @@ export default function ProductFormPage() {
         <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0 lg:gap-6">
           <Card aria-labelledby="basic-title">
             {section('basic-title', 'Basics')}
+            <div className="mb-4">
+              <label className={label} htmlFor="product-barcode">Barcode <span className="font-normal text-ink-3">(optional)</span></label>
+              <div className="flex gap-2">
+                <input id="product-barcode" className={cn(inputClass, 'font-mono placeholder:font-sans')} type="text" inputMode="numeric" autoComplete="off" value={barcode}
+                  onChange={(e) => setBarcode(e.target.value)} onBlur={() => { if (barcode.trim() && barcode.trim() !== lookup.code) void findBarcode(barcode); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void findBarcode(barcode); } }}
+                  placeholder="Scan or type the number" aria-describedby="product-barcode-hint" />
+                {!readOnly && <Button type="button" variant="outline" onClick={() => setScanning(true)}><ScanIcon width={17} height={17} /><span>Scan</span></Button>}
+              </div>
+              <span className={hint} id="product-barcode-hint" role="status">
+                {lookup.state === 'looking' ? 'Looking it up…'
+                  : lookup.state === 'found' ? <>Found in {lookup.source}. Check the name and photo, then add your price.{lookup.source?.startsWith('Open ') && <> Details from <a className="underline" href="https://openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> and sister sites.</>}</>
+                  : lookup.state === 'none' ? 'Not found online. Type the name below.'
+                  : isNew ? 'Scan it first and we fill in the name and photo when we can.' : 'Cashiers scan it to add this product to a sale.'}
+              </span>
+              {scanning && <BarcodeScanner onDetect={(value) => { setBarcode(value); setScanning(false); void findBarcode(value); }} onClose={() => setScanning(false)} />}
+            </div>
             <FormField id="product-name" label="Product name" value={name} onChange={setName} required placeholder="e.g. Indomie Chicken 70g" />
             <div className="grid gap-x-4 sm:grid-cols-2">
               <div className="mb-4">
@@ -571,14 +603,8 @@ export default function ProductFormPage() {
           </Card>
 
           <Card aria-labelledby="identifiers-title">
-            {section('identifiers-title', 'Codes')}
+            {section('identifiers-title', 'Shop code')}
             <FormField id="product-sku" label="SKU" value={sku} onChange={setSku} hint="Short internal code, e.g. IND-070" />
-            <label className={label} htmlFor="product-barcode">Barcode (optional)</label>
-            <div className="flex gap-2">
-              <input id="product-barcode" className={inputClass} type="text" inputMode="numeric" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="Scan or type" />
-              {!readOnly && <Button type="button" variant="outline" onClick={() => setScanning(true)} aria-label="Scan barcode"><ScanIcon width={17} height={17} /></Button>}
-            </div>
-            {scanning && <BarcodeScanner onDetect={(value) => { setBarcode(value); setScanning(false); }} onClose={() => setScanning(false)} />}
             {!isNew && productId && <Link className={cn(btn('outline', 'sm'), 'mt-4 w-full')} to={`/inventory/labels?ids=${productId}`}>Print labels</Link>}
           </Card>
 

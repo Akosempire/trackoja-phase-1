@@ -2,16 +2,18 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { inputClass } from '../kit';
+import { ProductService } from '../../services/product.service';
 
 export interface QuickAddValues { name: string; price: number; quantity: number; barcode: string }
 
 /**
  * Add a product without leaving the sale: name, price, how many are here, and
  * the scanned barcode. When `needsApproval`, the button says so and a manager
- * or the owner approves with their PIN next.
+ * or the owner approves with their PIN next. A scanned barcode is looked up
+ * (this business's products, free product databases) to fill in the name.
  */
-export function QuickAddDialog({ open, barcode, name: startName, needsApproval, busy, error, onClose, onSubmit }: {
-  open: boolean; barcode: string; name: string; needsApproval: boolean; busy: boolean; error: string | null;
+export function QuickAddDialog({ open, storeId, barcode, name: startName, needsApproval, busy, error, onClose, onSubmit }: {
+  open: boolean; storeId?: string; barcode: string; name: string; needsApproval: boolean; busy: boolean; error: string | null;
   onClose: () => void; onSubmit: (values: QuickAddValues) => void;
 }) {
   const [name, setName] = useState('');
@@ -19,11 +21,20 @@ export function QuickAddDialog({ open, barcode, name: startName, needsApproval, 
   const [quantity, setQuantity] = useState('1');
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const [found, setFound] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setName(startName); setPrice(''); setQuantity('1'); setCode(barcode); setProblem(null);
-  }, [open, barcode, startName]);
+    setName(startName); setPrice(''); setQuantity('1'); setCode(barcode); setProblem(null); setFound(null);
+    if (!storeId || !barcode || startName.trim()) return;
+    let live = true;
+    void ProductService.lookupBarcode(storeId, barcode).then((m) => {
+      if (!live || !m) return;
+      setName((n) => (n.trim() ? n : m.name));
+      setFound(m.source);
+    });
+    return () => { live = false; };
+  }, [open, barcode, startName, storeId]);
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
@@ -51,6 +62,7 @@ export function QuickAddDialog({ open, barcode, name: startName, needsApproval, 
         {shown && <p className="m-0 rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger" role="alert">{shown}</p>}
         <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Product name
           <input className={inputClass} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} data-autofocus autoComplete="off" />
+          {found && <span className="text-xs font-normal text-ink-3" role="status">Found in {found}. Check the name.</span>}
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">Selling price (₦)

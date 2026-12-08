@@ -13,6 +13,7 @@ import {
   getPurchaseDetail, getStockTransfer, listLowStock, listPurchaseHistory, listStockTransfers, listSupplierBalances, listTransferBranches,
   receivePurchase, sendStockTransfer, startStockCount, updateSupplier,
 } from './stock/restock';
+import { lookupBarcode } from './stock/barcode';
 
 // for other areas that move stock through the ledger the same way
 export { moveStock, hashtext } from './stock/common';
@@ -47,4 +48,5 @@ export const rpcs: Record<string, RpcHandler> = {
   list_suppliers: listSuppliers,
   record_supplier_payment: recordSupplierPayment,
   get_inventory_valuation: getInventoryValuation,
+  lookup_barcode: lookupBarcode,
 };

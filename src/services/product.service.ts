@@ -27,6 +27,9 @@ async function costsFor(storeId: string): Promise<Map<string, number>> {
   return new Map((data as Array<{ product_id: string; cost_price: number | string }>).map((r) => [r.product_id, Number(r.cost_price)]));
 }
 
+/** A barcode match: what to fill in on the product form */
+export interface BarcodeMatch { source: string; name: string; brand: string | null; quantity: string | null; imageUrl: string | null }
+
 export class ProductService {
   /**
    * Create a new product
@@ -119,6 +122,23 @@ export class ProductService {
   /**
    * List products for a store, with optional filters
    */
+  /**
+   * What a barcode is, from this business's own products or free product
+   * databases (Open Food Facts and its sister sites, UPCitemdb). Never a price.
+   * Resolves to null when nothing is found or the lookup fails.
+   */
+  static async lookupBarcode(storeId: string, barcode: string): Promise<BarcodeMatch | null> {
+    const code = barcode.replace(/\s/g, '');
+    if (!storeId || code.length < 6) return null;
+    try {
+      const { data, error } = await supabase.rpc('lookup_barcode', { p_store_id: storeId, p_barcode: code });
+      if (error || !data?.found || !data.name) return null;
+      return { source: String(data.source ?? ''), name: String(data.name), brand: data.brand ?? null, quantity: data.quantity ?? null, imageUrl: data.image_url ?? null };
+    } catch {
+      return null;
+    }
+  }
+
   static async getProducts(storeId: string, filters?: ProductFilters): Promise<Product[]> {
     try {
       const costs = costsFor(storeId);
