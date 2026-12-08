@@ -1,3 +1,4 @@
+import { readScreen, saveScreen } from '../../utils/screenCache';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBusinessContext } from '../../contexts/BusinessContext';
@@ -108,7 +109,11 @@ export default function ExpensesPage() {
       setError('Choose a store to see its expenses.');
       return;
     }
-    setLoading(true);
+    // the same period from last time shows at once; fresh data replaces it
+    type Shown = { rows: Expense[]; summaryRows: ExpenseSummaryRow[]; supplierRows: Supplier[] };
+    const key = `expenses:${storeId}:${range.from}:${range.to}`;
+    const shown = readScreen<Shown>(key);
+    if (shown) { setExpenses(shown.rows); setSummary(shown.summaryRows); setSuppliers(shown.supplierRows); setLoading(false); } else setLoading(true);
     setError(null);
     Promise.all([
       ExpenseService.list(storeId, { from: range.from, to: range.to }),
@@ -119,8 +124,9 @@ export default function ExpensesPage() {
         setExpenses(rows);
         setSummary(summaryRows);
         setSuppliers(supplierRows);
+        saveScreen(key, { rows, summaryRows, supplierRows });
       })
-      .catch((err) => setError(errorMessage(err, 'load expenses')))
+      .catch((err) => { if (!shown) setError(errorMessage(err, 'load expenses')); })
       .finally(() => setLoading(false));
   }, [storeId, range.from, range.to]);
 

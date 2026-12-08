@@ -1,3 +1,4 @@
+import { readScreen, saveScreen } from '../../utils/screenCache';
 import { useWorkspaceState } from '../../hooks/useWorkspaceState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useRefreshOnDrawerClose } from '../../routes/nav';
@@ -82,13 +83,17 @@ export default function SalesHistoryPage() {
       setError('Choose a store to see its sales.');
       return;
     }
-    setLoading(true);
+    // the list from last time (same filter) shows at once; fresh data replaces it
+    const key = `sales:${storeId}:${status}`;
+    const shown = readScreen<Sale[]>(key);
+    if (shown) { setSales(shown); setLoading(false); } else { setLoading(true); setSales([]); }
     setError(null);
-    setSales([]);
     try {
-      setSales(await SaleService.getSales(storeId, { status: status || undefined, withDetails: true }));
+      const fresh = await SaleService.getSales(storeId, { status: status || undefined, withDetails: true });
+      setSales(fresh);
+      saveScreen(key, fresh);
     } catch (err) {
-      setError(errorMessage(err, 'load sales'));
+      if (!shown) setError(errorMessage(err, 'load sales'));
     } finally {
       setLoading(false);
     }

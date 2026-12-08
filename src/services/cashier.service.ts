@@ -1,3 +1,4 @@
+import { forgetScreens } from '../utils/screenCache';
 import { supabase } from '../config/supabase';
 
 import { refreshPermissions } from '../hooks/usePermissions';
@@ -35,6 +36,7 @@ export class CashierService {
     if (error) return { ok: false, error: error.message?.replace(/^.*?ERROR:\s*/, '') || 'Could not check the PIN' };
     if (!data?.ok) return { ok: false, error: data?.error ?? 'That PIN is not right' };
     refreshPermissions();
+    forgetScreens();
     return { ok: true, cashier: { userId: data.user_id, name: data.name, role: data.role ?? null } };
   }
   /** Back to the signed-in account. Throws NeedsManagerPin when a manager must approve. */
@@ -45,6 +47,7 @@ export class CashierService {
       fail(error);
     }
     refreshPermissions();
+    forgetScreens();
   }
   /** Back to the signed-in account with a manager's or the owner's PIN. */
   static async clearWithManagerPin(storeId: string, pin: string): Promise<PinResult<{ approvedBy: string }>> {

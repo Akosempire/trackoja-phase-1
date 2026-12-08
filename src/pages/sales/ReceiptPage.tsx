@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNavigate } from '../../routes/nav';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useAuth } from '../../contexts/AuthContext';
 import { SaleService } from '../../services/sale.service';
 import { StoreService } from '../../services/store.service';
 import { receiptMessage, whatsappLink } from '../../utils/whatsapp';
@@ -41,6 +42,7 @@ export default function ReceiptPage() {
   const navigate = useNavigate();
   const { category } = useBusinessContext();
   const { hasPermission } = usePermissions();
+  const { profile } = useAuth();
 
   const [sale, setSale] = useState<Sale | null>(null);
   const payTo = useShopPayTo();
@@ -77,12 +79,17 @@ export default function ReceiptPage() {
     setLoading(true);
     setCashierName(null);
     setPosTerminalLastFour(null);
+    // the sale, this store and the cashier's name together; the customer once
+    // the sale says who it is (one wait less than asking one after another)
+    const here = profile?.currentStoreId ?? null;
+    const storeHere = here ? StoreService.getStore(here).catch(() => null) : Promise.resolve(null);
+    SaleService.getCashierName(saleId).then(setCashierName).catch(() => setCashierName(null));
     SaleService.getSale(saleId)
       .then(async (s) => {
         setSale(s);
-        const storeData = await StoreService.getStore(s.storeId);
+        const guess = await storeHere;
+        const storeData = guess && guess.id === s.storeId ? guess : await StoreService.getStore(s.storeId);
         setStore(storeData);
-        SaleService.getCashierName(s.id).then(setCashierName).catch(() => setCashierName(null));
         const posPayment = s.payments?.find((payment) => payment.provider === 'moniepoint' && payment.merchantAttemptId);
         if (posPayment?.merchantAttemptId) {
           MerchantPaymentService.getAttempt(posPayment.merchantAttemptId)

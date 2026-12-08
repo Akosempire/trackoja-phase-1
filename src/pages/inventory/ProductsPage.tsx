@@ -1,3 +1,4 @@
+import { readScreen, saveScreen } from '../../utils/screenCache';
 import { useWorkspaceState } from '../../hooks/useWorkspaceState';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -29,9 +30,11 @@ export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const storeId = profile?.currentStoreId;
 
-  const [products, setProducts] = useState<Product[]>([]);
+  // the unfiltered list from last time shows at once; fresh data replaces it
+  const screenKey = storeId ? `products:${storeId}` : '';
+  const [products, setProducts] = useState<Product[]>(() => (screenKey && readScreen<Product[]>(screenKey)) || []);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !(screenKey && readScreen(screenKey)));
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
@@ -60,17 +63,20 @@ export default function ProductsPage() {
       setError('Choose a store to see its products.');
       return;
     }
-    setLoading(true);
+    const plain = !search && !categoryId && !lowStockOnly;
+    const shown = plain ? readScreen<Product[]>(`products:${storeId}`) : null;
+    if (shown) { setProducts(shown); setLoading(false); } else { setLoading(true); setProducts([]); }
     setError(null);
-    setProducts([]);
     try {
-      setProducts(await ProductService.getProducts(storeId, {
+      const fresh = await ProductService.getProducts(storeId, {
         search: search || undefined,
         categoryId: categoryId || undefined,
         lowStockOnly,
-      }));
+      });
+      setProducts(fresh);
+      if (plain) saveScreen(`products:${storeId}`, fresh);
     } catch (err) {
-      setError(errorMessage(err, 'load products'));
+      if (!shown) setError(errorMessage(err, 'load products'));
     } finally {
       setLoading(false);
     }

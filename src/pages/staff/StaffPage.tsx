@@ -1,3 +1,4 @@
+import { readScreen, saveScreen } from '../../utils/screenCache';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -49,11 +50,15 @@ export default function StaffPage() {
 
   const load = () => {
     if (!storeId) return;
-    // only the first load shows the page loader; later ones refresh in place
+    // only the first load shows the page loader; later ones refresh in place,
+    // and the list from last visit shows at once
+    const shown = readScreen<{ m: StoreMemberWithDetails[]; r: Role[] }>(`staff:${storeId}`);
+    if (shown) { setMembers(shown.m); setRoles(shown.r.filter((role) => role.name !== 'owner')); setLoading(false); }
     // roles are only needed to invite; if they can't load, still show who's on the staff
     Promise.all([MemberService.getStoreMembersDetailed(storeId), RbacService.getSystemRoles().catch(() => [])])
       .then(([m, r]) => {
         setMembers(m);
+        saveScreen(`staff:${storeId}`, { m, r });
         const invitable = r.filter((role) => role.name !== 'owner');
         setRoles(invitable);
         setInviteRoleId((current) => current || invitable.find((role) => role.name === 'cashier')?.id || invitable[0]?.id || '');

@@ -1,3 +1,4 @@
+import { readScreen, saveScreen } from '../../utils/screenCache';
 import { formatMoney } from '../../utils/format';
 import { useEffect, useState } from 'react';
 import { Link, useRefreshOnDrawerClose } from '../../routes/nav';
@@ -37,12 +38,14 @@ export default function CustomersListPage() {
       return;
     }
     let active = true;
-    setLoading(true);
+    // the full list from last time shows at once; fresh data replaces it
+    const key = search ? '' : `customers:${storeId}`;
+    const shown = key ? readScreen<Customer[]>(key) : null;
+    if (shown) { setCustomers(shown); setLoading(false); } else { setLoading(true); setCustomers([]); }
     setError(null);
-    setCustomers([]);
     CustomerService.getCustomers(storeId, { search: search || undefined, isActive: true })
-      .then((data) => { if (active) setCustomers(data); })
-      .catch((err) => { if (active) setError(errorMessage(err, 'load customers')); })
+      .then((data) => { if (active) { setCustomers(data); if (key) saveScreen(key, data); } })
+      .catch((err) => { if (active && !shown) setError(errorMessage(err, 'load customers')); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [storeId, search, loadAttempt, customersLabel]);

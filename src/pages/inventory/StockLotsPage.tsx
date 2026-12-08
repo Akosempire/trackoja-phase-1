@@ -1,3 +1,4 @@
+import { readScreen, saveScreen } from '../../utils/screenCache';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBusinessContext } from '../../contexts/BusinessContext';
@@ -126,19 +127,23 @@ export default function StockLotsPage() {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    // last visit's list shows at once; fresh data replaces it
+    const key = `lots:${storeId}`;
+    const shown = readScreen<{ lotRows: StockLot[]; productRows: Product[] }>(key);
+    if (shown) { setLots(shown.lotRows); setProducts(shown.productRows); setLoading(false); } else setLoading(true);
     setError(null);
-    // Stamp anything past its expiry before reading, so the list reflects reality.
-    StockLotService.sweepExpired(storeId)
-      .catch(() => 0)
-      .then(() =>
-        Promise.all([StockLotService.listLots(storeId), ProductService.getProducts(storeId).catch(() => [])])
-      )
-      .then(([lotRows, productRows]) => {
-        setLots(lotRows);
-        setProducts(productRows.filter((p) => p.status === 'active'));
+    // Stamp anything past its expiry, reading at the same time; read the lots
+    // again only when the stamp changed some (most visits it changes none).
+    const sweep = StockLotService.sweepExpired(storeId).catch(() => 0);
+    Promise.all([StockLotService.listLots(storeId), ProductService.getProducts(storeId).catch(() => [] as Product[]), sweep])
+      .then(async ([lotRows, productRows, stamped]) => {
+        const lotsNow = stamped > 0 ? await StockLotService.listLots(storeId) : lotRows;
+        const active = productRows.filter((p) => p.status === 'active');
+        setLots(lotsNow);
+        setProducts(active);
+        saveScreen(key, { lotRows: lotsNow, productRows: active });
       })
-      .catch((err) => setError(errorMessage(err, 'load stock and batches')))
+      .catch((err) => { if (!shown) setError(errorMessage(err, 'load stock and batches')); })
       .finally(() => setLoading(false));
   }, [storeId]);
 

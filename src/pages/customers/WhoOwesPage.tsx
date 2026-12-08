@@ -1,3 +1,4 @@
+import { readScreen, saveScreen } from '../../utils/screenCache';
 import { useEffect, useState } from 'react';
 import { Link } from '../../routes/nav';
 import { useAuth } from '../../contexts/AuthContext';
@@ -14,14 +15,14 @@ export default function WhoOwesPage() {
   const { profile } = useAuth();
   const storeId = profile?.currentStoreId;
   const storeName = useStoreName();
-  const [list, setList] = useState<Customer[] | null>(null);
+  const [list, setList] = useState<Customer[] | null>(() => (storeId ? readScreen<Customer[]>(`owing:${storeId}`) : null));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!storeId) return;
     CustomerService.getCustomers(storeId)
-      .then((all) => setList(all.filter((c) => c.balance > 0).sort((a, b) => b.balance - a.balance)))
-      .catch((e) => setError(errorMessage(e, 'load customers')));
+      .then((all) => { const owing = all.filter((c) => c.balance > 0).sort((a, b) => b.balance - a.balance); setList(owing); saveScreen(`owing:${storeId}`, owing); })
+      .catch((e) => { if (!readScreen(`owing:${storeId}`)) setError(errorMessage(e, 'load customers')); });
   }, [storeId]);
 
   if (error) return <Page><Card><p className="m-0 text-sm text-danger" role="alert">{error}</p></Card></Page>;
