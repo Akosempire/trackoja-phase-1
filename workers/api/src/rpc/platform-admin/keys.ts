@@ -1,4 +1,4 @@
-// Keys for outside services (Paystack, OPay, Brevo...), set from the platform
+// Keys for outside services (Bachs, OPay, Brevo...), set from the platform
 // dashboard. Postgres kept the values in Supabase Vault; on D1 they are kept in
 // integration_key_secrets (migrations/0170_platform_admin.sql), encrypted with
 // AES-GCM under a key made from the Worker secret KEYS_ENCRYPTION_KEY.
@@ -78,7 +78,7 @@ const BOOTSTRAP = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'AUTH_JWT_SECRET
 
 export function checkKeyName(raw: unknown): string {
   const v = pgTrim(raw == null ? '' : String(raw)).toUpperCase();
-  if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(v)) fail('Key names use capital letters, numbers and _, like PAYSTACK_SECRET_KEY_LIVE');
+  if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(v)) fail('Key names use capital letters, numbers and _, like BACHS_SECRET_KEY_LIVE');
   if (BOOTSTRAP.includes(v)) fail(`${v} stays in Cloudflare: the server needs it to read these keys`);
   return v;
 }

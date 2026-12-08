@@ -16,7 +16,7 @@ import { formatDate } from '../../utils/format';
 import { LoadState } from './adminUi';
 import { PlatformAdminService } from '../../services/platformAdmin.service';
 
-interface GatewayStatus { gateway?: 'paystack' | 'bachs'; available: boolean; mode?: 'live' | 'test' | 'mock'; reason?: string }
+interface GatewayStatus { gateway?: 'bachs'; available: boolean; mode?: 'live' | 'test' | 'mock'; reason?: string }
 type Saved = Map<string, IntegrationKeyStatus>;
 
 function readiness(i: AdminIntegration, saved: Saved): { tone: 'success' | 'warn' | 'neutral'; label: string } {
@@ -66,7 +66,6 @@ export default function AdminIntegrations() {
   useEffect(() => { void loadKeys(); void loadGateway(); }, [loadKeys, loadGateway]);
 
   const saved: Saved = useMemo(() => new Map((keys ?? []).map((k) => [k.name, k])), [keys]);
-  const company = gateway?.gateway ?? (gateway ? 'bachs' : null);
   const realMoney = gateway ? gateway.mode === 'live' : null;
 
   const setSetting = async (name: string, value: string, done: string, warning?: string) => {
@@ -77,12 +76,12 @@ export default function AdminIntegrations() {
     finally { setSwitching(false); }
   };
 
-  /** The switch shops' Pay buttons follow: on (LIVE) or off (free trial only) */
+  /** The switch shops' Pay buttons follow: on (LIVE) or off (free trial only). Payments go through Bachs. */
   const online = billing ? billing.paymentSystem === 'LIVE' : null;
   const setOnline = async (on: boolean) => {
     if (on && gateway && !gateway.available) { toast.error('Not switched on', { description: `The payment company isn’t ready yet: ${gateway.reason ?? 'a key is missing.'}` }); return; }
     if (!(await confirm(on
-      ? { title: 'Let shops pay online?', consequence: `Shops see Pay buttons on the plan and billing pages and pay through ${company === 'paystack' ? 'Paystack' : 'Bachs'}${realMoney ? ', with real money' : ' in test mode'}.`, confirmLabel: 'Turn on' }
+      ? { title: 'Let shops pay online?', consequence: `Shops see Pay buttons on the plan and billing pages and pay through Bachs${realMoney ? ', with real money' : ' in test mode'}.`, confirmLabel: 'Turn on' }
       : { title: 'Stop online payments?', consequence: 'Shops can only start a free trial until you turn payments back on. Payments already made stay.', confirmLabel: 'Turn off', danger: true }))) return;
     setSwitching(true);
     try { await PlatformAdminService.setSetting('billing.payment_system', on ? 'LIVE' : 'DISABLED'); await reloadBilling(); toast.success(on ? 'Online payments on' : 'Online payments off'); }
@@ -93,9 +92,9 @@ export default function AdminIntegrations() {
   const payLine = !gatewayChecked ? 'Checking…'
     : !gateway ? 'Couldn’t reach the payment server to check.'
     : !gateway.available ? `Not ready: ${gateway.reason ?? 'a key is missing.'}`
-    : gateway.mode === 'live' ? `Shops pay through ${company === 'paystack' ? 'Paystack' : 'Bachs'}, with real money.`
+    : gateway.mode === 'live' ? 'Shops pay through Bachs, with real money.'
     : gateway.mode === 'mock' ? 'Pretend payments: no money moves.'
-    : `${company === 'paystack' ? 'Paystack' : 'Bachs'} in test mode: no real money moves.`;
+    : 'Bachs in sandbox mode: no real money moves.';
 
   const main = ADMIN_INTEGRATIONS.filter((i) => !i.minor);
   const other = ADMIN_INTEGRATIONS.filter((i) => i.minor);
@@ -140,8 +139,7 @@ export default function AdminIntegrations() {
           </div>
           <div>
             <p className="label-mono m-0 mb-1.5">Payment company</p>
-            <Choice label="Payment company" value={company} busy={switching} options={[{ id: 'bachs', label: 'Bachs' }, { id: 'paystack', label: 'Paystack' }]}
-              onPick={(v) => void setSetting(PAYMENT_SETTINGS.company, v, `Payments now go through ${v === 'bachs' ? 'Bachs' : 'Paystack'}`, 'Anyone halfway through paying with the other company can still finish, but their payment is only confirmed by that company. Switch when no one is paying.')} />
+            <p className="m-0 flex h-9 items-center text-[14px] font-medium text-ink">Bachs</p>
           </div>
           <div>
             <p className="label-mono m-0 mb-1.5">Money</p>
@@ -150,7 +148,7 @@ export default function AdminIntegrations() {
               onPick={(v) => void setSetting(PAYMENT_SETTINGS.mode, v, v === 'production' ? 'Real payments on' : 'Test payments on', v === 'production' ? 'Shops will be charged real money from now on.' : 'Shops can’t pay real money until you switch back.')} />
           </div>
         </div>
-        {company !== 'paystack' && (
+        {(
           <div className="mt-4 border-t border-line pt-4">
             <p className="label-mono m-0 mb-1.5">Bachs webhook address</p>
             <div className="flex items-center gap-2">

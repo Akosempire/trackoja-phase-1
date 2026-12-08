@@ -8,12 +8,10 @@ import { gatewayStatusText } from '../src/config/adminIntegrations';
 afterEach(() => setEnv({}));
 
 describe('choosing the payment company', () => {
-  it('is Bachs unless BILLING_GATEWAY says paystack', () => {
+  it('is always Bachs: Paystack was removed, whatever an old setting says', () => {
     setEnv({});
     expect(billingGateway()).toBe('bachs');
     setEnv({ BILLING_GATEWAY: ' Paystack ' });
-    expect(billingGateway()).toBe('paystack');
-    setEnv({ BILLING_GATEWAY: 'bachs' });
     expect(billingGateway()).toBe('bachs');
   });
 
@@ -37,7 +35,7 @@ describe('choosing the payment company', () => {
     expect(resolvePaymentConfig().available).toBe(false);
   });
 
-  it('a Paystack test key is not a Bachs sandbox key', () => {
+  it('an sk_test_ key is not a Bachs sandbox key', () => {
     setEnv({ BILLING_GATEWAY: 'bachs', PAYMENTS_ENVIRONMENT: 'development', BACHS_SECRET_KEY_SANDBOX: 'sk_test_abc' });
     const config = resolvePaymentConfig();
     expect(config.available).toBe(false);
@@ -54,7 +52,7 @@ describe('choosing the payment company', () => {
 
   it('platform settings label the company and mode', () => {
     expect(gatewayStatusText({ gateway: 'bachs', available: true, mode: 'test' })).toBe('Bachs · sandbox');
-    expect(gatewayStatusText({ gateway: 'paystack', available: true, mode: 'live' })).toBe('Paystack · live');
+    expect(gatewayStatusText({ gateway: 'bachs', available: true, mode: 'live' })).toBe('Bachs · live');
     expect(gatewayStatusText({ available: false })).toBe('Bachs · not ready');
   });
 });

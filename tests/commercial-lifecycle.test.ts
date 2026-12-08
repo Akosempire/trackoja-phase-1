@@ -4,7 +4,7 @@ import { join } from 'path';
 
 const root = process.cwd();
 const migration = readFileSync(join(root, 'supabase/migrations/20260928000096_commercial_lifecycle.sql'), 'utf8');
-const initialize = readFileSync(join(root, 'supabase/functions/paystack-initialize/index.ts'), 'utf8');
+const initialize = readFileSync(join(root, 'supabase/functions/checkout-start/index.ts'), 'utf8');
 const route = readFileSync(join(root, 'src/routes/ProtectedRoute.tsx'), 'utf8');
 const onboarding = readFileSync(join(root, 'src/pages/onboarding/OnboardingPage.tsx'), 'utf8');
 const entryMigration = readFileSync(join(root, 'supabase/migrations/20260928000098_onboarding_entry_resolution.sql'), 'utf8');

@@ -531,7 +531,7 @@ describe('keys for outside services', () => {
     await reject(set('SUPABASE_SERVICE_ROLE_KEY', 'eyJhbGciOiJIUzI1NiJ9.x.y'), 'SUPABASE_SERVICE_ROLE_KEY stays in Cloudflare: the server needs it to read these keys');
     await reject(set('supabase_url', 'https://x.supabase.co'), /stays in Cloudflare/);
     for (const name of ['AUTH_JWT_SECRET', 'AUTH_CODE_PEPPER', 'KEYS_ENCRYPTION_KEY']) await reject(set(name, 'some-long-value-123456'), `${name} stays in Cloudflare`);
-    await reject(set('my key!', 'value-1234567890'), 'Key names use capital letters, numbers and _, like PAYSTACK_SECRET_KEY_LIVE');
+    await reject(set('my key!', 'value-1234567890'), 'Key names use capital letters, numbers and _, like BACHS_SECRET_KEY_LIVE');
     await reject(set('BACHS_API_KEY', '   '), 'Enter the key');
     await reject(set('BACHS_API_KEY', 'x'.repeat(8193)), 'That key is too long');
     await reject(w.rpc(boss, 'platform_remove_integration_key', { p_name: 'SUPABASE_URL' }), /stays in Cloudflare/);

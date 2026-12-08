@@ -1,13 +1,13 @@
-// Edge Function: paystack-verify
+// Edge Function: checkout-verify
 //
-// The browser callback path. Paystack redirects the customer back with a
+// The browser callback path. Bachs sends the customer back with a
 // reference, this function asks the gateway what actually happened to it, and only
 // a confirmed success settles the payment.
 //
 // A REDIRECT IS NOT PROOF OF PAYMENT. Anybody can type a URL containing any
 // reference, and anybody can close the tab before the redirect fires. So the
 // reference in the URL is treated as a question, never as an answer: this function
-// calls Paystack's verify endpoint and settles on the gateway's answer alone.
+// asks Bachs for the checkout and settles on its answer alone.
 //
 // This path and the signed webhook are deliberately redundant. The webhook is the
 // reliable one - it arrives even when the customer never returns - and this exists
@@ -139,137 +139,43 @@ export async function handler(req: Request): Promise<Response> {
     }, 503);
   }
 
-  if (config.gateway === 'bachs') {
-    if (!txn.gateway_reference) {
-      return state({ settled: false, detail: 'This checkout never reached Bachs, so there is nothing to check.' });
-    }
-    try {
-      const session = await getCheckoutSession(txn.payment_mode, secretKey, txn.gateway_reference);
-      if (!isPaid(session)) {
-        if (session.status === 'expired') {
-          await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: 'The Bachs checkout expired before it was paid.' });
-        }
-        return state({ settled: false, gatewayStatus: session.status, detail: `Bachs reports this checkout as ${session.status || 'in an unknown state'}.` });
-      }
-      const gatewayAmount = Number(session.amount);
-      const gatewayCurrency = typeof session.currency === 'string' ? session.currency : '';
-      if (!Number.isFinite(gatewayAmount) || gatewayCurrency === '') {
-        return state({ settled: false, detail: 'Bachs confirmed the payment without a usable amount or currency, so it could not be checked against this checkout.' });
-      }
-      const { data: settleResult, error: settleError } = await adminClient.rpc('settle_verified_payment', {
-        p_reference: reference,
-        p_gateway_data: { ...session, gateway: 'bachs', org_id: txn.org_id },
-        p_paid_at: session.completed_at ?? new Date().toISOString(),
-        p_payment_mode: txn.payment_mode,
-        p_environment: config.environment,
-        p_gateway_amount: gatewayAmount,
-        p_gateway_currency: gatewayCurrency,
-        p_gateway_reference: session.checkout_id,
-        p_settled_by: 'callback',
-      });
-      const refusal = settleError
-        ? redactSecrets(settleError.message)
-        : (settleResult as { refused?: boolean; reason?: string } | null)?.refused
-          ? String((settleResult as { reason?: string }).reason ?? 'The payment did not match this checkout.')
-          : null;
-      if (refusal) {
-        const { data: after } = await adminClient.from('subscription_transactions').select('status, failure_reason').eq('reference', reference).single();
-        return state({ settled: false, status: after?.status ?? txn.status, failureReason: after?.failure_reason ?? refusal, detail: 'The payment did not match this checkout, so access was not granted.' });
-      }
-      return json({ reference, status: 'success', settled: true, settledBy: 'callback', amount: gatewayAmount, currency: gatewayCurrency, paymentMode: txn.payment_mode, testData: txn.payment_mode !== 'live' });
-    } catch (error) {
-      const detail = redactSecrets((error as Error).message);
-      return json({ error: `Could not reach the payment provider: ${detail}`, code: 'GATEWAY_UNREACHABLE' }, 502);
-    }
+  if (!txn.gateway_reference) {
+    return state({ settled: false, detail: 'This checkout never reached Bachs, so there is nothing to check.' });
   }
-
   try {
-    const response = await fetch(
-      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-      { headers: { Authorization: `Bearer ${secretKey}` } },
-    );
-    const result = await response.json();
-
-    if (!response.ok || !result?.status) {
-      const detail = redactSecrets(result?.message ?? 'The payment provider could not confirm this reference.');
-      return state({ settled: false, detail });
-    }
-
-    const data = result.data ?? {};
-    const gatewayStatus = String(data.status ?? '');
-
-    // The gateway's vocabulary is broader than ours. Only a confirmed success
-    // settles; anything else is reported as it is, without inventing a verdict.
-    if (gatewayStatus !== 'success') {
-      if (gatewayStatus === 'failed' || gatewayStatus === 'reversed') {
-        await adminClient.rpc('mark_subscription_transaction_failed', {
-          p_reference: reference,
-          p_paystack_data: data,
-        });
+    const session = await getCheckoutSession(txn.payment_mode, secretKey, txn.gateway_reference);
+    if (!isPaid(session)) {
+      if (session.status === 'expired') {
+        await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: 'The Bachs checkout expired before it was paid.' });
       }
-      return state({ settled: false, gatewayStatus, detail: `The payment provider reports this charge as ${gatewayStatus || 'in an unknown state'}.` });
+      return state({ settled: false, gatewayStatus: session.status, detail: `Bachs reports this checkout as ${session.status || 'in an unknown state'}.` });
     }
-
-    // Paystack reports in the smallest currency unit; the database holds major
-    // units. Converted once, here, and then checked against what was recorded
-    // before the charge existed.
-    const gatewayAmount = typeof data.amount === 'number' ? data.amount / 100 : Number.NaN;
-    const gatewayCurrency = typeof data.currency === 'string' ? data.currency : '';
-
+    const gatewayAmount = Number(session.amount);
+    const gatewayCurrency = typeof session.currency === 'string' ? session.currency : '';
     if (!Number.isFinite(gatewayAmount) || gatewayCurrency === '') {
-      return state({
-        settled: false,
-        detail: 'The provider confirmed a success without a usable amount or currency, so it could not be checked against this checkout.',
-      });
+      return state({ settled: false, detail: 'Bachs confirmed the payment without a usable amount or currency, so it could not be checked against this checkout.' });
     }
-
     const { data: settleResult, error: settleError } = await adminClient.rpc('settle_verified_payment', {
       p_reference: reference,
-      p_gateway_data: { ...data, org_id: txn.org_id },
-      p_paid_at: data.paid_at ?? new Date().toISOString(),
+      p_gateway_data: { ...session, gateway: 'bachs', org_id: txn.org_id },
+      p_paid_at: session.completed_at ?? new Date().toISOString(),
       p_payment_mode: txn.payment_mode,
       p_environment: config.environment,
       p_gateway_amount: gatewayAmount,
       p_gateway_currency: gatewayCurrency,
-      p_gateway_reference: data.id != null ? String(data.id) : null,
+      p_gateway_reference: session.checkout_id,
       p_settled_by: 'callback',
     });
-
-    // A refusal comes back as a value, not an exception, so that the gate's own
-    // record of the refusal is committed rather than rolled back with the error.
-    // Either shape is handled here: `error` for an integrity failure, `refused` for
-    // a payment that simply did not match what was agreed.
     const refusal = settleError
       ? redactSecrets(settleError.message)
       : (settleResult as { refused?: boolean; reason?: string } | null)?.refused
         ? String((settleResult as { reason?: string }).reason ?? 'The payment did not match this checkout.')
         : null;
-
     if (refusal) {
-      const { data: after } = await adminClient
-        .from('subscription_transactions')
-        .select('status, failure_reason')
-        .eq('reference', reference)
-        .single();
-
-      return state({
-        settled: false,
-        status: after?.status ?? txn.status,
-        failureReason: after?.failure_reason ?? refusal,
-        detail: 'The payment did not match this checkout, so access was not granted.',
-      });
+      const { data: after } = await adminClient.from('subscription_transactions').select('status, failure_reason').eq('reference', reference).single();
+      return state({ settled: false, status: after?.status ?? txn.status, failureReason: after?.failure_reason ?? refusal, detail: 'The payment did not match this checkout, so access was not granted.' });
     }
-
-    return json({
-      reference,
-      status: 'success',
-      settled: true,
-      settledBy: 'callback',
-      amount: gatewayAmount,
-      currency: gatewayCurrency,
-      paymentMode: txn.payment_mode,
-      testData: txn.payment_mode !== 'live',
-    });
+    return json({ reference, status: 'success', settled: true, settledBy: 'callback', amount: gatewayAmount, currency: gatewayCurrency, paymentMode: txn.payment_mode, testData: txn.payment_mode !== 'live' });
   } catch (error) {
     const detail = redactSecrets((error as Error).message);
     return json({ error: `Could not reach the payment provider: ${detail}`, code: 'GATEWAY_UNREACHABLE' }, 502);

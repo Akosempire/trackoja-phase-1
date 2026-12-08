@@ -1,7 +1,6 @@
 // Bachs (bachs.io): hosted checkout for businesses paying for their TrackOja plan.
 //
-// Used instead of Paystack when the platform dashboard sets BILLING_GATEWAY to
-// bachs. The live/sandbox rules are the same as Paystack's (see payments.ts):
+// TrackOja's only payment company. The live/sandbox rules are in payments.ts:
 // production only ever uses BACHS_SECRET_KEY_LIVE, everything else uses
 // BACHS_SECRET_KEY_SANDBOX.
 //

@@ -1,4 +1,4 @@
-// Named calls for the billing area (plans, trials, checkout, Paystack
+// Named calls for the billing area (plans, trials, checkout, Bachs
 // settlement, invoices and receipts), rewritten from the Postgres functions.
 // See kit.ts. Triggers for these tables live in migrations/0140_billing.sql:
 // the payment guard, the audit rows, and the invoice and receipt issued when a
@@ -6,7 +6,7 @@
 //
 // Three calls (mark_subscription_transaction_failed, record_payment_attempt,
 // settle_verified_payment) were only open to the service role in Postgres: the
-// Paystack server functions call them. They are in `serviceRpcs` for that
+// payment server functions call them. They are in `serviceRpcs` for that
 // caller; the public `rpcs` entries refuse everyone else.
 import type { RpcHandler } from '../data/rpc';
 import { Access, RpcError, Tx, all, fromDb, nowIso, one, uuid, type Args, type Row } from './kit';
@@ -562,7 +562,7 @@ async function startProductTrial(a: Access, args: Args) {
   return { plan_name: version.display_name, trial_ends_at: end, trial_days: config.trial_days, resumed: false };
 }
 
-// ---------- Paystack server calls (service role only) ----------
+// ---------- payment server calls (service role only) ----------
 
 /** mark_subscription_transaction_failed(p_reference, p_paystack_data) */
 async function markSubscriptionTransactionFailed(a: Access, args: Args) {
@@ -767,7 +767,7 @@ function serviceOnly(name: string, handler: RpcHandler): RpcHandler {
   };
 }
 
-/** The Paystack server calls, for a caller acting as the service role */
+/** The payment server calls, for a caller acting as the service role */
 export const serviceRpcs: Record<string, RpcHandler> = {
   mark_subscription_transaction_failed: markSubscriptionTransactionFailed,
   record_payment_attempt: recordPaymentAttempt,

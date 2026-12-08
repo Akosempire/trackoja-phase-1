@@ -1,8 +1,10 @@
 import { env } from './env.ts';
 // Resolves how this deployment may take money, from Edge Function secrets only.
 //
-// WHY THIS FILE EXISTS. Until 095, `paystack-initialize` treated a missing
-// `PAYSTACK_SECRET_KEY` as "run in mock mode": it created no gateway session,
+// Payments go through Bachs only.
+//
+// WHY THIS FILE EXISTS. An earlier checkout treated a missing secret key as
+// "run in mock mode": it created no gateway session,
 // returned the callback URL as if it were a checkout URL, and activated a paid
 // subscription immediately. A production deployment with no payment configuration
 // therefore gave away paid access to anyone who pressed the button. A missing
@@ -17,7 +19,7 @@ import { env } from './env.ts';
 //      brief states most plainly, and this file is where it is kept.
 //   2. Production uses the live key or nothing. A test key in production leaves
 //      payments UNAVAILABLE rather than quietly taking test money for real access.
-//   3. A key must look like the key it claims to be. `sk_test_` in the live slot is
+//   3. A key must look like the key it claims to be. `sk_sandbox_` in the live slot is
 //      a misconfiguration, and "some secret is set" must not read as "we are live".
 //   4. Mock requires an explicit opt-in secret AND a non-production environment.
 //      Both, every time, because a single flag is one typo away from giving away
@@ -57,8 +59,8 @@ export interface PaymentConfigReady {
 
 export type PaymentConfig = (PaymentConfigUnavailable | PaymentConfigReady) & { gateway: BillingGateway };
 
-/** Which company takes subscription payments. Chosen in the platform dashboard (BILLING_GATEWAY). */
-export type BillingGateway = 'paystack' | 'bachs';
+/** The company that takes subscription payments. TrackOja uses Bachs only. */
+export type BillingGateway = 'bachs';
 
 interface GatewayKeys {
   liveVar: string;
@@ -67,18 +69,14 @@ interface GatewayKeys {
   testPrefix: string;
 }
 
-/** Where each gateway's keys live and what they start with. Bachs calls its test mode "sandbox". */
+/** Where Bachs's keys live and what they start with. Bachs calls its test mode "sandbox". */
 export const GATEWAY_KEYS: Record<BillingGateway, GatewayKeys> = {
-  paystack: { liveVar: 'PAYSTACK_SECRET_KEY_LIVE', testVar: 'PAYSTACK_SECRET_KEY_TEST', livePrefix: 'sk_live_', testPrefix: 'sk_test_' },
   bachs: { liveVar: 'BACHS_SECRET_KEY_LIVE', testVar: 'BACHS_SECRET_KEY_SANDBOX', livePrefix: 'sk_live_', testPrefix: 'sk_sandbox_' },
 };
 
-const LIVE_PREFIX = 'sk_live_';
-const TEST_PREFIX = 'sk_test_';
-
-/** Bachs unless BILLING_GATEWAY says paystack */
+/** Always Bachs (Paystack was removed) */
 export function billingGateway(): BillingGateway {
-  return (readEnv('BILLING_GATEWAY') ?? '').toLowerCase() === 'paystack' ? 'paystack' : 'bachs';
+  return 'bachs';
 }
 
 export function readEnv(...names: string[]): string | undefined {
@@ -106,7 +104,7 @@ export function declaredEnvironment(): { environment: PaymentEnvironment; declar
 }
 
 /**
- * Removes anything that looks like a Paystack secret from a string.
+ * Removes anything that looks like a payment secret from a string.
  *
  * Applied to every error message this module and its callers produce, because the
  * one place a key realistically escapes is a gateway error echoed back verbatim.
@@ -138,23 +136,12 @@ function resolveForGateway(gateway: BillingGateway): PaymentConfigUnavailable | 
 
   const liveKey = readEnv(liveVar);
   const testKey = readEnv(testVar);
-  const legacyKey = gateway === 'paystack' ? readEnv('PAYSTACK_SECRET_KEY') : undefined;
   const mockEnabled = (readEnv('PAYMENTS_MOCK_ENABLED') ?? '').toLowerCase() === 'true';
 
   if (!declared) {
     notices.push(
       'PAYMENTS_ENVIRONMENT is not set, so this deployment is being treated as production. ' +
         'Set it to production, staging or development so the payment rules can be applied honestly.',
-    );
-  }
-
-  if (legacyKey) {
-    // Deliberately ignored. Accepting the bare name would reintroduce exactly the
-    // assumption this module removes: that any secret at all means the system is
-    // live. Reported by name so the operator knows why nothing is working.
-    notices.push(
-      'PAYSTACK_SECRET_KEY is set and is being IGNORED. Use PAYSTACK_SECRET_KEY_LIVE and ' +
-        'PAYSTACK_SECRET_KEY_TEST so the mode is explicit, then remove the old variable.',
     );
   }
 
@@ -276,41 +263,4 @@ export function secretKeyForMode(mode: PaymentMode, gateway: BillingGateway = bi
   const key = mode === 'live' ? readEnv(g.liveVar) : readEnv(g.testVar);
   const prefix = mode === 'live' ? g.livePrefix : g.testPrefix;
   return key && key.startsWith(prefix) ? key : null;
-}
-
-/**
- * The key that signs a webhook payload for a given mode.
- *
- * Paystack signs with whichever key created the transaction, so a test-mode
- * webhook is signed with the test key and a live one with the live key. The
- * webhook tries both and treats which one verified as the independent evidence of
- * the mode - which is why the mode is not taken from the payload, where a forged
- * body could claim anything it liked.
- */
-export function candidateKeys(config: PaymentConfig): { mode: PaymentMode; key: string }[] {
-  if (!config.available) return [];
-
-  if (config.mode === 'mock') return [];
-
-  const candidates: { mode: PaymentMode; key: string }[] = [];
-  const testKey = readEnv('PAYSTACK_SECRET_KEY_TEST');
-  const liveKey = readEnv('PAYSTACK_SECRET_KEY_LIVE');
-
-  // The configured mode first, then the other key if it is present and looks
-  // right. A live deployment that also holds a test key can still verify a test
-  // webhook, and the mode it settles under comes from which key matched.
-  if (config.mode === 'live') {
-    if (liveKey?.startsWith(LIVE_PREFIX)) candidates.push({ mode: 'live', key: liveKey });
-    if (testKey?.startsWith(TEST_PREFIX)) candidates.push({ mode: 'test', key: testKey });
-  } else {
-    if (testKey?.startsWith(TEST_PREFIX)) candidates.push({ mode: 'test', key: testKey });
-    if (liveKey?.startsWith(LIVE_PREFIX)) candidates.push({ mode: 'live', key: liveKey });
-  }
-
-  // Only Paystack signs with its secret key; never offer another gateway's key here.
-  if (candidates.length === 0 && config.secretKey && config.gateway === 'paystack') {
-    candidates.push({ mode: config.mode, key: config.secretKey });
-  }
-
-  return candidates;
 }

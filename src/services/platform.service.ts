@@ -64,7 +64,7 @@ export class PlatformService {
   }
 
   /**
-   * Paystack revenue totals for a date range.
+   * Subscription revenue totals for a date range.
    */
   static async getRevenueSummary(dateFrom: string, dateTo: string): Promise<PlatformRevenueSummary> {
     try {
@@ -84,7 +84,7 @@ export class PlatformService {
   }
 
   /**
-   * Paystack revenue grouped by plan for a date range.
+   * Subscription revenue grouped by plan for a date range.
    */
   static async getRevenueByPlan(dateFrom: string, dateTo: string): Promise<PlatformRevenueByPlan[]> {
     try {

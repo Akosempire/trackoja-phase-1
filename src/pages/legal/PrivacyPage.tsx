@@ -8,7 +8,7 @@ const PROCESSORS: [string, string, string][] = [
   ['Supabase', 'Database, sign-in and file storage', 'EU / US'],
   ['Cloudflare (R2)', 'Product photos', 'Global'],
   ['Our hosting provider', 'Serving the TrackOja app', 'Global'],
-  ['Paystack', 'Paying for your TrackOja plan', 'Nigeria'],
+  ['Bachs', 'Paying for your TrackOja plan', 'Nigeria'],
   ['OPay', 'Paying for your TrackOja plan', 'Nigeria'],
   ['Moniepoint', 'Card payments on your POS terminals, when you connect them', 'Nigeria'],
   ['Usetally', 'Sending our emails, our support inbox, and the Usetally connection when you turn it on', 'Nigeria / EU'],

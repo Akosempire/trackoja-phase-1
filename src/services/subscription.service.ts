@@ -327,7 +327,7 @@ export class SubscriptionService {
       });
       if (error) throw error;
 
-      const { data, error: invokeError } = await supabase.functions.invoke('paystack-initialize', {
+      const { data, error: invokeError } = await supabase.functions.invoke('checkout-start', {
         body: { reference: txn.reference, callbackUrl },
       });
       if (invokeError) throw invokeError;
@@ -392,7 +392,7 @@ export class SubscriptionService {
   }
 
   static async verifyPayment(reference: string) {
-    const { data, error } = await supabase.functions.invoke('paystack-verify', { body: { reference } });
+    const { data, error } = await supabase.functions.invoke('checkout-verify', { body: { reference } });
     if (error || data?.error) {
       console.error('Payment verification failed', error ?? data.error);
       throw new Error("Your payment isn't confirmed yet. Check again in a minute, or contact support with your payment reference.");
@@ -539,8 +539,8 @@ export class SubscriptionService {
   }
 
   /**
-   * Start a Paystack checkout for the given plan: records a pending
-   * subscription_transactions row, then asks the paystack-initialize Edge
+   * Start a Bachs checkout for the given plan: records a pending
+   * subscription_transactions row, then asks the checkout-start server
    * Function for a hosted checkout URL to redirect the user to.
    */
   static async initiateCheckout(orgId: string, planId: string, callbackUrl: string): Promise<CheckoutResult> {
@@ -552,7 +552,7 @@ export class SubscriptionService {
       });
       if (rpcError) throw rpcError;
 
-      const { data, error } = await supabase.functions.invoke('paystack-initialize', {
+      const { data, error } = await supabase.functions.invoke('checkout-start', {
         body: { reference: txn.reference, callbackUrl },
       });
       if (error) throw error;

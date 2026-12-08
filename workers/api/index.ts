@@ -3,8 +3,8 @@
 // The functions are the same files Supabase Edge runs (supabase/functions);
 // this router picks one by the first part of the path and hands it the Worker's
 // secrets. Both URL shapes work, so callers only change the host:
-//   https://api.trackoja.cv/paystack-webhook
-//   https://api.trackoja.cv/functions/v1/paystack-webhook   (what supabase-js and pg_cron call)
+//   https://api.trackoja.cv/bachs-webhook
+//   https://api.trackoja.cv/functions/v1/checkout-start   (what the app's functions.invoke calls)
 //
 // The database and logins stay on Supabase; functions reach them with
 // SUPABASE_URL and the keys set as Worker secrets (see README.md here), or keys
@@ -30,9 +30,8 @@ import { handler as opayInitiatePayment } from '../../supabase/functions/opay-in
 import { handler as bachsWebhook } from '../../supabase/functions/bachs-webhook/index.ts';
 import { handler as opayWebhook } from '../../supabase/functions/opay-webhook/index.ts';
 import { handler as paymentsConfig } from '../../supabase/functions/payments-config/index.ts';
-import { handler as paystackInitialize } from '../../supabase/functions/paystack-initialize/index.ts';
-import { handler as paystackVerify } from '../../supabase/functions/paystack-verify/index.ts';
-import { handler as paystackWebhook } from '../../supabase/functions/paystack-webhook/index.ts';
+import { handler as checkoutStart } from '../../supabase/functions/checkout-start/index.ts';
+import { handler as checkoutVerify } from '../../supabase/functions/checkout-verify/index.ts';
 import { handler as supportMessages } from '../../supabase/functions/support-messages/index.ts';
 import { handler as usetallyCatalog } from '../../supabase/functions/usetally-catalog/index.ts';
 import { handler as usetallyConnect } from '../../supabase/functions/usetally-connect/index.ts';
@@ -67,9 +66,8 @@ const ROUTES: Record<string, Handler> = {
   'bachs-webhook': bachsWebhook,
   'opay-webhook': opayWebhook,
   'payments-config': paymentsConfig,
-  'paystack-initialize': paystackInitialize,
-  'paystack-verify': paystackVerify,
-  'paystack-webhook': paystackWebhook,
+  'checkout-start': checkoutStart,
+  'checkout-verify': checkoutVerify,
   'support-messages': supportMessages,
   'usetally-catalog': usetallyCatalog,
   'usetally-connect': usetallyConnect,

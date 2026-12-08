@@ -1,10 +1,10 @@
-// Edge Function: paystack-initialize
+// Edge Function: checkout-start
 //
-// Starts a payment for a pending subscription_transactions row and returns the
-// gateway's hosted checkout URL.
+// Starts a payment for a pending subscription_transactions row and returns
+// Bachs's hosted checkout page.
 //
 // WHAT CHANGED IN 095, AND WHY. This function used to treat a missing
-// PAYSTACK_SECRET_KEY as a reason to simulate success: no gateway session, no
+// secret key as a reason to simulate success: no gateway session, no
 // charge, and an immediate activation. A production deployment with no payment
 // configuration therefore handed out paid access for free. It now resolves its
 // mode from secrets (`_shared/payments.ts`) and, when it cannot take money, it
@@ -255,111 +255,48 @@ export async function handler(req: Request): Promise<Response> {
       return json({ error: 'Add a billing email before starting checkout.' }, 409);
     }
 
-    if (config.gateway === 'bachs') {
-      if (!callbackUrl) {
-        await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: 'No return address was given for the checkout.' });
-        return json({ error: 'Checkout needs a return address.' }, 400);
-      }
-      let session;
-      try {
-        session = await createCheckoutSession(config.mode, config.secretKey!, {
-          amount: majorAmount(txn),
-          currency: txn.currency,
-          email: checkoutEmail,
-          reference,
-          successUrl: withReference(callbackUrl, reference),
-          cancelUrl: callbackUrl,
-          metadata: {
-            org_id: txn.org_id,
-            product_plan_id: txn.product_plan_id,
-            plan_version_id: txn.plan_version_id,
-            billing_cycle: txn.billing_cycle,
-            payment_mode: config.mode,
-            environment: config.environment,
-          },
-        });
-      } catch (error) {
-        if (!(error instanceof BachsError)) throw error;
-        const reason = redactSecrets(error.message || 'The payment provider refused to start this checkout.');
-        await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: reason });
-        return json({ error: reason, code: 'GATEWAY_REFUSED' }, 502);
-      }
-      if (!session.checkout_url) throw new Error('Bachs did not return a checkout page.');
-
-      await adminClient
-        .from('subscription_transactions')
-        .update({ gateway_reference: session.checkout_id })
-        .eq('reference', reference);
-
-      return json({
-        authorizationUrl: session.checkout_url,
-        accessCode: session.checkout_id,
-        reference,
-        mode: config.mode,
-        testMode: config.testMode,
-        gateway: 'bachs',
-        notices: config.notices,
-      });
+    if (!callbackUrl) {
+      await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: 'No return address was given for the checkout.' });
+      return json({ error: 'Checkout needs a return address.' }, 400);
     }
-
-    const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.secretKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email: checkoutEmail,
-        // Paystack takes the smallest currency unit. NGN is quoted in naira here,
-        // so the kobo conversion happens in exactly one place.
-        amount: txn.amount_minor == null ? Math.round(Number(txn.amount) * 100) : Number(txn.amount_minor),
+    let session;
+    try {
+      session = await createCheckoutSession(config.mode, config.secretKey!, {
+        amount: majorAmount(txn),
         currency: txn.currency,
+        email: checkoutEmail,
         reference,
-        callback_url: callbackUrl,
+        successUrl: withReference(callbackUrl, reference),
+        cancelUrl: callbackUrl,
         metadata: {
-          // Carried so that a webhook or a verify response can be matched back to
-          // the business even when the reference alone is ambiguous.
           org_id: txn.org_id,
           product_plan_id: txn.product_plan_id,
           plan_version_id: txn.plan_version_id,
           billing_cycle: txn.billing_cycle,
-          recurring_amount_minor: txn.recurring_amount_minor,
-          setup_fee_amount_minor: txn.setup_fee_amount_minor,
           payment_mode: config.mode,
           environment: config.environment,
         },
-      }),
-    });
-
-    const paystackResult = await paystackResponse.json();
-
-    if (!paystackResponse.ok || !paystackResult?.status) {
-      const reason = redactSecrets(paystackResult?.message ?? 'The payment provider refused to start this checkout.');
-
-      // Definitive refusal. The attempt is abandoned so it does not sit pending,
-      // and the reason is kept where the Platform Owner Transactions view reads
-      // it rather than being shown only to the one customer who was watching.
+      });
+    } catch (error) {
+      if (!(error instanceof BachsError)) throw error;
+      const reason = redactSecrets(error.message || 'The payment provider refused to start this checkout.');
       await adminClient.rpc('abandon_payment_attempt', { p_reference: reference, p_reason: reason });
-
       return json({ error: reason, code: 'GATEWAY_REFUSED' }, 502);
     }
+    if (!session.checkout_url) throw new Error('Bachs did not return a checkout page.');
 
-    const accessCode = paystackResult.data?.access_code ?? null;
-    if (accessCode) {
-      await adminClient
-        .from('subscription_transactions')
-        .update({ gateway_reference: accessCode })
-        .eq('reference', reference);
-    }
+    await adminClient
+      .from('subscription_transactions')
+      .update({ gateway_reference: session.checkout_id })
+      .eq('reference', reference);
 
     return json({
-      authorizationUrl: paystackResult.data.authorization_url,
-      accessCode,
-      reference: paystackResult.data.reference ?? reference,
+      authorizationUrl: session.checkout_url,
+      accessCode: session.checkout_id,
+      reference,
       mode: config.mode,
       testMode: config.testMode,
-      // The notices name variables, never values, and are included so the console
-      // can show an operator that a legacy variable is being ignored.
+      gateway: 'bachs',
       notices: config.notices,
     });
   } catch (error) {

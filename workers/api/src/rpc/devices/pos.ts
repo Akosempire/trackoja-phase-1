@@ -2,7 +2,7 @@
 // payment attempt (called by the merchant-moniepoint server function as the
 // signed-in person), then the server-only steps that claim, record and settle
 // an attempt (called with the service role), and abandon_payment_attempt for
-// the Paystack checkout.
+// the Bachs checkout.
 import { Access, RpcError, Tx, json, money, nowIso, num, one, all, str, uuid, type Args, type Row } from '../kit';
 import { addMovement, allocateLots } from '../selling';
 import { readSale } from '../selling/sale';
@@ -390,7 +390,7 @@ export async function settlePosPaymentAttempt(a: Access, args: Args): Promise<Ro
 }
 
 /**
- * abandon_payment_attempt (server only): a Paystack checkout that could not be
+ * abandon_payment_attempt (server only): a Bachs checkout that could not be
  * started. Gives back the transaction, or null when the reference is unknown.
  */
 export async function abandonPaymentAttempt(a: Access, args: Args): Promise<Row | null> {

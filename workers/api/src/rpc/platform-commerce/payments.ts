@@ -105,7 +105,7 @@ const getPlatformCommercialTransaction: RpcHandler = async (a, args) => {
       state: 'not_implemented',
       reason: 'No authorised refund flow exists for a platform subscription. Refunding a charge requires a decision '
         + 'about the entitlement as well as the money, and neither has an implementation or a permission model '
-        + 'yet. Refunds are performed in the Paystack dashboard, outside this system, and nothing here records '
+        + 'yet. Refunds are performed in the Bachs dashboard, outside this system, and nothing here records '
         + 'them.',
       refundable: false,
     },

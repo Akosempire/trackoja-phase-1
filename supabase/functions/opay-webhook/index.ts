@@ -1,7 +1,7 @@
 // Edge Function: opay-webhook
 // Public endpoint configured as the OPay merchant webhook URL. Verifies the
 // x-opay-signature header (HMAC-SHA512 of the raw body using
-// OPAY_SECRET_KEY, same scheme as paystack-webhook), maps OPay's status
+// OPAY_SECRET_KEY, same signing scheme as the other payment webhooks), maps OPay's status
 // vocabulary to device_transactions.status, and calls
 // handle_opay_webhook(reference, status, payload).
 //

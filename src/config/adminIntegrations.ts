@@ -27,20 +27,16 @@ export const BACHS_WEBHOOK_URL = 'https://api.trackoja.cv/bachs-webhook';
 
 /** What payments-config reports about the payment company */
 export interface GatewayStatus {
-  gateway?: 'paystack' | 'bachs';
+  gateway?: 'bachs';
   available: boolean;
   mode?: 'live' | 'test' | 'mock';
   reason?: string;
 }
 
-const GATEWAY_NAME = { paystack: 'Paystack', bachs: 'Bachs' } as const;
-
-/** "Bachs · live", "Paystack · test", "Bachs · not ready" */
+/** "Bachs · live", "Bachs · sandbox", "Bachs · not ready" (Bachs is the only payment company) */
 export function gatewayStatusText(status: GatewayStatus): string {
-  const name = GATEWAY_NAME[status.gateway ?? 'bachs'];
-  if (!status.available) return `${name} · not ready`;
-  const mode = status.mode === 'live' ? 'live' : status.mode === 'mock' ? 'mock (no money moves)' : (status.gateway ?? 'bachs') === 'bachs' ? 'sandbox' : 'test';
-  return `${name} · ${mode}`;
+  if (!status.available) return 'Bachs · not ready';
+  return `Bachs · ${status.mode === 'live' ? 'live' : status.mode === 'mock' ? 'mock (no money moves)' : 'sandbox'}`;
 }
 
 /** A saved key in words, never its value: "Set · ends 1234 · 6 Dec 2026, 11:00 by Ada" */
@@ -52,16 +48,12 @@ export function keyStatusText(status: IntegrationKeyStatus | undefined): string 
 }
 
 /** Settings that are choices, not keys: the Payments card shows them as switches */
-export const PAYMENT_SETTINGS = { company: 'BILLING_GATEWAY', mode: 'PAYMENTS_ENVIRONMENT' } as const;
+export const PAYMENT_SETTINGS = { mode: 'PAYMENTS_ENVIRONMENT' } as const;
 
 export const ADMIN_INTEGRATIONS: AdminIntegration[] = [
   {
     id: 'bachs', name: 'Bachs', forWhat: 'Shops pay you for their plan', where: 'Bachs dashboard → Developers',
-    required: ['BACHS_SECRET_KEY_LIVE', 'BACHS_WEBHOOK_SECRET_LIVE'], keys: keysOf('bachs', [PAYMENT_SETTINGS.company]),
-  },
-  {
-    id: 'paystack', name: 'Paystack', forWhat: 'Backup way for shops to pay you', where: 'Paystack → Settings → API keys',
-    required: ['PAYSTACK_SECRET_KEY_LIVE'], keys: keysOf('paystack', [PAYMENT_SETTINGS.mode]),
+    required: ['BACHS_SECRET_KEY_LIVE', 'BACHS_WEBHOOK_SECRET_LIVE'], keys: keysOf('bachs', [PAYMENT_SETTINGS.mode]),
   },
   {
     id: 'moniepoint', name: 'Moniepoint', forWhat: 'Shops take card payments on Moniepoint POS terminals',
