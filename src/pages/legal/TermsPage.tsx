@@ -1,8 +1,8 @@
 import { Link } from '../../routes/nav';
-import { COMPANY_NAME, CONTACT_EMAIL } from '../landing/landingContent';
+import { COMPANY_NAME, CONTACT_PATH } from '../landing/landingContent';
 import { Bullets, LegalLayout, Section } from './LegalLayout';
 
-const Mail = () => <a className="font-medium text-brand-ink" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+const Mail = () => <Link className="font-medium text-brand-ink" to={CONTACT_PATH}>Support in the app</Link>;
 
 export default function TermsPage() {
   return (
@@ -61,7 +61,7 @@ export default function TermsPage() {
       </Section>
 
       <Section title="12. Contact">
-        <p className="m-0">Questions: <Mail />.</p>
+        <p className="m-0">Questions: message us from <Mail />.</p>
       </Section>
     </LegalLayout>
   );

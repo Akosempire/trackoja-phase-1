@@ -19,7 +19,7 @@ import { join } from 'path';
 import {
   BUSINESS_TYPES,
   CAPABILITIES,
-  CONTACT_EMAIL,
+  CONTACT_PATH,
   STEPS,
   billingNote,
   ctaFor,
@@ -333,8 +333,7 @@ describe('Mapping the published catalogue onto pricing cards', () => {
 
     const custom = one('p-custom');
     expect(custom.ctaLabel).toBe('Talk to our team');
-    expect(custom.ctaHref.startsWith('mailto:')).toBe(true);
-    expect(custom.ctaHref).toContain(CONTACT_EMAIL);
+    expect(custom.ctaHref).toBe(CONTACT_PATH);
   });
 
   it('gives every card a call to action', () => {
@@ -344,10 +343,10 @@ describe('Mapping the published catalogue onto pricing cards', () => {
     }
   });
 
-  it('builds the contact link from the published contact address', () => {
+  it('sends an unpriced plan to Support, with no email address', () => {
     const cta = ctaFor({ name: 'Custom', key: 'custom', monthlyPrice: null, annualPrice: null });
     expect(cta.label).toBe('Talk to our team');
-    expect(cta.href).toContain(CONTACT_EMAIL);
+    expect(cta.href).toBe('/support');
   });
 
   it('emphasises exactly one card, and never the negotiated tier', () => {

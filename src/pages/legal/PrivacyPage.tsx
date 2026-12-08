@@ -1,8 +1,8 @@
 import { Link } from '../../routes/nav';
-import { COMPANY_NAME, CONTACT_EMAIL } from '../landing/landingContent';
+import { COMPANY_NAME, CONTACT_PATH } from '../landing/landingContent';
 import { Bullets, LegalLayout, Section } from './LegalLayout';
 
-const Mail = () => <a className="font-medium text-brand-ink" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+const Mail = () => <Link className="font-medium text-brand-ink" to={CONTACT_PATH}>Support in the app</Link>;
 
 const PROCESSORS: [string, string, string][] = [
   ['Supabase', 'Database, sign-in and file storage', 'EU / US'],
@@ -18,7 +18,7 @@ export default function PrivacyPage() {
   return (
     <LegalLayout title="Privacy policy" summary="What TrackOja collects, why, who helps us run it, and the choices you have.">
       <Section title="1. Who we are">
-        <p className="m-0">TrackOja is a point-of-sale and stock app for shops, run by {COMPANY_NAME} (“we”). For anything about your data, email <Mail />.</p>
+        <p className="m-0">TrackOja is a point-of-sale and stock app for shops, run by {COMPANY_NAME} (“we”). For anything about your data, message us from <Mail />.</p>
         {/* TODO(founder): add the company's registered address and RC number here once confirmed. */}
       </Section>
 
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section title="7. Your rights">
-        <p className="m-0">You can ask to see, correct, download or delete your data, object to how we use it, or withdraw consent. Most of it you can do yourself in <strong className="text-ink">Settings → Privacy &amp; data</strong>: download your store’s data, delete your business, or delete your account. For anything else, email <Mail /> and we will reply within 30 days. You can also complain to the Nigeria Data Protection Commission, or in the UK to the Information Commissioner’s Office.</p>
+        <p className="m-0">You can ask to see, correct, download or delete your data, object to how we use it, or withdraw consent. Most of it you can do yourself in <strong className="text-ink">Settings → Privacy &amp; data</strong>: download your store’s data, delete your business, or delete your account. For anything else, message us from <Mail /> and we will reply within 30 days. You can also complain to the Nigeria Data Protection Commission, or in the UK to the Information Commissioner’s Office.</p>
         <p className="m-0">If you are a customer of a shop that uses TrackOja, ask that shop first; we will help them answer.</p>
       </Section>
 

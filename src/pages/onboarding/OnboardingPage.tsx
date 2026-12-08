@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useNavigate } from '../../routes/nav';
+import { Link, useNavigate } from '../../routes/nav';
 import { BusinessCategoryPicker } from '../../components/BusinessCategoryPicker';
 import { BusinessCategoryIllustration } from '../../components/BusinessCategoryIllustration';
 import { Button } from '../../components/ui/Button';
@@ -10,7 +10,7 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { BrandLockup } from '../../components/AuthLayout';
 import { Card, Pill, cn } from '../../components/kit';
 import { APP_NAME } from '../../config/brand';
-import { CONTACT_EMAIL } from '../landing/landingContent';
+import { CONTACT_PATH } from '../landing/landingContent';
 import { BrandMark } from '../../components/BrandMark';
 import { useToast } from '../../components/ui/Toast';
 import { useAuth } from '../../contexts/AuthContext';
@@ -424,8 +424,8 @@ export default function OnboardingPage() {
                     </ul>
                     <div className="mt-6 grid gap-2">
                       {price === null && (
-                        <a className={cn('inline-flex h-[34px] w-full items-center justify-center rounded-md border text-[13px] font-medium no-underline', dark ? 'border-white/20 text-white' : 'border-line-strong text-ink hover:bg-subtle')}
-                          href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`${plan.name} plan`)}`}>Talk to us</a>
+                        <Link className={cn('inline-flex h-[34px] w-full items-center justify-center rounded-md border text-[13px] font-medium no-underline', dark ? 'border-white/20 text-white' : 'border-line-strong text-ink hover:bg-subtle')}
+                          to={CONTACT_PATH}>Talk to us</Link>
                       )}
                       {price !== null && canTrial && (
                         <Button className={cn('w-full', dark && '!bg-white !text-[#0b0f1a] hover:!bg-white/90')} variant={dark ? 'primary' : 'outline'}

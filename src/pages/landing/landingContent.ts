@@ -74,7 +74,8 @@ export function isCustomPriced(plan: PricedPlan): boolean {
  * rather than a personal mailbox: this is what appears on the pricing section's
  * "Talk to Sales" button and on the Privacy and Terms pages.
  */
-export const CONTACT_EMAIL = 'mercuriusmerchandise@gmail.com';
+/** Where to reach us: the Support page in the app (no email address is published) */
+export const CONTACT_PATH = '/support';
 export const COMPANY_NAME = 'Mercurius Merchandise Limited';
 
 // ---------------------------------------------------------------- pricing
@@ -136,13 +137,13 @@ export interface PlanCta {
 
 /**
  * The call to action for a published plan. A tier published without prices has
- * no checkout to send anyone to, so it gets the contact address instead.
+ * no checkout to send anyone to, so it goes to Support instead.
  */
 export function ctaFor(plan: Pick<PublishedPlan, 'name' | 'key'> & PricedPlan): PlanCta {
   if (isCustomPriced(plan)) {
     return {
       label: 'Talk to our team',
-      href: `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`TrackOja ${plan.name} enquiry`)}`,
+      href: CONTACT_PATH,
     };
   }
   return { label: `Choose ${plan.name}`, href: `/signup?plan=${plan.key}` };

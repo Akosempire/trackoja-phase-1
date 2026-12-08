@@ -7,7 +7,7 @@ import {
   ANNUAL_SAVINGS_LABEL,
   COMPANY_NAME,
   CONNECTED,
-  CONTACT_EMAIL,
+  CONTACT_PATH,
   FAQ,
   HERO_WORDS,
   MARQUEE,
@@ -508,7 +508,7 @@ export default function LandingPage() {
                       </ul>
                       {plan.onboardingNote && <p className={`m-0 mt-4 rounded-xl px-3 py-2 text-[12.5px] ${plan.featured ? 'bg-white/10 text-white/75' : 'bg-[var(--lp-brand-soft)] text-[var(--lp-ink-2)]'}`}>{plan.onboardingNote}</p>}
                       <div className="mt-6">
-                        {plan.ctaHref.startsWith('mailto:') ? <a className="lp-ghost w-full justify-center" href={plan.ctaHref}>{plan.ctaLabel}</a>
+                        {plan.ctaHref === CONTACT_PATH ? <Link className="lp-ghost w-full justify-center" to={plan.ctaHref}>{plan.ctaLabel}</Link>
                           : plan.featured ? <Link className="lp-cta sm !bg-white !text-[var(--lp-ink)]" to={plan.ctaHref}>{trialDays > 0 ? 'Start free trial' : plan.ctaLabel}<span className="lp-cta-arrow !bg-[var(--lp-brand)] !text-white"><ArrowIcon /></span></Link>
                           : <Cta to={plan.ctaHref} small>{trialDays > 0 ? 'Start free trial' : plan.ctaLabel}</Cta>}
                       </div>
@@ -520,7 +520,7 @@ export default function LandingPage() {
             {pricing.status === 'unavailable' && (
               <p className="lp-card m-0 mx-auto mt-10 max-w-[640px] p-6 text-center text-[14px] leading-6 text-[var(--lp-ink-2)]" role="status">
                 {pricing.cause === 'failed'
-                  ? <>We couldn't load our plans, so no price is shown here rather than one that may be out of date. Email <a className="font-semibold text-[var(--lp-brand)]" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and we'll confirm current pricing.</>
+                  ? <>We couldn't load our plans, so no price is shown here rather than one that may be out of date. Refresh the page in a moment to see current pricing.</>
                   : <>No plans are published right now. Please check back shortly.</>}
               </p>
             )}
@@ -533,7 +533,7 @@ export default function LandingPage() {
             <div className="lp-reveal mx-auto max-w-[900px]">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <h2 className="lp-h3">Questions shopkeepers ask</h2>
-                <a className="text-[14px] font-semibold text-[var(--lp-brand)] no-underline" href={`mailto:${CONTACT_EMAIL}`}>Ask us something else →</a>
+                <Link className="text-[14px] font-semibold text-[var(--lp-brand)] no-underline" to={CONTACT_PATH}>Ask us something else →</Link>
               </div>
               <div className="mt-6 grid gap-x-8 sm:grid-cols-2">
                 {FAQ.map((f) => (
@@ -566,7 +566,7 @@ export default function LandingPage() {
               <Link to="/signup" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Start free</Link><Link to="/login" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Sign in</Link><Link to="/forgot-password" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Reset password</Link></nav>
             <nav aria-label="Company" className="flex flex-col gap-2.5"><p className="lp-label m-0 mb-1 !text-white/40">Company</p>
               <Link to="/privacy" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Privacy</Link><Link to="/terms" className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Terms</Link>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Contact</a></nav>
+              <Link to={CONTACT_PATH} className="text-white/70 no-underline transition hover:translate-x-1 hover:text-white">Contact</Link></nav>
           </div>
         </div>
         <div aria-hidden="true" className="lp-wrap flex select-none items-center justify-center gap-[2vw] overflow-hidden pb-4">

@@ -12,7 +12,7 @@ import { errorMessage } from '../utils/errors';
  * Support → Message the team: a new message form and this person's
  * conversations. Replies arrive here (with a dot) and by email.
  */
-export function SupportMessages({ fallbackEmail }: { fallbackEmail: string }) {
+export function SupportMessages() {
   const { profile } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -45,8 +45,7 @@ export function SupportMessages({ fallbackEmail }: { fallbackEmail: string }) {
   if (off) {
     return (
       <Card className="mb-4 lg:mb-6">
-        <CardHead title="Message the team" hint="Email us and we'll get back to you as soon as possible" />
-        <a className="text-sm font-semibold text-brand-ink" href={`mailto:${fallbackEmail}`}>{fallbackEmail}</a>
+        <CardHead title="Message the team" hint="Messages aren't switched on yet. Try again later today." />
       </Card>
     );
   }

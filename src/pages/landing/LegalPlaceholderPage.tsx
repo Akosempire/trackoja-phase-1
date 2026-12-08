@@ -1,5 +1,5 @@
 import { Link } from '../../routes/nav';
-import { COMPANY_NAME, CONTACT_EMAIL } from './landingContent';
+import { COMPANY_NAME, CONTACT_PATH } from './landingContent';
 import { BrandLogo } from './LandingIcons';
 import { btn } from '../../components/kit';
 import { APP_NAME } from '../../config/brand';
@@ -41,8 +41,8 @@ export default function LegalPlaceholderPage({
             on paying customers at scale. It is not yet a complete statement of our practices.
           </p>
           <p className="m-0">
-            In the meantime, send any question about your data or your agreement to{' '}
-            <a className="font-medium text-brand-ink" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and we will answer directly.
+            In the meantime, send any question about your data or your agreement from{' '}
+            <Link className="font-medium text-brand-ink" to={CONTACT_PATH}>Support in the app</Link> and we will answer directly.
           </p>
           <p className="m-0 border-t border-line pt-4 text-[13px] text-ink-3">{APP_NAME} is operated by {COMPANY_NAME}.</p>
         </div>

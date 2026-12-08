@@ -531,9 +531,9 @@ export default function BillingPage() {
                         Your plan
                       </Button>
                     ) : price === null ? (
-                      <a className={cn(btn('outline'), 'w-full')} href={`mailto:${CONTACT_FALLBACK}?subject=TrackOja%20${encodeURIComponent(plan.name)}`}>
+                      <Link className={cn(btn('outline'), 'w-full')} to="/support">
                         Talk to us
-                      </a>
+                      </Link>
                     ) : (
                       <Button
                         variant="outline"
@@ -656,4 +656,3 @@ export default function BillingPage() {
  * The published catalogue carries no contact address, so this is the only
  * customer-facing place one is needed.
  */
-const CONTACT_FALLBACK = 'mercuriusmerchandise@gmail.com';

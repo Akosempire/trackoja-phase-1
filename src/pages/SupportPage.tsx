@@ -30,7 +30,7 @@ export default function SupportPage() {
     <Page width="form">
       <PageHeader title="Support" subtitle="Message the team, or find a quick answer below" actions={<button type="button" className={btn('outline')} onClick={startTour}>Take the tour</button>} />
 
-      <SupportMessages fallbackEmail="mercuriusmerchandise@gmail.com" />
+      <SupportMessages />
 
       <Card padded={false} className="overflow-hidden">
         <h2 className="m-0 px-4 pb-3 pt-4 text-[14px] font-medium text-ink sm:px-5">Frequently asked questions</h2>
