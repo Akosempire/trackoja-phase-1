@@ -4,8 +4,8 @@ import { Button } from './ui/Button';
 import { BrandMark } from './BrandMark';
 import { APP_NAME } from '../config/brand';
 
-/** If the page hasn't reloaded by then, something went wrong */
-const GIVE_UP_MS = 20_000;
+/** If the page still hasn't reloaded by then, reload it ourselves */
+const RELOAD_AFTER_MS = 8_000;
 
 /**
  * A small card that floats at the bottom of the screen when a new version is
@@ -25,7 +25,8 @@ export function AppUpdateBanner() {
     if (!busy) return;
     setPercent(3);
     const tick = window.setInterval(() => setPercent((p) => Math.min(95, p + Math.max(0.4, (95 - p) * 0.07))), 120);
-    const giveUp = window.setTimeout(() => { setBusy(false); setError(true); }, GIVE_UP_MS);
+    // the new version is already downloaded, so a plain reload always picks it up
+    const giveUp = window.setTimeout(() => window.location.reload(), RELOAD_AFTER_MS);
     return () => { window.clearInterval(tick); window.clearTimeout(giveUp); };
   }, [busy]);
 
@@ -35,7 +36,7 @@ export function AppUpdateBanner() {
     setBusy(true);
     setError(false);
     // on success the page reloads, so busy stays on until then
-    try { await update(); } catch { setBusy(false); setError(true); }
+    try { await update(); } catch { if (navigator.onLine === false) { setBusy(false); setError(true); } else window.location.reload(); }
   };
 
   const shown = Math.round(percent);

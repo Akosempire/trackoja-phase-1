@@ -9,10 +9,32 @@ export function registerAppWorker() {
   // by account. Drop that legacy cache as the new worker takes over.
   if ('caches' in window) void caches.delete('supabase-data');
 
-  const updateSW = registerSW({
+  let reg: ServiceWorkerRegistration | undefined;
+  /**
+   * Switch to the new version and reload. When the new version is waiting, it's
+   * switched in first; when another tab already did that (or nothing is
+   * waiting), a plain reload is all that's needed. Either way the page reloads,
+   * so "Update now" never ends in "The update didn't load".
+   */
+  const applyUpdate = async () => {
+    let reloaded = false;
+    const reload = () => { if (!reloaded) { reloaded = true; window.location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+    const waiting = reg?.waiting;
+    if (waiting) {
+      waiting.postMessage({ type: 'SKIP_WAITING' });
+      // if the switch doesn't report back quickly, reload anyway
+      window.setTimeout(reload, 4000);
+    } else {
+      reload();
+    }
+  };
+
+  registerSW({
     immediate: true,
-    onNeedRefresh: () => offerAppUpdate(() => updateSW(true)),
+    onNeedRefresh: () => offerAppUpdate(applyUpdate),
     onRegisteredSW: (_workerUrl, registration) => {
+      reg = registration;
       if (!registration) return;
       const checkForUpdate = () => {
         if (document.visibilityState === 'visible') {
