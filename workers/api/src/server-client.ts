@@ -9,6 +9,7 @@
 //
 // The functions don't change; supabase/functions/_shared/db.ts picks this client
 // when the Worker runs with BACKEND=cloudflare.
+import { forgetUserSessions } from './auth/service';
 import type { D1Database } from './db';
 import { nowIso } from './db';
 import type { Auth } from './auth/service';
@@ -93,12 +94,14 @@ export function createServerClient(db: D1Database, auth: Auth, opts: { authoriza
           const ban = banUntil(attrs.ban_duration);
           if (ban !== undefined) { sets.push('banned_until = ?'); vals.push(ban); }
           if (sets.length) await db.prepare(`UPDATE auth_users SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).bind(...vals, nowIso(), id).run();
+          // a ban or changed details apply on the next request
+          forgetUserSessions(id);
           return { data: { user: { id } }, error: null };
         },
         /** Signs a person out everywhere ('global'), given one of their access tokens */
         async signOut(accessToken: string, _scope: 'global' | 'local' | 'others' = 'global') {
           const found = await auth.userFromToken(accessToken);
-          if (found) await db.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').bind(nowIso(), found.user.id).run();
+          if (found) { await db.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').bind(nowIso(), found.user.id).run(); forgetUserSessions(found.user.id); }
           return { error: null };
         },
       },

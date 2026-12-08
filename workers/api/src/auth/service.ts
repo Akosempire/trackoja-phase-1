@@ -51,6 +51,22 @@ function publicUser(u: UserRow): PublicUser {
   return { id: u.id, email: u.email, email_confirmed_at: u.email_confirmed_at, user_metadata: meta, created_at: u.created_at, last_sign_in_at: u.last_sign_in_at, role: 'authenticated', aud: 'authenticated' };
 }
 
+/**
+ * Sessions checked in the last 20 seconds, per Worker instance: saves the session
+ * trip on most clicks. Holds plain values only (never a pending promise). Sign-out,
+ * a password change and a ban clear the entries here; another instance may still
+ * accept a just-revoked session for up to 20 seconds.
+ */
+const SESSION_CACHE = new Map<string, { user: PublicUser; until: number }>();
+const SESSION_CACHE_MS = 20_000;
+const SESSION_CACHE_MAX = 2000;
+export function forgetSessions(match: (key: string) => boolean = () => true) {
+  for (const key of [...SESSION_CACHE.keys()]) if (match(key)) SESSION_CACHE.delete(key);
+}
+/** Forget every cached session of one person (sign out everywhere, ban, password change) */
+export const forgetUserSessions = (userId: string, keepSid?: string) =>
+  forgetSessions((key) => key.endsWith(`:${userId}`) && (keepSid == null || !key.startsWith(`${keepSid}:`)));
+
 export function createAuth(deps: AuthDeps) {
   const { db } = deps;
   const now = () => (deps.now ? deps.now() : Date.now());
@@ -300,12 +316,19 @@ export function createAuth(deps: AuthDeps) {
       if (!accessToken) return null;
       const claims = await verifyJwt(accessToken, deps.jwtSecret, Math.floor(now() / 1000));
       if (!claims) return null;
+      // a session checked in the last few seconds is still good (saves a trip on most clicks)
+      const key = `${claims.sid}:${claims.sub}`;
+      const hit = SESSION_CACHE.get(key);
+      if (hit && hit.until > now()) return { user: hit.user, claims };
       // the session and the person in one trip to the database (this runs on every request)
       const u = await db.prepare(`SELECT u.*, s.revoked_at AS session_revoked_at FROM auth_sessions s JOIN auth_users u ON u.id = s.user_id
         WHERE s.id = ? AND s.user_id = ?`).bind(claims.sid, claims.sub).first<UserRow & { session_revoked_at: string | null }>();
-      if (!u || u.session_revoked_at) return null;
-      if (u.banned_until && u.banned_until > nowIso(now())) return null;
-      return { user: publicUser(u), claims };
+      if (!u || u.session_revoked_at) { SESSION_CACHE.delete(key); return null; }
+      if (u.banned_until && u.banned_until > nowIso(now())) { SESSION_CACHE.delete(key); return null; }
+      const user = publicUser(u);
+      if (SESSION_CACHE.size >= SESSION_CACHE_MAX) SESSION_CACHE.delete(SESSION_CACHE.keys().next().value as string);
+      SESSION_CACHE.set(key, { user, until: now() + SESSION_CACHE_MS });
+      return { user, claims };
     },
 
     // ---- Two-step sign-in: an authenticator app code (shaped like Supabase's auth.mfa)
@@ -367,6 +390,7 @@ export function createAuth(deps: AuthDeps) {
     },
 
     async signOut(claims: AccessClaims) {
+      forgetSessions((key) => key.startsWith(`${claims.sid}:`));
       await db.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE id = ?').bind(nowIso(now()), claims.sid).run();
     },
 
@@ -378,6 +402,7 @@ export function createAuth(deps: AuthDeps) {
         db.prepare('UPDATE auth_users SET password_hash = ?, updated_at = ?, failed_sign_ins = 0, locked_until = NULL WHERE id = ?').bind(await hashPassword(password), t, claims.sub),
         db.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND id <> ? AND revoked_at IS NULL').bind(t, claims.sub, claims.sid),
       ]);
+      forgetUserSessions(claims.sub, claims.sid);
       return { user: publicUser((await userById(claims.sub))!) };
     },
 

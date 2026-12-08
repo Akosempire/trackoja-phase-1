@@ -165,6 +165,18 @@ describe('sessions', () => {
     await expect(s.auth.refresh({ refresh_token: a.refresh_token })).rejects.toThrow(/signed out/);
   });
 
+  it('a session checked in the last 20 seconds is not looked up again; a revoke elsewhere counts after that', async () => {
+    const s = setup();
+    const { email, password } = await confirmedUser(s);
+    const a = await s.auth.signInWithPassword({ email, password });
+    expect((await s.auth.userFromToken(a.access_token))?.user.email).toBe(email);
+    // signed out from another server instance: this one still has it for a few seconds
+    s.db.raw.prepare('UPDATE auth_sessions SET revoked_at = ? WHERE user_id = (SELECT id FROM auth_users WHERE email = ?)').run('2026-12-06T10:00:00Z', email);
+    expect(await s.auth.userFromToken(a.access_token)).not.toBeNull();
+    s.tick(20_001);
+    expect(await s.auth.userFromToken(a.access_token)).toBeNull();
+  });
+
   it('signing out ends the session at once', async () => {
     const s = setup();
     const { email, password } = await confirmedUser(s);
