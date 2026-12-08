@@ -300,10 +300,11 @@ export function createAuth(deps: AuthDeps) {
       if (!accessToken) return null;
       const claims = await verifyJwt(accessToken, deps.jwtSecret, Math.floor(now() / 1000));
       if (!claims) return null;
-      const s = await db.prepare('SELECT revoked_at FROM auth_sessions WHERE id = ? AND user_id = ?').bind(claims.sid, claims.sub).first<{ revoked_at: string | null }>();
-      if (!s || s.revoked_at) return null;
-      const u = await userById(claims.sub);
-      if (!u || (u.banned_until && u.banned_until > nowIso(now()))) return null;
+      // the session and the person in one trip to the database (this runs on every request)
+      const u = await db.prepare(`SELECT u.*, s.revoked_at AS session_revoked_at FROM auth_sessions s JOIN auth_users u ON u.id = s.user_id
+        WHERE s.id = ? AND s.user_id = ?`).bind(claims.sid, claims.sub).first<UserRow & { session_revoked_at: string | null }>();
+      if (!u || u.session_revoked_at) return null;
+      if (u.banned_until && u.banned_until > nowIso(now())) return null;
       return { user: publicUser(u), claims };
     },
 

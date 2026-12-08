@@ -10,9 +10,11 @@ export class MemberService {
    * email (sets store_members to active and joins organization_members).
    * Safe to call on every login - a no-op if there are no pending invites.
    */
-  static async acceptPendingInvitations(): Promise<void> {
-    const { error } = await supabase.rpc('accept_pending_invitations');
+  /** Joins any stores this email was invited to. Returns how many were accepted. */
+  static async acceptPendingInvitations(): Promise<number> {
+    const { data, error } = await supabase.rpc('accept_pending_invitations');
     if (error) throw error;
+    return Array.isArray(data) ? data.length : 0;
   }
 
   /**

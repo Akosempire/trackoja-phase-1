@@ -41,10 +41,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setEntryError(null);
     try {
       const result = await withTimeout((async () => {
-        if (!resolved.current) await withTimeout(MemberService.acceptPendingInvitations(), 3000).catch(() => undefined);
-        // the profile and the workspace load side by side (one wait instead of two)
-        const [firstProfile, resolution] = await Promise.all([AuthService.getUserProfile(next.id), EntryService.resolve()]);
+        // invitations, the profile and the workspace load side by side (one wait instead of three);
+        // the workspace is read again only when an invitation was just accepted
+        const accepting = resolved.current ? Promise.resolve(0) : withTimeout(MemberService.acceptPendingInvitations(), 3000).catch(() => 0);
+        const [accepted, firstProfile, firstResolution] = await Promise.all([accepting, AuthService.getUserProfile(next.id), EntryService.resolve()]);
         let nextProfile = firstProfile;
+        const resolution = accepted > 0 ? await EntryService.resolve() : firstResolution;
         if (!nextProfile) throw new Error('Profile unavailable');
         if (resolution.currentOrgId !== nextProfile.currentOrgId || resolution.currentStoreId !== nextProfile.currentStoreId) nextProfile = await AuthService.getUserProfile(next.id);
         if (!nextProfile) throw new Error('Workspace unavailable');
