@@ -27,6 +27,7 @@
 /* type, as on the dashboard */
 .lp-h1, .lp-h2, .lp-h3 { font-family: 'Geist Serif', Georgia, serif; font-weight: 400; letter-spacing: -0.025em; line-height: 1.02; margin: 0; color: var(--lp-ink); text-wrap: balance; }
 .lp-h1 { font-size: clamp(44px, 7.4vw, 92px); }
+@media (min-width: 1024px) { .lp-h1 { font-size: clamp(56px, 5.4vw, 72px); } }
 .lp-h2 { font-size: clamp(36px, 5vw, 62px); }
 .lp-h3 { font-size: clamp(28px, 3.2vw, 40px); }
 .lp-brandtext { color: var(--lp-brand); }
