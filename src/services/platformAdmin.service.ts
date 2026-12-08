@@ -105,6 +105,16 @@ export interface PlatformOverviewV2 {
  * `platform_products` (the catalogue) and never from `products`, which is the
  * merchant inventory table.
  */
+export interface PlatformActivityTotals {
+  people: number;
+  peopleSelling30d: number;
+  salesCount: number;
+  salesCount30d: number;
+  moneyProcessed: number;
+  moneyProcessed30d: number;
+  products: number;
+}
+
 export interface CommercialTransaction {
   reference: string;
   orgId: string;
@@ -599,6 +609,18 @@ export class PlatformAdminService {
   }
 
   // ---------------------------------------------------------- overview
+
+  /** Everything shops have done on TrackOja: people, sales, products and money (test businesses excluded) */
+  static async getActivityTotals(): Promise<PlatformActivityTotals> {
+    const { data, error } = await supabase.rpc('get_platform_activity_totals');
+    if (error) throw error;
+    const row: any = Array.isArray(data) ? data[0] : data;
+    const n = (k: string) => Number(row?.[k] ?? 0);
+    return {
+      people: n('people'), peopleSelling30d: n('people_selling_30d'), salesCount: n('sales_count'), salesCount30d: n('sales_count_30d'),
+      moneyProcessed: n('money_processed'), moneyProcessed30d: n('money_processed_30d'), products: n('products'),
+    };
+  }
 
   static async getOverview(productKey?: string): Promise<PlatformOverviewV2> {
     try {

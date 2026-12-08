@@ -6,6 +6,7 @@ import { RegisterLayout } from './components/register/RegisterLayout';
 import { PageLoader } from './components/ui/PageLoader';
 import { PlatformProvider } from './components/platform/PlatformContext';
 import { PlatformLayout } from './components/platform/PlatformLayout';
+import { TwoStepGate } from './components/admin/TwoStepGate';
 import { withTimeout } from './utils/session-continuity';
 import { DrawerRoute } from './components/DrawerRoute';
 
@@ -103,6 +104,14 @@ const DeveloperArea = lazyPage('./pages/platform/areas/DeveloperArea');
 const AuditArea = lazyPage('./pages/platform/areas/AuditArea');
 const SettingsArea = lazyPage('./pages/platform/areas/SettingsArea');
 const UsageArea = lazyPage('./pages/platform/areas/UsageArea');
+const AdminLayout = lazyPage('./pages/admin/AdminLayout');
+const AdminOverview = lazyPage('./pages/admin/AdminOverview');
+const AdminBusinesses = lazyPage('./pages/admin/AdminBusinesses');
+const AdminBusiness = lazyPage('./pages/admin/AdminBusiness');
+const AdminBilling = lazyPage('./pages/admin/AdminBilling');
+const AdminSupport = lazyPage('./pages/admin/AdminSupport');
+const AdminPlan = lazyPage('./pages/admin/AdminPlan');
+const AdminIntegrations = lazyPage('./pages/admin/AdminIntegrations');
 
 /**
  * Public front door. The landing page replaced the old "/" -> /welcome redirect;
@@ -243,9 +252,11 @@ export default function App() {
           <Route
             path="/platform"
             element={
-              <PlatformProvider>
-                <PlatformLayout />
-              </PlatformProvider>
+              <TwoStepGate>
+                <PlatformProvider>
+                  <PlatformLayout />
+                </PlatformProvider>
+              </TwoStepGate>
             }
           >
             <Route index element={<OverviewArea />} />
@@ -263,6 +274,17 @@ export default function App() {
             <Route path="audit" element={<AuditArea />} />
             <Route path="usage" element={<UsageArea />} />
             <Route path="settings" element={<SettingsArea />} />
+          </Route>
+
+          {/* The new console: four areas, two-step sign-in. Replaces /platform once it's settled. */}
+          <Route path="/admin" element={<TwoStepGate><AdminLayout /></TwoStepGate>}>
+            <Route index element={<AdminOverview />} />
+            <Route path="businesses" element={<AdminBusinesses />} />
+            <Route path="businesses/:orgId" element={<AdminBusiness />} />
+            <Route path="billing" element={<AdminBilling />} />
+            <Route path="billing/plans/:planKey" element={<AdminPlan />} />
+            <Route path="support" element={<AdminSupport />} />
+            <Route path="integrations" element={<AdminIntegrations />} />
           </Route>
         </Route>
       </Route>

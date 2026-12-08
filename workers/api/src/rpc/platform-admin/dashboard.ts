@@ -130,6 +130,23 @@ export const dashboardRpcs: Record<string, RpcHandler> = {
     return rows.map((r) => ({ ...r, seconds: Number(r.seconds) }));
   },
 
+  /** Everything shops have done on TrackOja: people, sales, products and money. Test businesses don't count. */
+  async get_platform_activity_totals(a) {
+    await requirePlatformPermission(a, 'platform:view');
+    const since = new Date(clockMs(a) - 30 * DAY).toISOString();
+    const real = (alias: string) => `JOIN stores st ON st.id = ${alias}.store_id JOIN organizations o ON o.id = st.org_id AND o.is_sandbox = 0`;
+    const sold = `FROM sales s ${real('s')} WHERE s.status = 'completed'`;
+    const r = await one<Row>(a.db, `SELECT
+      (SELECT COUNT(DISTINCT sm.user_id) FROM store_members sm ${real('sm')} WHERE sm.status = 'active' AND sm.user_id IS NOT NULL) AS people,
+      (SELECT COUNT(DISTINCT COALESCE(s.cashier_id, s.created_by)) ${sold} AND s.created_at >= ?1) AS people_selling_30d,
+      (SELECT COUNT(*) ${sold}) AS sales_count,
+      (SELECT COUNT(*) ${sold} AND s.created_at >= ?1) AS sales_count_30d,
+      (SELECT COALESCE(SUM(s.total - COALESCE(s.refunded_amount, 0)), 0) ${sold}) AS money_processed,
+      (SELECT COALESCE(SUM(s.total - COALESCE(s.refunded_amount, 0)), 0) ${sold} AND s.created_at >= ?1) AS money_processed_30d,
+      (SELECT COUNT(*) FROM products p ${real('p')} WHERE p.status = 'active') AS products`, [since]);
+    return [Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, Number(v)]))];
+  },
+
   async get_platform_overview(a) {
     await requirePlatformAdmin(a);
     const since = new Date(clockMs(a) - 30 * DAY).toISOString();

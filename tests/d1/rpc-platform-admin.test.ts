@@ -658,6 +658,16 @@ describe('dashboard reads', () => {
     await reject(w.rpc(owner, 'get_platform_system_health'), 'Permission denied: platform admin required');
     await reject(w.rpc(null, 'get_platform_overview'), 'Authentication required');
 
+    // everything shops have done: test businesses and voided sales don't count; refunds come off
+    w.product(store, owner, { name: 'Indomie' }); w.product(store, owner, { name: 'Milo' }); w.product(sandbox.store, sandbox.owner, { name: 'Test item' });
+    w.run(`INSERT INTO sales (id, store_id, sale_number, status, subtotal, total, refunded_amount, created_by, created_at) VALUES
+      ('sa1', ?, '1', 'completed', 10000, 10000, 2000, ?, '2026-12-05T10:00:00.000Z'), ('sa2', ?, '2', 'completed', 5000, 5000, 0, ?, '2026-09-01T10:00:00.000Z'),
+      ('sa3', ?, '3', 'voided', 9000, 9000, 0, ?, '2026-12-05T11:00:00.000Z'), ('sa4', ?, '1', 'completed', 7000, 7000, 0, ?, '2026-12-05T10:00:00.000Z')`,
+      store, owner, store, owner, store, owner, sandbox.store, sandbox.owner);
+    const [totals] = await w.rpc<R[]>(boss, 'get_platform_activity_totals');
+    expect(totals).toEqual({ people: 1, people_selling_30d: 1, sales_count: 2, sales_count_30d: 1, money_processed: 13000, money_processed_30d: 8000, products: 2 });
+    await reject(w.rpc(owner, 'get_platform_activity_totals'), 'Permission denied: platform:view required');
+
     // a Lagos day: 30 days back from 6 December includes 7 November, not 6 November
     w.run("INSERT INTO usage_daily (user_id, store_id, day, area, seconds) VALUES (?, ?, '2026-12-06', 'sell', 120), (?, ?, '2026-11-07', 'stock', 60), (?, ?, '2026-11-06', 'stock', 30)",
       owner, store, owner, store, owner, store);
