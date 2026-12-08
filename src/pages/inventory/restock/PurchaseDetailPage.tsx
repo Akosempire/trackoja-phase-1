@@ -52,7 +52,7 @@ export default function PurchaseDetailPage() {
           <ul className="m-0 list-none divide-y divide-line p-0">
             {d.payments.map((x) => (
               <li key={x.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <span className="min-w-0"><span className="block text-ink">{formatDate(x.paid_on)} · {x.method ?? 'other'}</span>{(x.reference || x.notes) && <span className="block text-xs text-ink-3">{[x.reference, x.notes].filter(Boolean).join(' · ')}</span>}</span>
+                <span className="min-w-0"><span className="block text-ink">{formatDate(x.paid_on)} · {({ cash: 'Cash', transfer: 'Transfer', card: 'Card', credit: 'Credit', other: 'Other' } as Record<string, string>)[x.method ?? 'other'] ?? x.method}</span>{(x.reference || x.notes) && <span className="block text-xs text-ink-3">{[x.reference, x.notes].filter(Boolean).join(' · ')}</span>}</span>
                 <span className="shrink-0 font-semibold tabular-nums">{formatMoney(Number(x.amount))}</span>
               </li>
             ))}

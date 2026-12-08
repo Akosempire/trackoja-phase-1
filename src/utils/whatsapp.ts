@@ -62,7 +62,7 @@ export function receiptMessage(r: ReceiptText): string {
     `Paid: ${formatMoney(r.paid, cur)}`,
     ...(r.balance > 0 ? [`Balance to pay: ${formatMoney(r.balance, cur)}`, ...payToLines(r.payTo)] : []),
     '',
-    'Thank you for shopping with us!',
+    'Thank you for shopping with us.',
   ];
   return lines.join('\n');
 }

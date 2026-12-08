@@ -34,6 +34,8 @@ const REFUND_METHODS: { value: PaymentMethod; label: string }[] = [
 ];
 
 
+const REFUND_METHOD_LABELS: Record<string, string> = { cash: 'Cash', card: 'POS / card', pos: 'POS / card', transfer: 'Transfer', other: 'Other' };
+
 export default function ReceiptPage() {
   const { saleId } = useParams<{ saleId: string }>();
   const navigate = useNavigate();
@@ -199,7 +201,7 @@ export default function ReceiptPage() {
           {isPending ? '…' : isVoided ? '✕' : '✓'}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="m-0 text-[14px] font-medium text-ink">{isPending ? 'Awaiting verified payment' : isVoided ? 'Sale voided' : 'Sale complete'}</p>
+          <p className="m-0 text-[14px] font-medium text-ink">{isPending ? 'Awaiting verified payment' : isVoided ? 'Sale voided' : sale.refundedAmount >= sale.total && sale.total > 0 ? 'Sale refunded' : sale.refundedAmount > 0 ? 'Partly refunded' : 'Sale complete'}</p>
           <p className="m-0 text-[13px] text-ink-2">Receipt #{sale.saleNumber} · {when}</p>
         </div>
         <p className="m-0 text-xl font-semibold tabular-nums text-ink">{formatMoney(sale.total)}</p>
@@ -217,7 +219,15 @@ export default function ReceiptPage() {
         {!isPending && !isVoided && <a className={btn('outline')} href={whatsappHref} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>}
         <Button variant="outline" disabled={isPending} onClick={share}>{copied ? 'Copied' : 'Share'}</Button>
         {(canRefund || refundWithPin) && !isVoided && !isPending && remainingBalance > 0 && (
-          <Button variant="outline" onClick={() => setShowRefund((v) => !v)}>{showRefund ? 'Cancel refund' : 'Refund'}</Button>
+          <Button variant="outline" onClick={() => {
+            const opening = !showRefund;
+            setShowRefund(opening);
+            if (opening) {
+              // the whole remaining amount to start with; the cashier can lower it
+              setRefundAmount((v) => v || String(Math.max(sale.total - sale.refundedAmount, 0)));
+              window.setTimeout(() => document.getElementById('refund-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+            }
+          }}>{showRefund ? 'Cancel refund' : 'Refund'}</Button>
         )}
         {!isVoided && !isPending && !isMoniepointSale && sale.refundedAmount === 0 && hasPermission('sales:create') && (
           <VoidSaleAction saleId={sale.id} saleNumber={sale.saleNumber} canVoid={hasPermission('sales:void')} onVoided={load} />
@@ -287,7 +297,7 @@ export default function ReceiptPage() {
           <ul className="m-0 list-none space-y-1 p-0 text-xs">
             {(sale.refunds ?? []).map((refund) => (
               <li key={refund.id} className={row}>
-                <span className="min-w-0">{refund.method} · {refund.reason} · {new Date(refund.createdAt).toLocaleDateString('en-NG')}</span>
+                <span className="min-w-0">{REFUND_METHOD_LABELS[refund.method] ?? refund.method} · {refund.reason} · {new Date(refund.createdAt).toLocaleDateString('en-NG')}</span>
                 <span className="shrink-0 tabular-nums text-danger">−{formatMoney(refund.amount)}</span>
               </li>
             ))}
@@ -325,7 +335,7 @@ export default function ReceiptPage() {
 
       {/* Refund */}
       {showRefund && (canRefund || refundWithPin) && !isVoided && !isPending && remainingBalance > 0 && (
-        <Card className="no-print mt-6">
+        <Card className="no-print mt-6" id="refund-form">
           <CardHead title="Refund" hint={`${formatMoney(remainingBalance)} can still be refunded`} />
           {refundableItems.length > 0 && (
             <div className="mb-4">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from '../../../routes/nav';
+import { useNavigate } from '../../../routes/nav';
 import { useAuth } from '../../../contexts/AuthContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { ProductService } from '../../../services/product.service';
@@ -249,7 +249,7 @@ export default function ReceiveStockPage() {
             {error && <p className="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
             {batchMissing && <p className="m-0 text-xs text-danger">Add the batch number for lines with an expiry date.</p>}
             <Button onClick={save} loading={saving} disabled={problems.length > 0 || batchMissing} className="w-full">Save and add to stock</Button>
-            <p className="m-0 text-xs text-ink-3">Cost price becomes the average of what's on the shelf and what arrived. The delivery also shows in <Link to="/expenses" className="text-brand-ink">Expenses</Link>.</p>
+            <p className="m-0 text-xs text-ink-3">Cost price becomes the average of what's on the shelf and what arrived. The delivery also shows in Expenses.</p>
           </div>
         </Card>
       </div>

@@ -79,7 +79,7 @@ export function ProductPicker({ products, onPick, placeholder = 'Search or scan 
     else toast.error('No product with that code', { description: code });
   };
   return (
-    <div className="relative">
+    <div className="relative z-30">
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"><SearchIcon width={16} height={16} /></span>
