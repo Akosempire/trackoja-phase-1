@@ -109,9 +109,12 @@ export default function StockAdjustmentPage() {
       setQuantity('');
       setCounted('');
       setReason('');
-      const updated = await ProductService.getProduct(productId);
-      setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
+      // show the new stock straight away; the exact figure follows from the server
+      setProducts((prev) => prev.map((p) => (p.id === productId ? { ...p, stockQty: p.stockQty + signedQuantity } : p)));
       loadMovements(productId);
+      ProductService.getProduct(productId)
+        .then((updated) => setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p))))
+        .catch(() => undefined);
     } catch (err: any) {
       const message = errorMessage(err, 'change the stock');
       setError(message);

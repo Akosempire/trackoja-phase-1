@@ -28,6 +28,11 @@ database_name = "trackoja"
 database_id = "51113e80-8f25-42f5-b70d-3403eee158ac"
 migrations_dir = "migrations"
 
+# Run the Worker next to its database (D1 is in Western Europe) instead of next to the visitor:
+# every call makes many small database trips, and each one is far shorter this way.
+[placement]
+mode = "smart"
+
 [observability]
 enabled = true
 

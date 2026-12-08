@@ -322,9 +322,10 @@ export default function ProductFormPage() {
             <div className="grid gap-x-4 sm:grid-cols-2">
               <div className="mb-4">
                 <label className={label} htmlFor="product-unit">You sell it by the</label>
-                <select id="product-unit" className={inputClass} value={unit} onChange={(e) => setUnit(e.target.value)} aria-describedby="product-unit-hint">
+                {/* 'pcs' (the default) and 'Piece' are the same unit: show it once */}
+                <select id="product-unit" className={inputClass} value={config.unitOptions.find((u) => unitLabel(u) === unitLabel(unit)) ?? unit} onChange={(e) => setUnit(e.target.value)} aria-describedby="product-unit-hint">
                   {config.unitOptions.map((u) => <option key={u} value={u}>{unitLabel(u)}</option>)}
-                  {!config.unitOptions.includes(unit) && unit && <option value={unit}>{unitLabel(unit)}</option>}
+                  {unit && !config.unitOptions.some((u) => unitLabel(u) === unitLabel(unit)) && <option value={unit}>{unitLabel(unit)}</option>}
                 </select>
                 <span className={hint} id="product-unit-hint">All prices and stock on this page are per {one}.</span>
               </div>

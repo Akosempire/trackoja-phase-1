@@ -9,6 +9,32 @@ const fmtQty = (n: number) => String(n);
 /** A date argument as Postgres's date type keeps it: 'YYYY-MM-DD' */
 const dateArg = (v: string | null) => (v == null ? null : /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : v);
 
+export interface NewLot {
+  storeId: string; productId: string; variantId?: string | null; lotType: string; identifier: string | null; unit: string;
+  quantity: number; actor: string; costPerUnit?: number | null; sellingPricePerUnit?: number | null; expiryDate?: string | null;
+  supplierId?: string | null; notes?: unknown; sourceType?: string; sourceId?: string | null;
+}
+
+/**
+ * receive_stock_lot's writes, added to a batch: the lot, the variant's stock,
+ * the ledger row and the product's stock from its lots. Returns the lot id.
+ * Shared with receive_purchase, so a delivery and its lots save together.
+ */
+export function addLot(tx: Tx, l: NewLot): string {
+  const lotId = uuid();
+  tx.sql(`INSERT INTO stock_lots (id, store_id, product_id, variant_id, lot_type, identifier, unit_of_measure, qty_received, qty_available,
+      cost_per_unit, selling_price_per_unit, expiry_date, supplier_id, status, created_by, attributes, lot_seq)
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'available', ?, ?, COALESCE(MAX(lot_seq), 0) + 1 FROM stock_lots`,
+  lotId, l.storeId, l.productId, l.variantId ?? null, l.lotType, l.identifier, l.unit, l.quantity, l.quantity, l.costPerUnit ?? null, l.sellingPricePerUnit ?? null,
+  l.expiryDate ?? null, l.supplierId ?? null, l.actor, JSON.stringify({ received_notes: l.notes ?? null }));
+  if (l.variantId) tx.sql("UPDATE product_variants SET stock_qty = stock_qty + ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND product_id = ?", l.quantity, l.variantId, l.productId);
+  tx.sql(`INSERT INTO inventory_movements (store_id, product_id, quantity, quantity_before, quantity_after, movement_type, source_type, source_id, created_by, reason)
+    SELECT ?, id, ?, COALESCE(stock_qty, 0), ${LOT_TOTAL}, 'replenishment', ?, ?, ?, ? FROM products WHERE id = ?`,
+  l.storeId, l.quantity, l.productId, l.sourceType ?? 'stock_lot', l.sourceId ?? lotId, l.actor, `Received ${fmtQty(l.quantity)} ${l.unit}${l.identifier == null ? '' : ` · ${l.identifier}`}`, l.productId);
+  tx.sql(`UPDATE products SET stock_qty = ${LOT_TOTAL}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`, l.productId, l.productId);
+  return lotId;
+}
+
 export async function receiveStockLot(a: Access, args: Args): Promise<Row> {
   const actor = requireAuth(a);
   const storeId = str(args, 'p_store_id');
@@ -36,24 +62,12 @@ export async function receiveStockLot(a: Access, args: Args): Promise<Row> {
   if (variantId && !(await one(a.db, 'SELECT 1 AS ok FROM product_variants WHERE id = ? AND product_id = ?', [variantId, productId]))) {
     throw fail('That size or colour is not part of this product');
   }
-  const lotId = uuid();
-
   const tx = new Tx(a.db, actor);
-  tx.sql(`INSERT INTO stock_lots (id, store_id, product_id, variant_id, lot_type, identifier, unit_of_measure, qty_received, qty_available,
-      cost_per_unit, selling_price_per_unit, expiry_date, supplier_id, status, created_by, attributes, lot_seq)
-    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'available', ?, ?, COALESCE(MAX(lot_seq), 0) + 1 FROM stock_lots`,
-  lotId, storeId, productId, variantId, lotType, identifier, unit, quantity, quantity, num(args, 'p_cost_per_unit'), num(args, 'p_selling_price_per_unit'),
-  dateArg(str(args, 'p_expiry_date')), str(args, 'p_supplier_id'), actor, JSON.stringify({ received_notes: args.p_notes ?? null }));
-  // only a variant of this product (Postgres raised the stock of whatever
-  // variant id it was given, even another business's)
-  if (variantId) tx.sql("UPDATE product_variants SET stock_qty = stock_qty + ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND product_id = ?", quantity, variantId, productId);
-  // the product now holds what its lots hold; the ledger row records the
-  // level before and after (its check refuses the row, as in Postgres, when
-  // the product's stock didn't match its lots before)
-  tx.sql(`INSERT INTO inventory_movements (store_id, product_id, quantity, quantity_before, quantity_after, movement_type, source_type, source_id, created_by, reason)
-    SELECT ?, id, ?, COALESCE(stock_qty, 0), ${LOT_TOTAL}, 'replenishment', 'stock_lot', ?, ?, ? FROM products WHERE id = ?`,
-  storeId, quantity, productId, lotId, actor, `Received ${fmtQty(quantity)} ${unit}${identifier == null ? '' : ` · ${identifier}`}`, productId);
-  tx.sql(`UPDATE products SET stock_qty = ${LOT_TOTAL}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`, productId, productId);
+  const lotId = addLot(tx, {
+    storeId: storeId!, productId: productId!, variantId, lotType, identifier, unit, quantity, actor,
+    costPerUnit: num(args, 'p_cost_per_unit'), sellingPricePerUnit: num(args, 'p_selling_price_per_unit'),
+    expiryDate: dateArg(str(args, 'p_expiry_date')), supplierId: str(args, 'p_supplier_id'), notes: args.p_notes ?? null,
+  });
   await runGuarded(a, tx);
   return (await one<Row>(a.db, 'SELECT * FROM stock_lots WHERE id = ?', [lotId], 'stock_lots'))!;
 }

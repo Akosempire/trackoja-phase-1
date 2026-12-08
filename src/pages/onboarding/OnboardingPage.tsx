@@ -52,6 +52,8 @@ export default function OnboardingPage() {
   const [organizationName, setOrganizationName] = useState('');
   const [storeName, setStoreName] = useState('');
   const [billingEmail, setBillingEmail] = useState(user?.email ?? '');
+  // the account's email arrives a moment after the first paint
+  useEffect(() => { if (user?.email) setBillingEmail((v) => v || user.email!); }, [user?.email]);
   const [plans, setPlans] = useState<PublishedPlan[]>([]);
   const [cycle, setCycle] = useState<Cycle>('monthly');
   const [selectedPlan, setSelectedPlan] = useState<PublishedPlan | null>(null);
@@ -313,7 +315,7 @@ export default function OnboardingPage() {
                 {index > 0 && <span aria-hidden="true" className={cn('h-px w-3 sm:w-6', index <= currentStep ? 'bg-brand' : 'bg-line-strong')} />}
                 <span aria-hidden="true" className={cn('inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
                   done && 'bg-brand text-white', active && 'bg-brand-soft text-brand-ink ring-1 ring-brand', !done && !active && 'bg-tray text-ink-3')}>{index + 1}</span>
-                <span className={cn('text-[13px] font-medium', active ? 'text-ink' : 'hidden text-ink-3 sm:inline')}>{label}</span>
+                <span className={cn('text-[13px] font-medium', active ? 'text-ink' : 'hidden text-ink-3 md:inline')}>{label}</span>
               </li>
             );
           })}
@@ -412,7 +414,7 @@ export default function OnboardingPage() {
                       {price !== null && <span className={cn('text-[13.5px]', dark ? 'text-white/55' : 'text-ink-3')}>/ {cycle === 'monthly' ? 'month' : 'year'}</span>}
                     </p>
                     <p className={cn('m-0 mt-1.5 text-[13px]', dark ? 'text-white/55' : 'text-ink-3')}>
-                      {formatSeatLimit(plan.userLimit)} · {setup ? `setup ${formatMoney(setup, plan.currency)}` : 'no setup fee'}
+                      {plan.userLimit == null && price !== null ? 'Unlimited users' : formatSeatLimit(plan.userLimit)} · {setup ? `setup ${formatMoney(setup, plan.currency)}` : 'no setup fee'}
                     </p>
                     <ul className={cn('m-0 mt-5 flex-1 list-none space-y-2.5 border-t p-0 pt-5 text-[13.5px]', dark ? 'border-white/10 text-white/80' : 'border-line text-ink-2')}>
                       {plan.features.map((feature) => (

@@ -681,6 +681,10 @@ export default function CheckoutPage() {
         await SaleService.setOrderMeta(sale.id, orderType, 'new', orderType === 'dine_in' ? tableNumber : undefined)
           .catch(() => toast.warning('Sale recorded, but not the order details', { description: "The sale is saved. The order type and table number weren't." }));
       }
+      // what's left on the shelf, straight away (the full list refreshes on the next visit)
+      const sold = new Map<string, number>();
+      for (const l of cart) sold.set(l.productId, (sold.get(l.productId) ?? 0) + l.quantity * (l.pack?.size ?? 1));
+      setProducts((all) => all.map((p) => (sold.has(p.id) && p.trackInventory !== false ? { ...p, stockQty: p.stockQty - sold.get(p.id)! } : p)));
       clearSale();
       setDone({ sale, total: sale.total, change: sale.changeDue ?? change, pending: anyPending });
       if (!wide) setSheetOpen(true);

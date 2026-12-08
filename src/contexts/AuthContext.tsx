@@ -42,9 +42,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const result = await withTimeout((async () => {
         if (!resolved.current) await withTimeout(MemberService.acceptPendingInvitations(), 3000).catch(() => undefined);
-        let nextProfile = await AuthService.getUserProfile(next.id);
+        // the profile and the workspace load side by side (one wait instead of two)
+        const [firstProfile, resolution] = await Promise.all([AuthService.getUserProfile(next.id), EntryService.resolve()]);
+        let nextProfile = firstProfile;
         if (!nextProfile) throw new Error('Profile unavailable');
-        const resolution = await EntryService.resolve();
         if (resolution.currentOrgId !== nextProfile.currentOrgId || resolution.currentStoreId !== nextProfile.currentStoreId) nextProfile = await AuthService.getUserProfile(next.id);
         if (!nextProfile) throw new Error('Workspace unavailable');
         return { nextProfile, resolution };

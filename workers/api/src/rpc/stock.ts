@@ -9,12 +9,27 @@ import { applyStockCount, cancelStockCount, getStockCountCosts, setStockCountLin
 import { cancelStockTransfer, receiveStockTransfer } from './stock/transfers';
 import { ensureProductBarcodes, saveProductVariants } from './stock/variants';
 import { createSupplier, listSuppliers, recordSupplierPayment } from './stock/suppliers';
+import {
+  getPurchaseDetail, getStockTransfer, listLowStock, listPurchaseHistory, listStockTransfers, listSupplierBalances, listTransferBranches,
+  receivePurchase, sendStockTransfer, startStockCount, updateSupplier,
+} from './stock/restock';
 
 // for other areas that move stock through the ledger the same way
 export { moveStock, hashtext } from './stock/common';
 export type { Move } from './stock/common';
 
 export const rpcs: Record<string, RpcHandler> = {
+  list_supplier_balances: listSupplierBalances,
+  update_supplier: updateSupplier,
+  receive_purchase: receivePurchase,
+  list_purchase_history: listPurchaseHistory,
+  get_purchase_detail: getPurchaseDetail,
+  start_stock_count: startStockCount,
+  list_transfer_branches: listTransferBranches,
+  send_stock_transfer: sendStockTransfer,
+  list_stock_transfers: listStockTransfers,
+  get_stock_transfer: getStockTransfer,
+  list_low_stock: listLowStock,
   receive_stock_lot: receiveStockLot,
   adjust_stock_lot: adjustStockLot,
   sweep_expired_lots: sweepExpiredLots,
