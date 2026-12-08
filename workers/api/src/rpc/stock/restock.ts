@@ -205,7 +205,7 @@ export async function startStockCount(a: Access, args: Args): Promise<Row> {
   const actor = requireAuth(a);
   const storeId = str(args, 'p_store_id');
   if (!(await a.can(storeId, 'inventory:adjust'))) throw fail('Permission denied: inventory:adjust required');
-  const open = 'A stock count is already open in this branch. Finish or cancel it first.';
+  const open = 'A stock count is already open in this store. Finish or cancel it first.';
   if (await one(a.db, "SELECT 1 AS ok FROM stock_counts WHERE store_id = ? AND status = 'open'", [storeId])) throw fail(open);
   const categoryId = str(args, 'p_category_id');
   let label = 'All products';

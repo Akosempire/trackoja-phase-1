@@ -117,7 +117,7 @@ function requireAuthenticated(a: Access): string {
 export async function tillOpen(a: Access, args: Args): Promise<Row | null> {
   const uid = requireAuthenticated(a);
   const storeId = str(args, 'p_store_id');
-  if (!(await a.can(storeId, 'sales:create'))) throw fail('You do not have permission to use the till in this branch');
+  if (!(await a.can(storeId, 'sales:create'))) throw fail('You do not have permission to use the till in this store');
   const float = num(args, 'p_opening_float');
   if (float == null || float < 0 || float > 100_000_000) throw fail('Enter the cash in the drawer (0 or more)');
   const store = storeId as string;

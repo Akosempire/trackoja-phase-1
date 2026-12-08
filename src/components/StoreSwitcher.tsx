@@ -64,14 +64,14 @@ export function StoreSwitcher({ compact = false, crumb = false }: { compact?: bo
       <div ref={box} className="relative min-w-0">
         <button type="button" onClick={() => many && setOpen(!open)} disabled={switching || !many}
           aria-haspopup={many ? 'listbox' : undefined} aria-expanded={many ? open : undefined}
-          aria-label={many ? `Branch: ${current.name}. Switch branch` : `Branch: ${current.name}`}
+          aria-label={many ? `Store: ${current.name}. Switch store` : `Store: ${current.name}`}
           className={cn('inline-flex h-[30px] max-w-[220px] items-center gap-1.5 rounded-md px-1.5 text-[13px] text-ink disabled:opacity-100', many && 'hover:bg-hover')}>
           <StoreIcon width={14} height={14} className="shrink-0 text-ink-3" />
           <span className="min-w-0 truncate">{switching ? 'Switching...' : current.name}</span>
           {many && <UnfoldIcon width={13} height={13} className="shrink-0 text-ink-3" />}
         </button>
         {open && (
-          <ul role="listbox" aria-label="Branches" className="absolute left-0 top-full z-50 mt-1 max-h-72 w-60 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop">
+          <ul role="listbox" aria-label="Stores" className="absolute left-0 top-full z-50 mt-1 max-h-72 w-60 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-pop">
             {stores.map((s) => {
               const selected = s.id === current.id;
               return (
@@ -93,7 +93,7 @@ export function StoreSwitcher({ compact = false, crumb = false }: { compact?: bo
   // One branch: just say where you are. There's nothing to switch to.
   if (!many) {
     return (
-      <div className={cn('flex items-center gap-2.5', compact ? 'size-10 justify-center' : 'min-h-10 px-1')} title={compact ? current.name : undefined} aria-label={`Branch: ${current.name}`}>
+      <div className={cn('flex items-center gap-2.5', compact ? 'size-10 justify-center' : 'min-h-10 px-1')} title={compact ? current.name : undefined} aria-label={`Store: ${current.name}`}>
         <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-tray text-ink-2"><StoreIcon width={16} height={16} /></span>
         {!compact && <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{current.name}</span>}
       </div>
@@ -108,7 +108,7 @@ export function StoreSwitcher({ compact = false, crumb = false }: { compact?: bo
         disabled={switching}
         aria-haspopup={many ? 'listbox' : undefined}
         aria-expanded={many ? open : undefined}
-        aria-label={many ? `Branch: ${current.name}. Switch branch` : `Branch: ${current.name}`}
+        aria-label={many ? `Store: ${current.name}. Switch store` : `Store: ${current.name}`}
         title={compact ? current.name : undefined}
         className={cn('flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface text-left shadow-card transition-colors',
           compact ? 'size-10 justify-center p-0' : 'min-h-12 px-2.5 py-1.5', many ? 'hover:bg-subtle' : 'cursor-default')}
@@ -118,14 +118,14 @@ export function StoreSwitcher({ compact = false, crumb = false }: { compact?: bo
           <>
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-[13px] font-semibold text-ink">{switching ? 'Switching...' : current.name}</span>
-              <span className="block truncate text-[11px] text-ink-3">Switch branch · {stores.length}</span>
+              <span className="block truncate text-[11px] text-ink-3">Switch store · {stores.length}</span>
             </span>
             {many && <UnfoldIcon width={16} height={16} className="shrink-0 text-ink-3" />}
           </>
         )}
       </button>
       {open && (
-        <ul role="listbox" aria-label="Branches" className={cn('absolute z-50 mt-1 max-h-72 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-lg', compact ? 'left-0 w-56' : 'left-0 right-0')}>
+        <ul role="listbox" aria-label="Stores" className={cn('absolute z-50 mt-1 max-h-72 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-lg', compact ? 'left-0 w-56' : 'left-0 right-0')}>
           {stores.map((s) => {
             const selected = s.id === current.id;
             return (

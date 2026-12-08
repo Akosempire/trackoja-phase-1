@@ -66,8 +66,8 @@ const SLIDES = [
         <p className="m-0 text-xs font-medium text-ink-3">Team</p>
         <div className="divide-y divide-line">
           <Row title="Ada Obi" meta="All stores" value="Owner" tone="brand" />
-          <Row title="Tunde Bello" meta="Ikeja branch" value="Manager" />
-          <Row title="Chioma Eze" meta="Ikeja branch" value="Cashier" />
+          <Row title="Tunde Bello" meta="Ikeja store" value="Manager" />
+          <Row title="Chioma Eze" meta="Ikeja store" value="Cashier" />
         </div>
       </Vignette>
     ),

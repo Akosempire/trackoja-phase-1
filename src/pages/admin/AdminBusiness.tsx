@@ -155,7 +155,7 @@ export default function AdminBusiness() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Sales this month" value={act ? formatNumber(act.salesCount30d) : '—'} hint={act ? `${formatNumber(act.salesCount)} all time` : undefined} />
             <Stat label="Money this month" value={act ? formatMoney(act.moneyProcessed30d) : '—'} hint={act ? `${formatMoney(act.moneyProcessed)} all time` : undefined} />
-            <Stat label="Products" value={act ? formatNumber(act.products) : '—'} hint={branches > 1 ? `Across ${formatNumber(branches)} branches` : undefined} />
+            <Stat label="Products" value={act ? formatNumber(act.products) : '—'} hint={branches > 1 ? `Across ${formatNumber(branches)} stores` : undefined} />
             <Stat label="Last sale" value={act?.lastSaleAt ? sentence(since(act.lastSaleAt, '')) : 'None yet'} hint={act ? `Last signed in ${since(act.lastSeenAt, 'never')}` : undefined} />
           </div>
 
@@ -212,7 +212,7 @@ export default function AdminBusiness() {
               </Card>
 
               <Card padded={false}>
-                <div className="px-5 pt-5"><CardHead title="Team" hint={`${formatNumber(d.staff.length)} ${d.staff.length === 1 ? 'person' : 'people'}${branches > 1 ? ` · ${formatNumber(branches)} branches` : ''}`} /></div>
+                <div className="px-5 pt-5"><CardHead title="Team" hint={`${formatNumber(d.staff.length)} ${d.staff.length === 1 ? 'person' : 'people'}${branches > 1 ? ` · ${formatNumber(branches)} stores` : ''}`} /></div>
                 {d.staff.length === 0 ? <p className="m-0 px-5 pb-5 text-[13px] text-ink-3">No one yet.</p> : (
                   <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
                     {d.staff.map((m, i) => {

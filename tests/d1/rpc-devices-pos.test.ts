@@ -187,9 +187,9 @@ describe('create_pos_payment_attempt', () => {
     await expect(t.attempt(other, sale.id)).rejects.toThrow('This pending sale belongs to another cashier');
     await expect(t.attempt(t.cashier, sale.id, { p_environment: 'sandbox' })).rejects.toThrow('Sandbox payments are restricted to sandbox businesses');
     const printer = addDevice(t.w, t.store, t.owner, { type: 'printer', provider: null, serial: null });
-    await expect(t.attempt(t.cashier, sale.id, { p_terminal_id: printer })).rejects.toThrow('Choose an active Moniepoint terminal in this branch');
+    await expect(t.attempt(t.cashier, sale.id, { p_terminal_id: printer })).rejects.toThrow('Choose an active Moniepoint terminal in this store');
     const noSerial = addDevice(t.w, t.store, t.owner, { serial: null });
-    await expect(t.attempt(t.cashier, sale.id, { p_terminal_id: noSerial })).rejects.toThrow('Choose an active Moniepoint terminal in this branch');
+    await expect(t.attempt(t.cashier, sale.id, { p_terminal_id: noSerial })).rejects.toThrow('Choose an active Moniepoint terminal in this store');
     t.w.run('UPDATE merchant_provider_connections SET erp_enabled_confirmed_at = NULL');
     await expect(t.attempt(t.cashier, sale.id)).rejects.toThrow('Moniepoint POS needs a configured connection and ERP integration');
     t.w.run("UPDATE merchant_provider_connections SET erp_enabled_confirmed_at = '2026-12-01T00:00:00.000Z'");

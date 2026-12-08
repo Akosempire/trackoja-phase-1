@@ -61,7 +61,7 @@ export default function MorePage() {
             </span>
           </div>
           <div className="flex min-h-[52px] items-center justify-between gap-3">
-            <span className="text-sm font-medium text-ink">Branch</span>
+            <span className="text-sm font-medium text-ink">Store</span>
             <StoreSwitcher crumb />
           </div>
         </Group>

@@ -81,7 +81,7 @@ describe('till_open', () => {
   it('refuses a second open till, a bad float, strangers and signed-out callers', async () => {
     const t = setup();
     await expect(t.w.rpc(null, 'till_open', { p_store_id: t.store, p_opening_float: 0 })).rejects.toThrow('Authentication required');
-    await expect(t.w.rpc(t.outsider, 'till_open', { p_store_id: t.store, p_opening_float: 0 })).rejects.toThrow('You do not have permission to use the till in this branch');
+    await expect(t.w.rpc(t.outsider, 'till_open', { p_store_id: t.store, p_opening_float: 0 })).rejects.toThrow('You do not have permission to use the till in this store');
     for (const bad of [-1, null, 100_000_001]) {
       await expect(t.w.rpc(t.cashier, 'till_open', { p_store_id: t.store, p_opening_float: bad })).rejects.toThrow('Enter the cash in the drawer (0 or more)');
     }

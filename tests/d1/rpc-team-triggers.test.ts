@@ -17,7 +17,7 @@ describe('guard_member_change', () => {
     const { owner, store } = w.business();
     const manager = w.staff(store, 'manager');
     const cashier = w.staff(store, 'cashier');
-    await expect(setRole(w, cashier, store, cashier, w.roleId('owner'))).rejects.toThrow('You cannot change staff in this branch');
+    await expect(setRole(w, cashier, store, cashier, w.roleId('owner'))).rejects.toThrow('You cannot change staff in this store');
     await expect(setRole(w, manager, store, cashier, w.roleId('owner'))).rejects.toThrow("Only the owner can change an owner's role");
     await expect(setRole(w, manager, store, owner, w.roleId('cashier'))).rejects.toThrow("Only the owner can change an owner's role");
     await expect(setRole(w, manager, store, manager, w.roleId('cashier'))).rejects.toThrow('You cannot change your own role');
@@ -35,7 +35,7 @@ describe('guard_member_change', () => {
     const cashier = w.staff(store, 'cashier');
     const kemi = w.user('Kemi');
     const add = (as: string, role: string, extra: R = {}) => direct(w, as, { table: 'store_members', action: 'insert', values: { store_id: store, role_id: role, status: 'invited', invited_email: `x${Math.random()}@a.test`, ...extra } });
-    await expect(add(cashier, w.roleId('cashier'))).rejects.toThrow('You cannot add staff in this branch');
+    await expect(add(cashier, w.roleId('cashier'))).rejects.toThrow('You cannot add staff in this store');
     await expect(add(manager, w.roleId('owner'))).rejects.toThrow('Only the owner can add another owner');
     await add(manager, w.roleId('cashier'));
     await add(owner, w.roleId('owner'), { user_id: kemi, status: 'active' });

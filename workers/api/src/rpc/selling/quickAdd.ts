@@ -9,7 +9,7 @@ import { addMovement, consumeApproval, fail, isActiveMember, requireAuth, runGua
 export async function quickAddProduct(a: Access, args: Args): Promise<Row> {
   const account = requireAuth(a);
   const storeId = str(args, 'p_store_id');
-  if (!storeId || !(await isActiveMember(a, storeId, account))) throw fail('You cannot sell in this branch');
+  if (!storeId || !(await isActiveMember(a, storeId, account))) throw fail('You cannot sell in this store');
 
   const name = (str(args, 'p_name') ?? '').trim();
   if (!name) throw fail('Enter the product name');

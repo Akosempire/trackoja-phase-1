@@ -49,7 +49,7 @@ export async function usetallySaveLink(a: Access, args: Args): Promise<null> {
   const tx = new Tx(a.db);
   // One active link per Usetally business: Usetally revoked the other branch's
   // key when it issued this one, so stop that branch using it.
-  tx.sql(`UPDATE usetally_links SET status = 'revoked', revoked_at = ?, last_error = 'Replaced by a link from another branch'
+  tx.sql(`UPDATE usetally_links SET status = 'revoked', revoked_at = ?, last_error = 'Replaced by a link from another store'
     WHERE business_id = ? AND store_id <> ? AND status = 'active'`, now, businessId, store);
   tx.sql(`INSERT INTO usetally_links (store_id, business_id, business_name, business_currency, key_hash, key_enc, key_hint, status, connected_by, connected_at, revoked_at, last_sync_at, last_error)
     VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, NULL, NULL, NULL)

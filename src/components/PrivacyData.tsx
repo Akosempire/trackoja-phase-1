@@ -93,7 +93,7 @@ export function PrivacyDataCard({ storeId, storeName, orgId, canExport }: { stor
               {deletion?.due_at ? (
                 <p className="m-0 mt-0.5 text-[13px] text-danger" role="status">{bizName} and everything in it will be deleted on {formatDateTime(deletion.due_at)}.</p>
               ) : (
-                <p className="m-0 mt-0.5 text-[13px] text-ink-3">Removes {bizName || 'the business'}, all its branches and records, for everyone. You have 30 days to change your mind.</p>
+                <p className="m-0 mt-0.5 text-[13px] text-ink-3">Removes {bizName || 'the business'}, all its stores and records, for everyone. You have 30 days to change your mind.</p>
               )}
             </div>
             {deletion?.due_at ? (

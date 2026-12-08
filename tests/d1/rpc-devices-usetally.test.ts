@@ -168,7 +168,7 @@ describe('usetally_save_link and usetally_revoke_link', () => {
     const branch = 'store_b';
     t.w.run("INSERT INTO stores (id, org_id, name, slug, created_by) VALUES (?, ?, 'Branch B', 'branch-b', ?)", branch, t.org, t.owner);
     await t.link(branch);
-    expect(t.w.get<R>('SELECT status, last_error FROM usetally_links WHERE store_id = ?', t.store)).toEqual({ status: 'revoked', last_error: 'Replaced by a link from another branch' });
+    expect(t.w.get<R>('SELECT status, last_error FROM usetally_links WHERE store_id = ?', t.store)).toEqual({ status: 'revoked', last_error: 'Replaced by a link from another store' });
     // linking again reconnects the same row
     await t.link();
     const again = t.w.get<R>('SELECT * FROM usetally_links WHERE store_id = ?', t.store);

@@ -373,7 +373,7 @@ export default function DashboardPage() {
             </nav>
           )}
           <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-4 sm:mt-8 sm:gap-x-7 sm:gap-y-5">
-            <Tile icon={StoreIcon} label="Branch" value={store?.name ?? experience.displayName} />
+            <Tile icon={StoreIcon} label="Store" value={store?.name ?? experience.displayName} />
             {summary && <Tile icon={SalesIcon} label="Sales made" value={`${formatNumber(summary.transactionCount)} today`} to={canReadSales ? '/sales/history' : undefined} />}
             {methods && <Tile icon={CashIcon} label="Cash taken" value={formatMoney(methods.find((m) => m.method === 'cash')?.amount ?? 0)} to={hasPermission('sales:create') ? '/till' : undefined} />}
             {recentSales && recentSales[0] && <Tile icon={HistoryIcon} label="Last sale" value={`${formatMoney(recentSales[0].total)} · ${new Date(recentSales[0].createdAt).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}`} to={`/sales/${recentSales[0].id}`} />}

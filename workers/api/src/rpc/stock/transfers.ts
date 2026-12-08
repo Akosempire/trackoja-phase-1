@@ -58,7 +58,7 @@ export async function receiveStockTransfer(a: Access, args: Args): Promise<Row> 
     }
     if (got > 0) {
       touchesStock = true;
-      moveStock(tx, { storeId: t.to_store_id, productId: dest, type: 'transfer_in', quantity: got, reason: `From ${fromName ?? 'another branch'}`, sourceType: 'stock_transfer', sourceId: t.id, createdBy: actor });
+      moveStock(tx, { storeId: t.to_store_id, productId: dest, type: 'transfer_in', quantity: got, reason: `From ${fromName ?? 'another store'}`, sourceType: 'stock_transfer', sourceId: t.id, createdBy: actor });
     }
     tx.sql('UPDATE stock_transfer_lines SET quantity_received = ?, to_product_id = ? WHERE id = ?', got, dest, line.id);
   }

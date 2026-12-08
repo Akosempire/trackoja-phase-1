@@ -26,7 +26,7 @@ it('with more branches it opens a list and switches', async () => {
   state.stores = [{ id: 's1', name: 'Ikeja branch' }, { id: 's2', name: 'Yaba branch' }];
   await act(async () => root.render(<StoreSwitcher />));
   const button = host.querySelector('button')!;
-  expect(button.textContent).toContain('Switch branch · 2');
+  expect(button.textContent).toContain('Switch store · 2');
   await act(async () => button.click());
   const yaba = Array.from(host.querySelectorAll('[role="option"] button')).find((b) => b.textContent === 'Yaba branch') as HTMLButtonElement;
   await act(async () => yaba.click());

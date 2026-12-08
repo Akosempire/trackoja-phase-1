@@ -30,9 +30,9 @@ export async function setStaffPin(a: Access, args: Args): Promise<null> {
   if (!(await a.can(storeId, 'store:update'))) throw fail('Only an owner or manager can set PINs');
   if (!pinOk(pin)) throw fail('A PIN is 4 to 6 digits');
   if (OBVIOUS.has(String(pin))) throw fail('Choose a less obvious PIN');
-  if (!(await isActiveMember(a, storeId, userId))) throw fail('This person is not active in this branch');
+  if (!(await isActiveMember(a, storeId, userId))) throw fail('This person is not active in this store');
   const others = await all<{ pin_hash: string }>(a.db, 'SELECT pin_hash FROM staff_pins WHERE store_id = ? AND user_id <> ?', [storeId, userId]);
-  for (const o of others) if (await verifyPin(String(pin), o.pin_hash)) throw fail('Someone else in this branch already uses that PIN. Choose another');
+  for (const o of others) if (await verifyPin(String(pin), o.pin_hash)) throw fail('Someone else in this store already uses that PIN. Choose another');
   const tx = new Tx(a.db, a.userId);
   tx.sql(`INSERT INTO staff_pins (store_id, user_id, pin_hash, updated_by) VALUES (?, ?, ?, ?)
     ON CONFLICT (store_id, user_id) DO UPDATE SET pin_hash = excluded.pin_hash, updated_by = excluded.updated_by, updated_at = ?`,
@@ -62,7 +62,7 @@ export async function staffPinStatus(a: Access, args: Args): Promise<string[]> {
 
 export async function identifyCashier(a: Access, args: Args): Promise<Row> {
   const storeId = str(args, 'p_store_id');
-  if (!a.userId || !(await isActiveMember(a, storeId, a.userId))) throw fail('You cannot sell in this branch');
+  if (!a.userId || !(await isActiveMember(a, storeId, a.userId))) throw fail('You cannot sell in this store');
   const store = storeId!;
   const m = await pinMatch(a, store, args.p_pin);
   if (!m) return { ok: false, error: await pinWrong(a, store) };
@@ -109,7 +109,7 @@ export async function clearCashier(a: Access, args: Args): Promise<null> {
 
 export async function requestManagerOverride(a: Access, args: Args): Promise<Row> {
   const storeId = str(args, 'p_store_id');
-  if (!a.userId || !(await isActiveMember(a, storeId, a.userId))) throw fail('You cannot work in this branch');
+  if (!a.userId || !(await isActiveMember(a, storeId, a.userId))) throw fail('You cannot work in this store');
   const store = storeId!;
   const action = str(args, 'p_action') ?? '';
   if (!OVERRIDE_ACTIONS.includes(action)) throw fail('Unknown action');

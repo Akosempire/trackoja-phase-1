@@ -36,10 +36,10 @@ describe('staff PINs', () => {
     await expect(t.setPin(t.cashier, '12a4')).rejects.toThrow('A PIN is 4 to 6 digits');
     await expect(t.setPin(t.cashier, '1234567')).rejects.toThrow('A PIN is 4 to 6 digits');
     const stranger = t.w.user('Stranger');
-    await expect(t.setPin(stranger, '4829')).rejects.toThrow('This person is not active in this branch');
+    await expect(t.setPin(stranger, '4829')).rejects.toThrow('This person is not active in this store');
     await t.setPin(t.cashier, '4829');
     await t.setPin(t.owner, '7391');
-    await expect(t.setPin(t.cashier, '7391')).rejects.toThrow('Someone else in this branch already uses that PIN. Choose another');
+    await expect(t.setPin(t.cashier, '7391')).rejects.toThrow('Someone else in this store already uses that PIN. Choose another');
     // changing your own PIN to the same one is fine
     await t.setPin(t.cashier, '4829');
     const stored = t.w.get<{ pin_hash: string }>('SELECT pin_hash FROM staff_pins WHERE user_id = ?', t.cashier).pin_hash;
@@ -125,8 +125,8 @@ describe('identify_cashier, current_cashier, clear_cashier', () => {
     await t.w.rpc(t.owner, 'clear_cashier', { p_store_id: t.store });
     expect(await t.w.rpc(t.owner, 'current_cashier', { p_store_id: t.store })).toBeNull();
     const outsider = t.w.user('Chi');
-    await expect(t.pinRpc(outsider, 'identify_cashier', { p_pin: '4829' })).rejects.toThrow('You cannot sell in this branch');
-    await expect(t.pinRpc(outsider, 'request_manager_override', { p_action: 'void', p_pin: '5502' })).rejects.toThrow('You cannot work in this branch');
+    await expect(t.pinRpc(outsider, 'identify_cashier', { p_pin: '4829' })).rejects.toThrow('You cannot sell in this store');
+    await expect(t.pinRpc(outsider, 'request_manager_override', { p_action: 'void', p_pin: '5502' })).rejects.toThrow('You cannot work in this store');
     await expect(t.pinRpc(t.cashier, 'request_manager_override', { p_action: 'dance', p_pin: '5502' })).rejects.toThrow('Unknown action');
   });
 

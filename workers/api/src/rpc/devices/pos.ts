@@ -177,7 +177,7 @@ export async function createPosPaymentAttempt(a: Access, args: Args, retried = f
   const t = terminalId ? await one<{ id: string; store_id: string; type: string; provider: string | null; status: string; serial_number: string | null; register_id: string | null }>(a.db,
     'SELECT id, store_id, type, provider, status, serial_number, register_id FROM devices WHERE id = ?', [terminalId]) : null;
   if (!t || t.store_id !== sale.store_id || t.type !== 'payment_terminal' || t.provider !== 'moniepoint' || t.status !== 'active' || t.serial_number == null) {
-    throw fail('Choose an active Moniepoint terminal in this branch');
+    throw fail('Choose an active Moniepoint terminal in this store');
   }
   const conn = await one<{ erp_enabled_confirmed_at: string | null }>(a.db, `SELECT erp_enabled_confirmed_at FROM merchant_provider_connections
     WHERE org_id = ? AND provider = 'moniepoint' AND environment = ? AND status IN ('configured', 'connected')`, [st.org_id, env]);

@@ -146,7 +146,7 @@ function BusinessRow({ row: { b, access, act }, activityReady }: { row: Row; act
 
         <span className="hidden min-w-0 lg:block">
           <span className="block truncate text-[13.5px] text-ink">{b.planName ?? 'No plan'}</span>
-          <span className="block truncate text-[12.5px] text-ink-3">{users}{b.storeCount > 1 ? ` · ${formatNumber(b.storeCount)} branches` : ''}</span>
+          <span className="block truncate text-[12.5px] text-ink-3">{users}{b.storeCount > 1 ? ` · ${formatNumber(b.storeCount)} stores` : ''}</span>
         </span>
 
         <span className="hidden min-w-0 lg:block">
