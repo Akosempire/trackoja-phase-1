@@ -16,6 +16,7 @@ import AdminBilling from '../../src/pages/admin/AdminBilling';
 import AdminSupport from '../../src/pages/admin/AdminSupport';
 import AdminPlan from '../../src/pages/admin/AdminPlan';
 import AdminIntegrations from '../../src/pages/admin/AdminIntegrations';
+import AdminSignups from '../../src/pages/admin/AdminSignups';
 import '../../src/styles/index.css';
 
 const params = new URLSearchParams(location.search);
@@ -97,6 +98,29 @@ Object.defineProperty(supabase.auth, 'mfa', { configurable: true, value: {
 } });
 
 document.documentElement.dataset.theme = params.get('theme') ?? 'light';
+
+// sample sign-up journey
+const ago = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+(PlatformAdminService as any).getSignupJourney = async (days: number) => ({
+  days,
+  stages: [['visited', 'Visited the website', 412], ['signup_page', 'Opened sign-up', 96], ['signup_sent', 'Sent the sign-up form', 61], ['confirmed', 'Confirmed their email', 38],
+    ['onboarding', 'Started setup', 36], ['business_type', 'Chose a business type', 33], ['business', 'Created their business', 27], ['plans', 'Saw the plans', 26],
+    ['access', 'Started a trial or paid', 21], ['dashboard', 'Reached the dashboard', 20]].map(([key, label, people]) => ({ key, label, people })),
+  errors: [
+    { stage: 'Sent the sign-up form', message: 'That code has expired or is wrong. Ask for a new one.', count: 19, people: 11, lastAt: ago(40) },
+    { stage: 'Sent the sign-up form', message: "Couldn't send the email. Try again in a minute.", count: 9, people: 7, lastAt: ago(300) },
+    { stage: 'Opened sign-up', message: 'Passwords do not match.', count: 6, people: 5, lastAt: ago(800) },
+    { stage: 'Created their business', message: 'Business name is required', count: 2, people: 2, lastAt: ago(2000) },
+  ],
+  people: [
+    { email: 'bola@shop.ng', device: 'phone', firstAt: ago(90), lastAt: ago(80), reached: 'Sent the sign-up form', stuckAt: 'Confirmed their email', finished: false, errorCount: 2, lastError: 'That code has expired or is wrong. Ask for a new one.' },
+    { email: 'ada@adastores.ng', device: 'computer', firstAt: ago(300), lastAt: ago(260), reached: 'Reached the dashboard', stuckAt: null, finished: true, errorCount: 0, lastError: null },
+    { email: null, device: 'phone', firstAt: ago(500), lastAt: ago(498), reached: 'Opened sign-up', stuckAt: 'Sent the sign-up form', finished: false, errorCount: 1, lastError: 'Passwords do not match.' },
+    { email: 'kola@kolapharm.ng', device: 'tablet', firstAt: ago(1500), lastAt: ago(1400), reached: 'Saw the plans', stuckAt: 'Started a trial or paid', finished: false, errorCount: 0, lastError: null },
+  ],
+  medianMinutesToDashboard: 14,
+});
+
 createRoot(document.getElementById('root')!).render(
   <MemoryRouter initialEntries={[params.get('path') ?? '/admin']}><ToastProvider><ConfirmProvider>
     <Routes>
@@ -105,6 +129,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="businesses" element={<AdminBusinesses />} />
         <Route path="businesses/:orgId" element={<AdminBusiness />} />
         <Route path="billing" element={<AdminBilling />} />
+        <Route path="signups" element={<AdminSignups />} />
         <Route path="billing/plans/:planKey" element={<AdminPlan />} />
         <Route path="support" element={<AdminSupport />} />
         <Route path="integrations" element={<AdminIntegrations />} />

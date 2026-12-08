@@ -25,6 +25,7 @@ import {
 } from '../../services/subscription.service';
 import { formatDate, formatMoney, formatSeatLimit } from '../../utils/format';
 import { errorDetail, errorMessage } from '../../utils/errors';
+import { trackProblem, trackStep, type JourneyStep } from '../../utils/signupJourney';
 
 type Step = 'welcome' | 'category' | 'business' | 'plan' | 'preview' | 'payment' | 'verifying' | 'complete';
 type Cycle = 'monthly' | 'annual';
@@ -70,6 +71,13 @@ export default function OnboardingPage() {
 
   const callbackReference = searchParams.get('reference') ?? searchParams.get('trxref');
 
+  // the sign-up journey for the admin console: where they are, and what went wrong there
+  const journeyStep: JourneyStep = step === 'welcome' || step === 'category' ? 'business_type'
+    : step === 'business' ? 'business_created' : step === 'complete' ? 'dashboard' : 'plan_page';
+  useEffect(() => { if (!loading) trackStep('onboarding', { once: true }); }, [loading]);
+  useEffect(() => { if (step === 'plan') trackStep('plan_page', { once: true }); }, [step]);
+  useEffect(() => { if (error) trackProblem(journeyStep, error); }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -106,6 +114,7 @@ export default function OnboardingPage() {
           description: `${APP_NAME} access is active for this business.`,
         });
         setPendingReference(callbackReference);
+        trackStep('paid');
         setStep('complete');
       })
       .catch((cause) => {
@@ -158,6 +167,7 @@ export default function OnboardingPage() {
         ? 'Now choose a plan for your business.'
         : 'Choose a plan. Your account details will refresh when you next sign in.',
     });
+    trackStep('business_created');
     setStep('plan');
     setBusy(false);
   }
@@ -167,6 +177,7 @@ export default function OnboardingPage() {
     setError(null);
     // The category is saved atomically by create_onboarding_business together
     // with the business profile. No separate RPC is needed at this step.
+    trackStep('business_type');
     setStep('business');
   }
 
@@ -200,6 +211,7 @@ export default function OnboardingPage() {
       if (trialFlow) {
         setTrial(await SubscriptionService.startTrial(preview.planVersionId));
         toast.update(toastId, { variant: 'success', message: 'Your free trial has started' });
+        trackStep('trial_started');
         setStep('complete');
         setBusy(false);
         return;
@@ -209,6 +221,7 @@ export default function OnboardingPage() {
         `${window.location.origin}/onboarding`,
       );
       toast.dismiss(toastId);
+      trackStep('payment_started');
       window.location.assign(result.authorizationUrl);
     } catch (cause) {
       const message = errorDetail(cause);
@@ -231,6 +244,7 @@ export default function OnboardingPage() {
     try {
       setTrial(await SubscriptionService.startTrial(planVersionId));
       toast.update(toastId, { variant: 'success', message: 'Your free trial has started' });
+      trackStep('trial_started');
       setStep('complete');
     } catch (cause) {
       const message = errorDetail(cause);
@@ -248,6 +262,7 @@ export default function OnboardingPage() {
       const result = await SubscriptionService.verifyPayment(pendingReference);
       if (!result.settled) throw new Error("Your payment isn't confirmed yet. Check again in a minute.");
       toast.update(toastId, { variant: 'success', message: 'Payment verified' });
+      trackStep('paid');
       setStep('complete');
     } catch (cause) {
       const message = errorMessage(cause, 'check your payment');
@@ -260,6 +275,7 @@ export default function OnboardingPage() {
     setBusy(true);
     try {
       await refreshProfile();
+      trackStep('dashboard');
       navigate('/dashboard', { replace: true });
     } catch {
       setError("Your plan is active, but your business didn't open. Try again.");

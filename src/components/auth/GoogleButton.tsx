@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { AuthService } from '../../services/auth.service';
 import { BACKEND } from '../../config/supabase';
+import { trackStep } from '../../utils/signupJourney';
 import { errorMessage } from '../../utils/errors';
 import { trackX } from '../../utils/x-pixel';
 
@@ -23,6 +24,7 @@ export function GoogleButton({ onError }: { onError: (message: string) => void }
   const go = async () => {
     setBusy(true);
     trackX('startSignup');
+    if (window.location.pathname.startsWith('/signup')) trackStep('google_started');
     try { await AuthService.continueWithGoogle(); }
     catch (cause) { onError(errorMessage(cause, 'continue with Google')); setBusy(false); }
   };

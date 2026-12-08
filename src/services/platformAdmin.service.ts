@@ -597,6 +597,14 @@ export const PLATFORM_LEVELS = [
   },
 ] as const;
 
+export interface SignupJourney {
+  days: number;
+  stages: { key: string; label: string; people: number }[];
+  errors: { stage: string; message: string; count: number; people: number; lastAt: string }[];
+  people: { email: string | null; device: string | null; firstAt: string; lastAt: string; reached: string; stuckAt: string | null; finished: boolean; errorCount: number; lastError: string | null }[];
+  medianMinutesToDashboard: number | null;
+}
+
 export class PlatformAdminService {
   // ------------------------------------------------------- my access
 
@@ -632,6 +640,23 @@ export class PlatformAdminService {
     return {
       people: n('people'), peopleSelling30d: n('people_selling_30d'), salesCount: n('sales_count'), salesCount30d: n('sales_count_30d'),
       moneyProcessed: n('money_processed'), moneyProcessed30d: n('money_processed_30d'), products: n('products'),
+    };
+  }
+
+  /** The sign-up journey: how far new owners got, where they stopped, and what went wrong */
+  static async getSignupJourney(days: number): Promise<SignupJourney> {
+    const { data, error } = await supabase.rpc('get_platform_signup_journey', { p_days: days });
+    if (error) throw error;
+    const r: any = data ?? {};
+    return {
+      days: Number(r.days ?? days),
+      stages: ((r.stages ?? []) as any[]).map((x) => ({ key: String(x.key), label: String(x.label), people: Number(x.people ?? 0) })),
+      errors: ((r.errors ?? []) as any[]).map((x) => ({ stage: String(x.stage), message: String(x.message), count: Number(x.count ?? 0), people: Number(x.people ?? 0), lastAt: String(x.last_at) })),
+      people: ((r.people ?? []) as any[]).map((x) => ({
+        email: x.email ?? null, device: x.device ?? null, firstAt: String(x.first_at), lastAt: String(x.last_at), reached: String(x.reached),
+        stuckAt: x.stuck_at ?? null, finished: Boolean(x.finished), errorCount: Number(x.error_count ?? 0), lastError: x.last_error ?? null,
+      })),
+      medianMinutesToDashboard: r.median_minutes_to_dashboard == null ? null : Number(r.median_minutes_to_dashboard),
     };
   }
 

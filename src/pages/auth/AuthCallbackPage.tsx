@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '../../routes/nav';
 import { BACKEND, supabase } from '../../config/supabase';
+import { trackProblem, trackStep } from '../../utils/signupJourney';
 import { AuthService } from '../../services/auth.service';
 import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLayout';
 import { FormField } from '../../components/ui/FormField';
@@ -33,7 +34,11 @@ export default function AuthCallbackPage() {
 
   useEffect(() => {
     const err = parseHashError();
-    if (err && GOOGLE_ERRORS.has(err.code)) { setGoogleError(err.description.replace(/\+/g, ' ')); return; }
+    if (err && GOOGLE_ERRORS.has(err.code)) {
+      setGoogleError(err.description.replace(/\+/g, ' '));
+      trackProblem('google_started', err.description.replace(/\+/g, ' '));
+      return;
+    }
     if (err) {
       const saved = sessionStorage.getItem('tk_verify_email') ?? '';
       setResendEmail(saved);
@@ -50,7 +55,10 @@ export default function AuthCallbackPage() {
         navigated.current = true;
         // X ads: a Google account made in the last few minutes is a new sign-up
         const user = session?.user;
-        if (user?.app_metadata?.provider === 'google' && user.created_at && Date.now() - Date.parse(user.created_at) < 5 * 60_000) trackX('signup', { status: 'completed' });
+        if (user?.app_metadata?.provider === 'google' && user.created_at && Date.now() - Date.parse(user.created_at) < 5 * 60_000) {
+          trackX('signup', { status: 'completed' });
+          trackStep('email_confirmed');
+        }
         navigate('/auth/continue', { replace: true });
       }
     };
@@ -60,7 +68,11 @@ export default function AuthCallbackPage() {
     if (code) {
       window.history.replaceState(window.history.state, '', window.location.pathname);
       void supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
-        if (error) setGoogleError(error.message || 'That sign-in link has expired. Try Continue with Google again.');
+        if (error) {
+          const message = error.message || 'That sign-in link has expired. Try Continue with Google again.';
+          setGoogleError(message);
+          trackProblem('google_started', message);
+        }
       });
     }
 

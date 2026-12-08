@@ -19,6 +19,7 @@ import { handleAuth } from './src/auth/routes.ts';
 import { brevoMailer } from './src/auth/brevo.ts';
 import { json } from './src/http.ts';
 import { handleData } from './src/data/routes.ts';
+import { handleTrack } from './src/track.ts';
 import type { D1Database } from './src/db.ts';
 import { handler as dailyDigest } from '../../supabase/functions/daily-digest/index.ts';
 import { handler as deleteAccount } from '../../supabase/functions/delete-account/index.ts';
@@ -127,6 +128,8 @@ export async function scheduled(cron: string, env: Record<string, unknown>): Pro
   if (cron === '0 6 * * *') {
     // 06:00 UTC (7am in Lagos), as pg_cron did: remove businesses past their 30 days, then send the end-of-day emails
     await purgeDueBusinesses(backend.db);
+    // the sign-up journey is kept for 180 days
+    await backend.db.prepare('DELETE FROM signup_events WHERE created_at < ?').bind(new Date(Date.now() - 180 * 86_400_000).toISOString()).run();
     await runJob('daily-digest', 'DIGEST_TOKEN');
   } else if (cron === '*/5 * * * *') {
     await runJob('merchant-pos-reconcile', 'MONIEPOINT_RECONCILE_TOKEN');
@@ -151,13 +154,15 @@ async function route(req: Request, env: Record<string, unknown>): Promise<Respon
     // Sign-in on D1 (replaces Supabase Auth). Off until the D1 database is bound.
     const authPath = pathname.match(/^\/auth\/v1\/([a-z]+)\/?$/);
     const dataPath = pathname.match(/^\/rest\/v1\/(query|rpc\/[a-z0-9_]+)\/?$/);
-    if (authPath || dataPath) {
+    const trackPath = /^\/track\/?$/.test(pathname);
+    if (authPath || dataPath || trackPath) {
       const db = env.DB as D1Database | undefined;
       const jwtSecret = env.AUTH_JWT_SECRET as string | undefined;
       const codePepper = env.AUTH_CODE_PEPPER as string | undefined;
       if (!db || !jwtSecret || !codePepper) return json({ error: 'not_set_up', message: "TrackOja on Cloudflare isn't set up yet." }, 503);
       await loadDashboardKeys();
       const auth = createAuth({ db, jwtSecret, codePepper, mail: brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL')), ...googleDeps() });
+      if (trackPath) return handleTrack(req, db, auth);
       return authPath ? handleAuth(req, authPath[1], auth) : handleData(req, dataPath![1], db, auth);
     }
     const name = routeName(pathname);

@@ -43,6 +43,7 @@ import sceneCounter from '../../assets/landing-scene-counter.webp';
 import sceneShelf from '../../assets/landing-scene-shelf.webp';
 import sceneBooks from '../../assets/landing-scene-books.webp';
 import './landing.css';
+import { trackStep } from '../../utils/signupJourney';
 
 const STORY_SCREENS = { sell: phSell, stock: phStock, reports: phReports } as const;
 const SCENES = { counter: sceneCounter, shelf: sceneShelf, books: sceneBooks } as const;
@@ -79,6 +80,7 @@ const d = (n: number) => ({ '--d': n } as CSSProperties);
 function useScrollEffects() {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  useEffect(() => { trackStep('landing', { once: true }); }, []);
   useEffect(() => {
     // glide to a section when a menu link is pressed, unless motion is turned down
     const root = document.documentElement;

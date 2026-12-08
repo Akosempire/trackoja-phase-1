@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Link, useNavigate } from '../../routes/nav';
@@ -7,6 +7,7 @@ import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
 import { AuthService } from '../../services/auth.service';
 import { errorMessage } from '../../utils/errors';
+import { trackProblem, trackStep } from '../../utils/signupJourney';
 
 function readVerifyEmail(): string {
   try { return sessionStorage.getItem('tk_verify_email') ?? ''; } catch { return ''; }
@@ -24,6 +25,8 @@ export default function VerifyEmailPage() {
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
 
+  useEffect(() => { trackStep('code_page', { once: true, email: email || undefined }); }, [email]);
+
   // Persist email so /auth/callback can offer a resend if the link expires
   if (email) { try { sessionStorage.setItem('tk_verify_email', email); } catch { /* private mode */ } }
 
@@ -35,9 +38,12 @@ export default function VerifyEmailPage() {
 
     try {
       await AuthService.verifyOtp(email, code);
+      trackStep('email_confirmed');
       navigate('/auth/continue', { replace: true });
     } catch (err) {
-      setError(errorMessage(err, 'check the code'));
+      const message = errorMessage(err, 'check the code');
+      setError(message);
+      trackProblem('code_page', message, { email: email || undefined });
     } finally {
       setVerifying(false);
     }
@@ -52,7 +58,9 @@ export default function VerifyEmailPage() {
       await AuthService.resendVerification(email);
       setInfo('Verification email sent. Check your inbox.');
     } catch (err) {
-      setError(errorMessage(err, 'send the email again'));
+      const message = errorMessage(err, 'send the email again');
+      setError(message);
+      trackProblem('code_page', `Resend: ${message}`, { email: email || undefined });
     } finally {
       setResending(false);
     }

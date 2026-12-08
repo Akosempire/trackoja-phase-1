@@ -98,6 +98,7 @@ const AdminBusinesses = lazyPage('./pages/admin/AdminBusinesses');
 const AdminBusiness = lazyPage('./pages/admin/AdminBusiness');
 const AdminBilling = lazyPage('./pages/admin/AdminBilling');
 const AdminSupport = lazyPage('./pages/admin/AdminSupport');
+const AdminSignups = lazyPage('./pages/admin/AdminSignups');
 const AdminPlan = lazyPage('./pages/admin/AdminPlan');
 const AdminIntegrations = lazyPage('./pages/admin/AdminIntegrations');
 
@@ -250,6 +251,7 @@ export default function App() {
             <Route path="billing" element={<AdminBilling />} />
             <Route path="billing/plans/:planKey" element={<AdminPlan />} />
             <Route path="support" element={<AdminSupport />} />
+            <Route path="signups" element={<AdminSignups />} />
             <Route path="integrations" element={<AdminIntegrations />} />
           </Route>
         </Route>
