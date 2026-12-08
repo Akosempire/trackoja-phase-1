@@ -124,6 +124,10 @@ export interface StoreSettings {
   autoPrintReceipt: boolean;
   /** Discounts above this % of the sale need a manager PIN; null = no limit */
   discountLimitPercent?: number | null;
+  /** Where customers can pay by transfer: shown on WhatsApp reminders and receipts with a balance */
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  bankAccountName?: string | null;
   receiptFormat: 'thermal' | 'a4' | 'pos';
   loyaltyEnabled: boolean;
   loyaltyEarnRate: number;

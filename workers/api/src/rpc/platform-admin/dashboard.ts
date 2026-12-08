@@ -147,6 +147,32 @@ export const dashboardRpcs: Record<string, RpcHandler> = {
     return [Object.fromEntries(Object.entries(r ?? {}).map(([k, v]) => [k, Number(v)]))];
   },
 
+  /** What each business has done: sales, money, products, last sale, last sign-in, owner's phone. One business or all. */
+  async get_platform_business_activity(a, args: Args) {
+    await requirePlatformPermission(a, 'platform:view');
+    const since = new Date(clockMs(a) - 30 * DAY).toISOString();
+    const orgId = text(args, 'p_org_id');
+    const rows = await all<Row>(a.db, `SELECT o.id AS org_id,
+        COALESCE(sa.n, 0) AS sales_count, COALESCE(sa.n30, 0) AS sales_count_30d,
+        COALESCE(sa.money, 0) AS money_processed, COALESCE(sa.money30, 0) AS money_processed_30d,
+        COALESCE(pr.n, 0) AS products, sa.last_at AS last_sale_at, seen.last_at AS last_seen_at,
+        COALESCE(NULLIF(trim(ou.phone), ''),
+          (SELECT NULLIF(trim(st.phone), '') FROM stores st WHERE st.org_id = o.id AND NULLIF(trim(st.phone), '') IS NOT NULL ORDER BY st.created_at LIMIT 1)) AS owner_phone
+      FROM organizations o
+      LEFT JOIN users ou ON ou.id = o.owner_id
+      LEFT JOIN (SELECT st.org_id, COUNT(*) AS n, SUM(s.created_at >= ?1) AS n30,
+          SUM(s.total - COALESCE(s.refunded_amount, 0)) AS money,
+          SUM(CASE WHEN s.created_at >= ?1 THEN s.total - COALESCE(s.refunded_amount, 0) ELSE 0 END) AS money30,
+          MAX(s.created_at) AS last_at
+        FROM sales s JOIN stores st ON st.id = s.store_id WHERE s.status = 'completed' GROUP BY st.org_id) sa ON sa.org_id = o.id
+      LEFT JOIN (SELECT st.org_id, COUNT(*) AS n FROM products p JOIN stores st ON st.id = p.store_id WHERE p.status = 'active' GROUP BY st.org_id) pr ON pr.org_id = o.id
+      LEFT JOIN (SELECT st.org_id, MAX(u.last_login_at) AS last_at FROM store_members sm JOIN stores st ON st.id = sm.store_id
+          JOIN users u ON u.id = sm.user_id GROUP BY st.org_id) seen ON seen.org_id = o.id
+      WHERE ?2 IS NULL OR o.id = ?2`, [since, orgId]);
+    const nums = ['sales_count', 'sales_count_30d', 'money_processed', 'money_processed_30d', 'products'];
+    return rows.map((r) => ({ ...r, ...Object.fromEntries(nums.map((k) => [k, Number(r[k] ?? 0)])) }));
+  },
+
   async get_platform_overview(a) {
     await requirePlatformAdmin(a);
     const since = new Date(clockMs(a) - 30 * DAY).toISOString();

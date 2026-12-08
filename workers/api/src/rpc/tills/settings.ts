@@ -28,6 +28,24 @@ export async function setDiscountLimit(a: Access, args: Args): Promise<null> {
   return null;
 }
 
+// ---------- set_bank_details ----------
+/** The shop's bank account for reminders and receipts: all three parts, or none to remove it */
+export async function setBankDetails(a: Access, args: Args): Promise<null> {
+  const storeId = str(args, 'p_store_id');
+  await requireStoreUpdate(a, storeId);
+  const clean = (v: string | null) => (v ?? '').trim() || null;
+  const bank = clean(str(args, 'p_bank_name'));
+  const number = (str(args, 'p_account_number') ?? '').replace(/\D/g, '') || null;
+  const name = clean(str(args, 'p_account_name'));
+  if ((bank == null) !== (number == null) || (bank == null) !== (name == null)) throw fail('Enter the bank, the account number and the account name');
+  if (number != null && number.length !== 10) throw fail('An account number has 10 digits');
+  if ((bank ?? '').length > 60 || (name ?? '').length > 100) throw fail('That name is too long');
+  await new Tx(a.db, a.userId).sql(`INSERT INTO store_settings (store_id, bank_name, bank_account_number, bank_account_name) VALUES (?, ?, ?, ?)
+    ON CONFLICT (store_id) DO UPDATE SET bank_name = excluded.bank_name, bank_account_number = excluded.bank_account_number,
+      bank_account_name = excluded.bank_account_name, updated_at = ?`, storeId, bank, number, name, nowIso()).run();
+  return null;
+}
+
 // ---------- set_auto_print_receipt ----------
 export async function setAutoPrintReceipt(a: Access, args: Args): Promise<boolean> {
   const storeId = str(args, 'p_store_id');

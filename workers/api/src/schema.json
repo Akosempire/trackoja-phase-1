@@ -4201,6 +4201,18 @@
     "discount_limit_percent": {
      "kind": "number",
      "nullable": true
+    },
+    "bank_name": {
+     "kind": "text",
+     "nullable": true
+    },
+    "bank_account_number": {
+     "kind": "text",
+     "nullable": true
+    },
+    "bank_account_name": {
+     "kind": "text",
+     "nullable": true
     }
    },
    "primaryKey": [

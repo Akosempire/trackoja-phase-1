@@ -16,6 +16,7 @@ import { TextSizeSelect } from '../components/TextSizeSelect';
 import { UsetallyConnection } from '../components/UsetallyConnection';
 import { DailyEmailCard, PrivacyDataCard } from '../components/PrivacyData';
 import { DiscountLimitCard } from '../components/settings/DiscountLimitCard';
+import { BankDetailsCard } from '../components/settings/BankDetailsCard';
 import { useToast } from '../components/ui/Toast';
 import { Card, CardHead, Page, PageHeader, cn } from '../components/kit';
 import { ChevronRightIcon } from '../components/icons';
@@ -221,6 +222,7 @@ export default function SettingsPage() {
         )}
 
         {store && storeId && <DiscountLimitCard storeId={storeId} canUpdate={canUpdate} />}
+        {store && storeId && <BankDetailsCard storeId={storeId} canUpdate={canUpdate} />}
         </Group>
 
         <Group label="Plan, devices and payments">

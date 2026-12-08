@@ -234,6 +234,14 @@ export class StoreService {
     if (error) throw new Error(error.message?.replace(/^.*?ERROR:\s*/, '') || 'Could not save');
   }
 
+  /** The shop's bank account for reminders and receipts; all three empty removes it */
+  static async setBankDetails(storeId: string, bank: { name: string; number: string; accountName: string }): Promise<void> {
+    const { error } = await supabase.rpc('set_bank_details', {
+      p_store_id: storeId, p_bank_name: bank.name.trim() || null, p_account_number: bank.number.replace(/\D/g, '') || null, p_account_name: bank.accountName.trim() || null,
+    });
+    if (error) throw new Error(error.message?.replace(/^.*?ERROR:\s*/, '') || 'Could not save');
+  }
+
   static async getStoreSettings(storeId: string): Promise<StoreSettings> {
     try {
       const { data, error } = await supabase
@@ -260,6 +268,9 @@ export class StoreService {
       requireCustomerForSale: data.require_customer_for_sale,
       autoPrintReceipt: data.auto_print_receipt,
       discountLimitPercent: data.discount_limit_percent == null ? null : Number(data.discount_limit_percent),
+      bankName: data.bank_name ?? null,
+      bankAccountNumber: data.bank_account_number ?? null,
+      bankAccountName: data.bank_account_name ?? null,
       receiptFormat: data.receipt_format,
       loyaltyEnabled: data.loyalty_enabled,
       loyaltyEarnRate: Number(data.loyalty_earn_rate),

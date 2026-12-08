@@ -21,7 +21,7 @@ export default function AdminOverview() {
   const o = overview.data;
   const all = (businesses.data ?? []).filter((b) => !b.isSandbox);
   const trialsEnding = all
-    .filter((b) => b.entitlementStatus === 'trialing' && b.trialEndsAt && (daysUntil(b.trialEndsAt) ?? 99) <= 7)
+    .filter((b) => b.entitlementStatus === 'trialing' && b.trialEndsAt && (daysUntil(b.trialEndsAt) ?? 99) <= 7 && (daysUntil(b.trialEndsAt) ?? -1) >= 0)
     .sort((a, b) => (a.trialEndsAt ?? '').localeCompare(b.trialEndsAt ?? ''));
   const newest = [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
 
@@ -53,7 +53,7 @@ export default function AdminOverview() {
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHead title="Trials ending this week" hint="Worth a call or a message before they lapse" action={<Link to="/admin/businesses?status=trialing" className="text-[13px] font-medium">All trials</Link>} />
+          <CardHead title="Trials ending this week" hint="Worth a call or a message before they lapse" action={<Link to="/admin/businesses?status=trial&sort=ending" className="text-[13px] font-medium">All trials</Link>} />
           <LoadState loading={businesses.loading && !businesses.data} error={businesses.error} onRetry={businesses.reload} />
           {businesses.data && (trialsEnding.length === 0
             ? <p className="m-0 text-[13px] text-ink-3">No trials end in the next 7 days.</p>

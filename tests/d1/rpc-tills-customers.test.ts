@@ -299,6 +299,18 @@ describe('customer triggers', () => {
 });
 
 describe('branch settings', () => {
+  it('set_bank_details: owner or manager, all three parts or none, 10-digit account', async () => {
+    const t = setup();
+    const read = () => t.w.get<R>('SELECT bank_name, bank_account_number, bank_account_name FROM store_settings WHERE store_id = ?', t.store);
+    expect(await t.w.rpc(t.manager, 'set_bank_details', { p_store_id: t.store, p_bank_name: ' GTBank ', p_account_number: '012 345 6789', p_account_name: 'Ada Supermarket' })).toBeNull();
+    expect(read()).toEqual({ bank_name: 'GTBank', bank_account_number: '0123456789', bank_account_name: 'Ada Supermarket' });
+    await expect(t.w.rpc(t.owner, 'set_bank_details', { p_store_id: t.store, p_bank_name: 'GTBank', p_account_number: '12345', p_account_name: 'Ada' })).rejects.toThrow('An account number has 10 digits');
+    await expect(t.w.rpc(t.owner, 'set_bank_details', { p_store_id: t.store, p_bank_name: 'GTBank', p_account_number: '0123456789', p_account_name: '' })).rejects.toThrow('Enter the bank, the account number and the account name');
+    await expect(t.w.rpc(t.cashier, 'set_bank_details', { p_store_id: t.store, p_bank_name: 'X', p_account_number: '0123456789', p_account_name: 'Y' })).rejects.toThrow('Only an owner or manager can change this');
+    await t.w.rpc(t.owner, 'set_bank_details', { p_store_id: t.store, p_bank_name: null, p_account_number: null, p_account_name: null });
+    expect(read()).toEqual({ bank_name: null, bank_account_number: null, bank_account_name: null });
+  });
+
   it('set_discount_limit: owner or manager, 0 to 100 or none', async () => {
     const t = setup();
     expect(await t.w.rpc(t.manager, 'set_discount_limit', { p_store_id: t.store, p_percent: 15 })).toBeNull();

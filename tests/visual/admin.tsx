@@ -27,6 +27,8 @@ const shops = [
   ['Bisi Fabrics', 'bisi@fabrics.ng', 'past_due', 'Standard', 3, 4, 1],
   ['Emeka Phones', 'emeka@phonesng.com', 'active', 'Premium', 7, 9, 3],
   ['Tunde Building Materials', 'tunde@tbm.ng', 'suspended', 'Starter', 1, 1, 1],
+  ['RAS Ventures', 'abdulsalamrasheedat60@gmail.com', 'trialing', 'Starter', 1, -22, 1],
+  ['Idi Iobe', 'ibroakoss@gmail.com', 'trialing', 'Starter', 1, -5, 1],
 ] as const;
 const businesses = shops.map(([name, email, status, plan, seats, trialDays, stores], i) => ({
   orgId: `org-${i}`, name, slug: name.toLowerCase().replace(/\s+/g, '-'), ownerEmail: email, businessCategory: 'supermarket', billingStatus: status,
@@ -51,6 +53,12 @@ mock('listBusinesses', async ({ search, status }: { search?: string; status?: st
 mock('listCommercialTransactions', async ({ status }: { status?: string } = {}) => payments.filter((p) => !status || status === 'all' || p.status === status));
 mock('listPlans', plans);
 mock('getActivityTotals', { people: 214, peopleSelling30d: 131, salesCount: 48210, salesCount30d: 6904, moneyProcessed: 186450000, moneyProcessed30d: 24310500, products: 18372 });
+mock('getBusinessActivity', async (id?: string) => businesses.map((b, i) => ({ b, i })).filter(({ b }) => !id || b.orgId === id).map(({ b, i }) => ({
+  orgId: b.orgId, salesCount: [1240, 310, 4021, 88, 9120, 12, 0, 3][i] ?? 0, salesCount30d: [212, 41, 690, 0, 1530, 0, 0, 3][i] ?? 0,
+  moneyProcessed: [4820000, 905000, 21400000, 230000, 61200000, 18000, 0, 9500][i] ?? 0, moneyProcessed30d: [812000, 120500, 3400000, 0, 9840000, 0, 0, 9500][i] ?? 0,
+  products: [340, 85, 1210, 64, 520, 30, 0, 12][i] ?? 0, lastSaleAt: [day(-0.05), day(-1), day(-0.2), day(-34), day(-0.01), day(-60), null, day(-9)][i] ?? null,
+  lastSeenAt: day(-0.02 - i), ownerPhone: i % 3 === 2 ? null : '0803 123 4567',
+})));
 mock('getBusiness', async (id: string) => {
   const b = businesses.find((x) => x.orgId === id) ?? businesses[0];
   return {
@@ -59,8 +67,10 @@ mock('getBusiness', async (id: string) => {
     stores: [{ id: 's1', name: 'Ikeja branch' }, { id: 's2', name: 'Yaba branch' }],
     staff: [{ user_id: 'u1', email: b.ownerEmail, role: 'Owner', status: 'active', store_name: 'Ikeja branch' }, { user_id: 'u2', email: 'bayo@gmail.com', role: 'Cashier', status: 'active', store_name: 'Ikeja branch' }],
     payments: [{ reference: 'TRK-2041', amount: 150000, currency: 'NGN', status: 'success', created_at: day(-2), paid_at: day(-2) }],
-    supportNotes: [{ id: 'n1', note_type: 'general', body: 'Called the owner about renewing. Pays on Friday.', admin_email: 'akorede@trackoja.cv', created_at: day(-1) }],
-    adjustments: [{ id: 'a1', adjustment_type: 'extend_expiry', reason: 'Gave two extra weeks while they set up the printer.', created_at: day(-6) }],
+    supportNotes: [{ id: 'n1', note_type: 'general', body: 'Called the owner about renewing. Pays on Friday.', admin_email: 'akorede@trackoja.cv', created_at: day(-1) },
+      { id: 'n2', note_type: 'support_action', body: 'Subscription adjustment (extend_expiry): Founding', admin_email: 'ibroakoss@gmail.com', created_at: day(-27) }],
+    adjustments: [{ id: 'a1', adjustment_type: 'extend_expiry', reason: 'Gave two extra weeks while they set up the printer.', created_at: day(-6) },
+      { id: 'a2', adjustment_type: 'extend_expiry', reason: 'Founding', created_at: day(-27) }],
     seatUsed: b.seatUsed, billingEmail: null,
   };
 });

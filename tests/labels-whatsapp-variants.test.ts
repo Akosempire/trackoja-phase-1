@@ -1,7 +1,7 @@
 // Code 128 labels, WhatsApp texts and size/colour combinations.
 import { describe, expect, it } from 'vitest';
 import { code128Bits, code128Svg, code128Values, isCode128B } from '../src/utils/code128';
-import { normalisePhone, receiptMessage, reminderMessage, whatsappLink } from '../src/utils/whatsapp';
+import { normalisePhone, payToOf, receiptMessage, reminderMessage, whatsappLink } from '../src/utils/whatsapp';
 import { combine, parseValues, variantLabel, variantProblems } from '../src/utils/variants';
 
 describe('Code 128', () => {
@@ -54,6 +54,18 @@ describe('WhatsApp', () => {
     const m = reminderMessage({ customerName: 'Mama Nkechi', storeName: 'Ada Fashion', amount: 15000 });
     expect(m).toMatch(/^Hello Mama,/);
     expect(m).toContain('₦15,000');
+  });
+
+  it("adds the shop's bank account to reminders, and to receipts only when something is left to pay", () => {
+    const payTo = { bank: 'GTBank', number: '0123456789', name: 'Ada Fashion' };
+    const reminder = reminderMessage({ customerName: 'Mama Nkechi', storeName: 'Ada Fashion', amount: 15000, payTo });
+    expect(reminder).toContain('pay by transfer to the account below');
+    expect(reminder.endsWith('*Pay by transfer*\nGTBank · 0123456789\nAda Fashion')).toBe(true);
+    const owing = receiptMessage({ storeName: 'Ada Fashion', receiptNumber: '1', date: 'today', items: [], total: 20000, paid: 15000, balance: 5000, payTo });
+    expect(owing).toContain('GTBank · 0123456789');
+    const paid = receiptMessage({ storeName: 'Ada Fashion', receiptNumber: '2', date: 'today', items: [], total: 20000, paid: 20000, balance: 0, payTo });
+    expect(paid).not.toContain('GTBank');
+    expect(payToOf({ bankName: 'GTBank', bankAccountNumber: '0123456789', bankAccountName: null })).toBeNull();
   });
 });
 

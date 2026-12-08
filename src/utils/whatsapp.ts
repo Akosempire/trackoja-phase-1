@@ -21,6 +21,19 @@ export function whatsappLink(phone: string | null, text: string): string {
   return `https://wa.me/${to ?? ''}?text=${encodeURIComponent(text)}`;
 }
 
+/** A shop's bank account, for paying by transfer */
+export interface PayTo { bank: string; number: string; name: string }
+
+/** The bank account, or null when the shop hasn't added all of it */
+export function payToOf(s: { bankName?: string | null; bankAccountNumber?: string | null; bankAccountName?: string | null } | null | undefined): PayTo | null {
+  return s?.bankName && s.bankAccountNumber && s.bankAccountName ? { bank: s.bankName, number: s.bankAccountNumber, name: s.bankAccountName } : null;
+}
+
+/** The lines added to a message so the customer can pay by transfer */
+export function payToLines(p: PayTo | null | undefined): string[] {
+  return p ? ['', '*Pay by transfer*', `${p.bank} · ${p.number}`, p.name] : [];
+}
+
 export interface ReceiptText {
   storeName: string;
   receiptNumber: string;
@@ -30,6 +43,8 @@ export interface ReceiptText {
   paid: number;
   balance: number;
   currency?: string;
+  /** Shown when something is left to pay */
+  payTo?: PayTo | null;
 }
 
 const qty = (n: number) => (Number.isInteger(n) ? String(n) : String(+n.toFixed(3)));
@@ -45,18 +60,19 @@ export function receiptMessage(r: ReceiptText): string {
     '',
     `*Total: ${formatMoney(r.total, cur)}*`,
     `Paid: ${formatMoney(r.paid, cur)}`,
-    ...(r.balance > 0 ? [`Balance to pay: ${formatMoney(r.balance, cur)}`] : []),
+    ...(r.balance > 0 ? [`Balance to pay: ${formatMoney(r.balance, cur)}`, ...payToLines(r.payTo)] : []),
     '',
     'Thank you for shopping with us!',
   ];
   return lines.join('\n');
 }
 
-export function reminderMessage({ customerName, storeName, amount, currency = 'NGN' }: { customerName: string; storeName: string; amount: number; currency?: string }): string {
+export function reminderMessage({ customerName, storeName, amount, currency = 'NGN', payTo }: { customerName: string; storeName: string; amount: number; currency?: string; payTo?: PayTo | null }): string {
   const first = customerName.trim().split(/\s+/)[0] || 'there';
   return [
     `Hello ${first}, good day.`,
     `This is a friendly reminder from ${storeName}: your balance with us is ${formatMoney(amount, currency)}.`,
-    'Please let us know when you can pay. Thank you for your custom!',
+    payTo ? 'You can pay by transfer to the account below. Thank you for your custom!' : 'Please let us know when you can pay. Thank you for your custom!',
+    ...payToLines(payTo),
   ].join('\n');
 }

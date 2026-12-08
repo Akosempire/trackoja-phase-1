@@ -19,6 +19,7 @@ import type { Customer, PaymentMethod, Sale, Store } from '../../types';
 import { CashierService } from '../../services/cashier.service';
 import { VoidSaleAction } from '../../components/till/VoidSaleAction';
 import { errorMessage } from '../../utils/errors';
+import { useShopPayTo } from '../../components/RemindButton';
 
 type Paper = '80mm' | '58mm' | 'a4';
 
@@ -40,6 +41,7 @@ export default function ReceiptPage() {
   const { hasPermission } = usePermissions();
 
   const [sale, setSale] = useState<Sale | null>(null);
+  const payTo = useShopPayTo();
   const [store, setStore] = useState<Store | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [cashierName, setCashierName] = useState<string | null>(null);
@@ -184,7 +186,7 @@ export default function ReceiptPage() {
   const whatsappHref = whatsappLink(customer?.phone ?? sale.customerPhone ?? null, receiptMessage({
     storeName: store?.name ?? 'Receipt', receiptNumber: `#${sale.saleNumber}`, date: when,
     items: (sale.items ?? []).map((i) => ({ name: lineName(i), quantity: lineQty(i), lineTotal: i.lineTotal })),
-    total: sale.total, paid: paidNow, balance: Math.max(0, sale.total - paidNow),
+    total: sale.total, paid: paidNow, balance: Math.max(0, sale.total - paidNow), payTo,
   }));
 
   return (

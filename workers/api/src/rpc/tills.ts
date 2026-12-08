@@ -5,7 +5,7 @@
 import type { RpcHandler } from '../data/rpc';
 import { tillCashMove, tillClose, tillCurrent, tillHistory, tillOpen, tillReport, tillSetRequired } from './tills/session';
 import { adjustCustomerCredit, adjustCustomerLoyalty, getCustomerBalancesSummary, logCreditReminder } from './tills/customers';
-import { getDailyEmail, setAutoPrintReceipt, setDailyEmail, setDiscountLimit } from './tills/settings';
+import { getDailyEmail, setAutoPrintReceipt, setBankDetails, setDailyEmail, setDiscountLimit } from './tills/settings';
 
 // for other areas (daily email, reports) that add up a till the same way
 export { tillNumbers } from './tills/session';
@@ -23,6 +23,7 @@ export const rpcs: Record<string, RpcHandler> = {
   get_customer_balances_summary: getCustomerBalancesSummary,
   log_credit_reminder: logCreditReminder,
   set_discount_limit: setDiscountLimit,
+  set_bank_details: setBankDetails,
   set_auto_print_receipt: setAutoPrintReceipt,
   set_daily_email: setDailyEmail,
   get_daily_email: getDailyEmail,

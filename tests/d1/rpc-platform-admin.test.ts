@@ -668,6 +668,16 @@ describe('dashboard reads', () => {
     expect(totals).toEqual({ people: 1, people_selling_30d: 1, sales_count: 2, sales_count_30d: 1, money_processed: 13000, money_processed_30d: 8000, products: 2 });
     await reject(w.rpc(owner, 'get_platform_activity_totals'), 'Permission denied: platform:view required');
 
+    // per business: the same sales, plus the last sale, last sign-in and a phone for the owner
+    w.run("UPDATE users SET last_login_at = '2026-12-06T08:00:00.000Z' WHERE id = ?", owner);
+    w.run("UPDATE stores SET phone = '0803 123 4567' WHERE id = ?", store);
+    const [one1] = await w.rpc<R[]>(boss, 'get_platform_business_activity', { p_org_id: org });
+    expect(one1).toEqual({ org_id: org, sales_count: 2, sales_count_30d: 1, money_processed: 13000, money_processed_30d: 8000, products: 2,
+      last_sale_at: '2026-12-05T10:00:00.000Z', last_seen_at: '2026-12-06T08:00:00.000Z', owner_phone: '0803 123 4567' });
+    const everyone = await w.rpc<R[]>(boss, 'get_platform_business_activity', {});
+    expect(everyone.find((r) => r.org_id === sandbox.org)).toMatchObject({ sales_count: 1, money_processed: 7000, products: 1 });
+    await reject(w.rpc(owner, 'get_platform_business_activity', {}), 'Permission denied: platform:view required');
+
     // a Lagos day: 30 days back from 6 December includes 7 November, not 6 November
     w.run("INSERT INTO usage_daily (user_id, store_id, day, area, seconds) VALUES (?, ?, '2026-12-06', 'sell', 120), (?, ?, '2026-11-07', 'stock', 60), (?, ?, '2026-11-06', 'stock', 30)",
       owner, store, owner, store, owner, store);

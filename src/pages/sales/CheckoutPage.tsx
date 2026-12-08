@@ -49,7 +49,7 @@ import { defaultHeldLabel, holdSale, readHeld, type HeldSale } from '../../utils
 import { VariantService } from '../../services/variant.service';
 import { VariantPicker } from '../../components/VariantPicker';
 import { variantLabel } from '../../utils/variants';
-import { receiptMessage, whatsappLink } from '../../utils/whatsapp';
+import { payToOf, receiptMessage, whatsappLink } from '../../utils/whatsapp';
 import type { ActingCashier } from '../../services/cashier.service';
 import type { OverrideAction, OverrideApproval } from '../../services/override.service';
 import { ManagerPinDialog } from '../../components/register/ManagerPinDialog';
@@ -1168,7 +1168,7 @@ export default function CheckoutPage() {
                     href={whatsappLink(done.sale.customerPhone ?? null, receiptMessage({
                       storeName, receiptNumber: `#${done.sale.saleNumber}`, date: doneWhen,
                       items: (done.sale.items ?? []).map((i) => ({ name: lineName(i), quantity: lineQty(i), lineTotal: i.lineTotal })),
-                      total: done.sale.total, paid: Math.min(done.sale.total, done.sale.amountPaid - done.sale.changeDue), balance: Math.max(0, done.sale.total - (done.sale.amountPaid - done.sale.changeDue)),
+                      total: done.sale.total, paid: Math.min(done.sale.total, done.sale.amountPaid - done.sale.changeDue), balance: Math.max(0, done.sale.total - (done.sale.amountPaid - done.sale.changeDue)), payTo: payToOf(settings),
                     }))}>WhatsApp</a>
                   <Button variant="outline" className="h-12" onClick={async () => {
                     const s = done.sale!;

@@ -115,6 +115,19 @@ export interface PlatformActivityTotals {
   products: number;
 }
 
+/** What one business has done on TrackOja */
+export interface BusinessActivity {
+  orgId: string;
+  salesCount: number;
+  salesCount30d: number;
+  moneyProcessed: number;
+  moneyProcessed30d: number;
+  products: number;
+  lastSaleAt: string | null;
+  lastSeenAt: string | null;
+  ownerPhone: string | null;
+}
+
 export interface CommercialTransaction {
   reference: string;
   orgId: string;
@@ -620,6 +633,17 @@ export class PlatformAdminService {
       people: n('people'), peopleSelling30d: n('people_selling_30d'), salesCount: n('sales_count'), salesCount30d: n('sales_count_30d'),
       moneyProcessed: n('money_processed'), moneyProcessed30d: n('money_processed_30d'), products: n('products'),
     };
+  }
+
+  /** Sales, money, products, last sale and last sign-in for one business, or every business */
+  static async getBusinessActivity(orgId?: string): Promise<BusinessActivity[]> {
+    const { data, error } = await supabase.rpc('get_platform_business_activity', { p_org_id: orgId ?? null });
+    if (error) throw error;
+    return ((data ?? []) as any[]).map((r) => ({
+      orgId: r.org_id, salesCount: Number(r.sales_count ?? 0), salesCount30d: Number(r.sales_count_30d ?? 0),
+      moneyProcessed: Number(r.money_processed ?? 0), moneyProcessed30d: Number(r.money_processed_30d ?? 0), products: Number(r.products ?? 0),
+      lastSaleAt: r.last_sale_at ?? null, lastSeenAt: r.last_seen_at ?? null, ownerPhone: r.owner_phone ?? null,
+    }));
   }
 
   static async getOverview(productKey?: string): Promise<PlatformOverviewV2> {
