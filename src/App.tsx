@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { Navigate, Route, Routes, useLocation, type Location } from 'react-router-dom';
 import { AuthEntryRedirect, ProtectedRoute, GuestRoute, OnboardingRoute, PlatformAdminRoute, WorkspaceRoute } from './routes/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
@@ -7,6 +7,7 @@ import { PageLoader } from './components/ui/PageLoader';
 import { PlatformProvider } from './components/platform/PlatformContext';
 import { PlatformLayout } from './components/platform/PlatformLayout';
 import { TwoStepGate } from './components/admin/TwoStepGate';
+import { keepTwclid } from './utils/x-pixel';
 import { withTimeout } from './utils/session-continuity';
 import { DrawerRoute } from './components/DrawerRoute';
 
@@ -129,6 +130,8 @@ function LandingRoute() {
 
 export default function App() {
   const location = useLocation();
+  // X ads: keep the click ID in the address through the sign-up journey's redirects
+  useEffect(() => { keepTwclid(location.pathname, location.search); }, [location.pathname, location.search]);
   // a detail page opened over another page: that page stays underneath, the detail goes in the drawer
   const background = (location.state as { background?: Location } | null)?.background;
   return (

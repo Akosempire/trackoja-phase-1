@@ -37,6 +37,7 @@ import { StateBlock } from '../../components/ui/StateBlock';
 import { BarcodeScanner } from '../../components/BarcodeScanner';
 import { OfflineSalesService, isNetworkError, newClientSaleId } from '../../services/offlineSales.service';
 import { setCartCount } from '../../utils/cart-count';
+import { trackXOnce } from '../../utils/x-pixel';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useToast } from '../../components/ui/Toast';
 import { Card, Empty, btn, cn, inputClass } from '../../components/kit';
@@ -622,6 +623,7 @@ export default function CheckoutPage() {
 
     try {
       const sale = await SaleService.createSale(storeId, request);
+      trackXOnce('firstSale');
       if (isRestaurant) {
         await SaleService.setOrderMeta(sale.id, orderType, 'new', orderType === 'dine_in' ? tableNumber : undefined)
           .catch(() => toast.warning('Sale recorded, but not the order details', { description: "The sale is saved. The order type and table number weren't." }));

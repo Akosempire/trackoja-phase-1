@@ -8,10 +8,15 @@ import { Button } from '../../components/ui/Button';
 import { AuthService } from '../../services/auth.service';
 import { errorMessage } from '../../utils/errors';
 
+function readVerifyEmail(): string {
+  try { return sessionStorage.getItem('tk_verify_email') ?? ''; } catch { return ''; }
+}
+
 export default function VerifyEmailPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const email = searchParams.get('email') ?? '';
+  // from the address on older links; otherwise from sign-up in this tab (kept out of the address so ad trackers never see it)
+  const email = searchParams.get('email') ?? readVerifyEmail();
 
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +25,7 @@ export default function VerifyEmailPage() {
   const [resending, setResending] = useState(false);
 
   // Persist email so /auth/callback can offer a resend if the link expires
-  if (email) sessionStorage.setItem('tk_verify_email', email);
+  if (email) { try { sessionStorage.setItem('tk_verify_email', email); } catch { /* private mode */ } }
 
   const handleVerify = async (e: FormEvent) => {
     e.preventDefault();

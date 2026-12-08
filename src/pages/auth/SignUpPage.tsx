@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '../../routes/nav';
 import { AuthLayout, AuthNotice, authSubmitClass } from '../../components/AuthLayout';
 import { APP_NAME } from '../../config/brand';
@@ -6,6 +6,7 @@ import { FormField } from '../../components/ui/FormField';
 import { Button } from '../../components/ui/Button';
 import { AuthService } from '../../services/auth.service';
 import { errorMessage } from '../../utils/errors';
+import { trackX } from '../../utils/x-pixel';
 
 export default function SignUpPage() {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ export default function SignUpPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  useEffect(() => { trackX('startSignup'); }, []);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -25,10 +27,11 @@ export default function SignUpPage() {
     setLoading(true);
     try {
       const { session } = await AuthService.signup({ email, password, firstName, lastName });
+      trackX('signup', { status: 'completed' });
       if (session) navigate('/onboarding', { replace: true });
       else {
         sessionStorage.setItem('tk_verify_email', email);
-        navigate(`/verify-email?email=${encodeURIComponent(email)}`, { replace: true });
+        navigate('/verify-email', { replace: true });
       }
     } catch (cause) {
       setError(errorMessage(cause, 'create your account'));

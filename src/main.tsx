@@ -9,6 +9,7 @@ import { ConfirmProvider } from './components/ui/Confirm';
 import { applyTheme, readTheme } from './components/ThemeSelect';
 import { applyTextSize, readTextSize } from './components/TextSizeSelect';
 import { registerAppWorker } from './pwa';
+import { loadXPixel } from './utils/x-pixel';
 import { initializeInstallApp } from './pwa-install';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { AppUpdateBanner } from './components/AppUpdateBanner';
@@ -17,6 +18,7 @@ applyTheme(readTheme());
 applyTextSize(readTextSize());
 initializeInstallApp();
 registerAppWorker();
+loadXPixel();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
