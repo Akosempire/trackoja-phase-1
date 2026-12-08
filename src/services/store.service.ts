@@ -168,6 +168,14 @@ export class StoreService {
    * users.current_store_id triggers the STORE_SWITCHED audit log entry - see
    * database/011_audit_log_triggers.sql.
    */
+  /** Opens another branch of the owner's current business (the plan's branch limit applies) */
+  static async addBranch(input: { name: string; address?: string; phone?: string }): Promise<Store> {
+    const { data, error } = await supabase.rpc('add_branch', { p_name: input.name, p_address: input.address || null, p_phone: input.phone || null });
+    if (error) throw error;
+    window.dispatchEvent(new Event('trackoja:stores'));
+    return this.mapStoreData(data);
+  }
+
   static async setCurrentStore(userId: string, storeId: string): Promise<void> {
     try {
       const { error } = await supabase

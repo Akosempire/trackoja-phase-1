@@ -66,31 +66,18 @@ export class MemberService {
    */
   static async inviteStaff(
     storeId: string,
-    invitedBy: string,
+    _invitedBy: string,
     request: InviteStaffRequest
-  ): Promise<StoreMember> {
-    try {
-      const { data, error } = await supabase
-        .from('store_members')
-        .insert({
-          store_id: storeId,
-          role_id: request.roleId,
-          invited_email: request.email,
-          invited_by: invitedBy,
-          invited_at: new Date().toISOString(),
-          status: 'invited',
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      if (!data) throw new Error('Failed to invite staff member');
-
-      return this.mapMemberData(data);
-    } catch (error) {
-      console.error('Invite staff error:', error);
-      throw error;
-    }
+  ): Promise<StoreMember & { emailed: boolean }> {
+    // the server records the invitation and emails the person
+    const { data, error } = await supabase.rpc('invite_staff_member', {
+      p_store_id: storeId,
+      p_email: request.email,
+      p_role_id: request.roleId,
+    });
+    if (error) throw error;
+    const row = data as Record<string, unknown> & { emailed?: boolean };
+    return { ...this.mapMemberData(row), emailed: row?.emailed === true };
   }
 
   /**

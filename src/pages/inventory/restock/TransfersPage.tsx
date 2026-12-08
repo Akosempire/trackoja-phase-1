@@ -91,7 +91,7 @@ export default function TransfersPage() {
           </div>
         </Card>
       )}
-      {canSend && branches.length === 0 && <p className="mb-4 text-sm text-ink-3">You have one store. Add another store to move stock between them.</p>}
+      {canSend && branches.length === 0 && <p className="mb-4 text-sm text-ink-3">You have one branch. <Link to="/settings" className="font-medium text-brand-ink">Add another in Settings</Link> to move stock between them.</p>}
       <Card padded={false} className="overflow-hidden">
         {rows.length ? (
           <ul className="m-0 list-none divide-y divide-line p-0">

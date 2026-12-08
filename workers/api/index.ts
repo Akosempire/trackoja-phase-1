@@ -20,6 +20,7 @@ import { brevoMailer } from './src/auth/brevo.ts';
 import { json } from './src/http.ts';
 import { handleData } from './src/data/routes.ts';
 import { handleTrack } from './src/track.ts';
+import { useMailer } from './src/mail.ts';
 import type { D1Database } from './src/db.ts';
 import { handler as dailyDigest } from '../../supabase/functions/daily-digest/index.ts';
 import { handler as deleteAccount } from '../../supabase/functions/delete-account/index.ts';
@@ -104,6 +105,8 @@ export function useBackend(env: Record<string, unknown>) {
   // the mail settings are read when a code is sent, so keys saved a minute ago work
   const auth = createAuth({ db, jwtSecret, codePepper, mail: (m) => brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL'))(m), ...googleDeps() });
   useServerDatabase(({ authorization }) => createServerClient(db, auth, { authorization }));
+  // staff invitations and other emails sent from named calls
+  useMailer((m) => brevoMailer(setting('BREVO_API_KEY'), setting('BREVO_SENDER_EMAIL'))(m), setting('APP_URL') ?? 'https://trackoja.cv');
   readDashboardKeysWith(() => serverIntegrationKeys(db));
   return { db, auth };
 }

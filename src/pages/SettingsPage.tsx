@@ -17,6 +17,7 @@ import { UsetallyConnection } from '../components/UsetallyConnection';
 import { DailyEmailCard, PrivacyDataCard } from '../components/PrivacyData';
 import { DiscountLimitCard } from '../components/settings/DiscountLimitCard';
 import { BankDetailsCard } from '../components/settings/BankDetailsCard';
+import { BranchesCard } from '../components/settings/BranchesCard';
 import { useToast } from '../components/ui/Toast';
 import { Card, CardHead, Page, PageHeader, cn } from '../components/kit';
 import { ChevronRightIcon } from '../components/icons';
@@ -25,7 +26,7 @@ import { errorMessage } from '../utils/errors';
 export default function SettingsPage() {
   const toast = useToast();
   const { profile } = useAuth();
-  const { hasPermission, loading: permsLoading } = usePermissions();
+  const { hasPermission, roleName, loading: permsLoading } = usePermissions();
   const { category: currentCategory, config, refresh: refreshBusiness } = useBusinessContext();
   const storeId = profile?.currentStoreId;
   const orgId = profile?.currentOrgId;
@@ -174,6 +175,9 @@ export default function SettingsPage() {
             )}
           </Card>
         )}
+
+        {/* only the business owner opens or switches branches here */}
+        {roleName === 'owner' && <BranchesCard />}
 
         {canUpdate && (
           <Card aria-labelledby="business-type-title">

@@ -19,9 +19,13 @@ export function StoreSwitcher({ compact = false, crumb = false }: { compact?: bo
 
   useEffect(() => {
     if (!user) return;
-    StoreService.getUserStores(user.id)
+    const load = () => StoreService.getUserStores(user.id)
       .then(setStores)
       .catch((err) => console.error('Load stores error:', err));
+    void load();
+    // a branch added in Settings shows here straight away
+    window.addEventListener('trackoja:stores', load);
+    return () => window.removeEventListener('trackoja:stores', load);
   }, [user]);
 
   useEffect(() => {

@@ -5,8 +5,10 @@
 import type { RpcHandler } from '../data/rpc';
 import {
   Access, RpcError, Tx, all, fromDb, guardWrite, lagosDate, nowIso, one, str, num, uuid,
-  type Row,
+  requirePermission, type Row,
 } from './kit';
+import { appSite, mailer } from '../mail';
+import { inviteEmail } from '../auth/brevo';
 
 // ---------- shared helpers ----------
 
@@ -96,6 +98,93 @@ const getMyOnboarding: RpcHandler = async (a, args) => {
 };
 
 const RACE = 'team:onboarding-already-created';
+
+/**
+ * add_branch: the owner opens another branch of their current business. The
+ * plan's branch limit counts (product_plans.store_limit: -1 or empty = no limit).
+ * The new branch gets its own settings, and the owner as its owner.
+ */
+const addBranch: RpcHandler = async (a, args) => {
+  const me = needUser(a);
+  const name = pgTrim(String(args.p_name ?? ''));
+  if (name.length < 2) throw new RpcError('Enter a branch name');
+  if (name.length > 80) throw new RpcError('Use a shorter branch name');
+  const org = await one<{ id: string; owner_id: string; timezone: string | null }>(a.db,
+    'SELECT o.id, o.owner_id, o.timezone FROM users u JOIN organizations o ON o.id = u.current_org_id WHERE u.id = ?', [me]);
+  if (!org) throw new RpcError('No business is linked to your account');
+  if (org.owner_id !== me) throw new RpcError('Only the business owner can add a branch');
+  if (await one(a.db, 'SELECT 1 AS ok FROM stores WHERE org_id = ? AND lower(name) = lower(?)', [org.id, name])) throw new RpcError(`You already have a branch called ${name}`);
+  const plan = await one<{ name: string; store_limit: number | null }>(a.db, `SELECT pp.name, pp.store_limit FROM organization_products op
+    JOIN platform_products p ON p.id = op.product_id AND p.key = 'trackoja' JOIN product_plans pp ON pp.id = op.plan_id WHERE op.org_id = ?`, [org.id]);
+  const used = Number((await one<{ n: number }>(a.db, "SELECT count(*) AS n FROM stores WHERE org_id = ? AND status <> 'archived'", [org.id]))?.n ?? 0);
+  const limit = plan?.store_limit == null ? null : Number(plan.store_limit);
+  if (limit != null && limit > 0 && used >= limit) {
+    throw new RpcError(`Your ${plan!.name} plan includes ${limit} ${limit === 1 ? 'branch' : 'branches'}. Choose a bigger plan in Billing to add another.`);
+  }
+  const role = await one<{ id: string }>(a.db, "SELECT id FROM roles WHERE name = 'owner' AND is_system = 1 ORDER BY created_at LIMIT 1");
+  if (!role) throw new RpcError('Owner role is not configured');
+  await guardWrite(a);
+  const store = uuid();
+  const now = nowOf(a);
+  const tx = new Tx(a.db, me);
+  tx.insert('stores', {
+    id: store, org_id: org.id, name, slug: `${slugPart(name)}-${randomHex(4)}`, created_by: me, status: 'active',
+    timezone: org.timezone ?? 'Africa/Lagos', currency: 'NGN', address: args.p_address == null ? null : pgTrim(String(args.p_address)) || null,
+    phone: args.p_phone == null ? null : pgTrim(String(args.p_phone)) || null,
+  });
+  tx.sql(`INSERT INTO store_members (store_id, user_id, role_id, status, accepted_at) VALUES (?, ?, ?, 'active', ?) ON CONFLICT (store_id, user_id) DO NOTHING`, store, me, role.id, now);
+  tx.sql('INSERT INTO store_settings (store_id) VALUES (?) ON CONFLICT (store_id) DO NOTHING', store);
+  tx.insert('audit_logs', { actor_id: me, org_id: org.id, store_id: store, action: 'BRANCH_ADDED', resource_type: 'store', resource_id: store, resource_name: name, status: 'success' });
+  await tx.run();
+  return fromDb('stores', (await one<Row>(a.db, 'SELECT * FROM stores WHERE id = ?', [store]))!);
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ROLE_WORDS: Record<string, string> = { owner: 'owner', manager: 'a manager', cashier: 'a cashier', inventory_officer: 'an inventory officer' };
+
+/**
+ * invite_staff_member: add an invitation to a branch and email the person. They
+ * join by signing up or signing in with that email (accept_pending_invitations).
+ * Returns the invitation and whether the email went out.
+ */
+const inviteStaffMember: RpcHandler = async (a, args) => {
+  const me = needUser(a);
+  const storeId = String(args.p_store_id ?? '');
+  const email = pgTrim(String(args.p_email ?? '')).toLowerCase();
+  const roleId = String(args.p_role_id ?? '');
+  if (!EMAIL_RE.test(email)) throw new RpcError('Enter a valid email address');
+  await requirePermission(a, storeId, 'member:invite', 'You can’t invite staff to this branch');
+  const store = await one<{ id: string; name: string; org_id: string; business: string }>(a.db,
+    'SELECT s.id, s.name, s.org_id, o.name AS business FROM stores s JOIN organizations o ON o.id = s.org_id WHERE s.id = ?', [storeId]);
+  if (!store) throw new RpcError('Branch not found', 404);
+  const role = await one<{ id: string; name: string }>(a.db, 'SELECT id, name FROM roles WHERE id = ? AND (org_id IS NULL OR org_id = ?)', [roleId, store.org_id]);
+  if (!role) throw new RpcError('Choose a role');
+  if (role.name === 'owner') throw new RpcError('A branch can only have one owner');
+  const existing = await one<{ status: string }>(a.db, `SELECT sm.status FROM store_members sm LEFT JOIN users u ON u.id = sm.user_id
+    WHERE sm.store_id = ? AND (lower(sm.invited_email) = ? OR lower(u.email) = ?) AND sm.status IN ('active', 'invited') LIMIT 1`, [storeId, email, email]);
+  if (existing?.status === 'active') throw new RpcError('This person is already on your staff');
+  if (existing?.status === 'invited') throw new RpcError('This person already has an invitation. They join by signing up with this email.');
+  await guardWrite(a);
+  const id = uuid();
+  const tx = new Tx(a.db, me);
+  tx.insert('store_members', { id, store_id: storeId, role_id: role.id, invited_email: email, invited_by: me, invited_at: nowOf(a), status: 'invited' });
+  tx.insert('audit_logs', { actor_id: me, org_id: store.org_id, store_id: storeId, action: 'STAFF_INVITED', resource_type: 'store_member', resource_id: id, resource_name: email, status: 'success' });
+  await tx.run();
+
+  let emailed = false;
+  const send = mailer();
+  if (send) {
+    const inviter = await one<{ name: string | null; email: string | null }>(a.db,
+      "SELECT trim(coalesce(first_name, '') || ' ' || coalesce(last_name, '')) AS name, email FROM users WHERE id = ?", [me]);
+    const mail = inviteEmail({
+      business: store.business, branch: store.name, inviter: inviter?.name || inviter?.email || 'Your manager',
+      role: ROLE_WORDS[role.name] ?? role.name, to: email, appUrl: appSite(),
+    });
+    try { await send({ to: email, ...mail }); emailed = true; } catch (e) { console.error('invite email', e); }
+  }
+  const row = (await one<Row>(a.db, 'SELECT * FROM store_members WHERE id = ?', [id]))!;
+  return { ...fromDb('store_members', row), emailed };
+};
 
 const createOnboardingBusiness: RpcHandler = async (a, args) => {
   const me = needUser(a);
@@ -484,6 +573,8 @@ function signedInOnly(name: string, handler: RpcHandler): RpcHandler {
 // accept_pending_invitations and user_has_permission were also granted to anon
 const handlers: Record<string, RpcHandler> = {
   create_onboarding_business: createOnboardingBusiness,
+  add_branch: addBranch,
+  invite_staff_member: inviteStaffMember,
   accept_pending_invitations: acceptPendingInvitations,
   get_my_permissions: getMyPermissions,
   get_my_onboarding: getMyOnboarding,

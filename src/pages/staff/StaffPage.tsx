@@ -11,6 +11,7 @@ import { Avatar, Card, CardHead, Page, PageHeader, Pill, cn, inputClass } from '
 import type { Role, StoreMemberWithDetails } from '../../types';
 import { StaffPinButton } from '../../components/till/StaffPinButton';
 import { CashierService } from '../../services/cashier.service';
+import { useToast } from '../../components/ui/Toast';
 import { errorMessage } from '../../utils/errors';
 import { useConfirm } from '../../components/ui/Confirm';
 
@@ -23,6 +24,7 @@ const STATUS_TONES: Record<string, 'success' | 'warn' | 'danger' | 'neutral'> = 
 const roleLabel = (name?: string) => (name ?? '').replace('_', ' ');
 
 export default function StaffPage() {
+  const toast = useToast();
   const askConfirm = useConfirm();
   const { user, profile } = useAuth();
   const { hasPermission, loading: permsLoading } = usePermissions();
@@ -71,9 +73,12 @@ export default function StaffPage() {
     setSaving(true);
     setError(null);
     try {
-      await MemberService.inviteStaff(storeId, user.id, {
-        email: inviteEmail.trim().toLowerCase(),
-        roleId: inviteRoleId,
+      const email = inviteEmail.trim().toLowerCase();
+      const invited = await MemberService.inviteStaff(storeId, user.id, { email, roleId: inviteRoleId });
+      toast.success('Invitation sent', {
+        description: invited.emailed
+          ? `We emailed ${email}. They join by signing up with this email.`
+          : `They join by signing up with ${email}. The email didn’t go out, so tell them yourself.`,
       });
       setInviteEmail('');
       setShowInvite(false);
