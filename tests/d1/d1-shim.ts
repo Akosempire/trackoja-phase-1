@@ -21,6 +21,8 @@ export function testD1(): D1Database & { raw: DatabaseSyncType } {
     async run() {
       // like D1: a statement with RETURNING gives its rows back from run() and batch()
       if (/\bRETURNING\b/i.test(sql)) { const rows = raw.prepare(sql).all(...(values.map(norm) as never[])); return { results: rows as never[], meta: { changes: rows.length } }; }
+      // like D1: a read gives its rows back from run() and batch() too
+      if (/^\s*(SELECT|WITH)\b/i.test(sql)) { const rows = raw.prepare(sql).all(...(values.map(norm) as never[])); return { results: rows as never[], meta: { changes: 0 } }; }
       const r = raw.prepare(sql).run(...(values.map(norm) as never[]));
       return { results: [], meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
     },

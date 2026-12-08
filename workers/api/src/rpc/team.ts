@@ -305,23 +305,42 @@ const listMyWorkspaces: RpcHandler = async (a) => {
   return rows.map((r) => ({ ...r, has_access: Boolean(r.has_access) }));
 };
 
+/** Several reads in one trip to the database (D1 batch); each result's rows */
+async function reads(a: Access, queries: Array<[string, unknown[]]>): Promise<Row[][]> {
+  const results = await a.db.batch(queries.map(([sql, params]) => a.db.prepare(sql).bind(...params)));
+  return results.map((r) => (r.results ?? []) as Row[]);
+}
+
+const PRODUCT_SQL = "(SELECT id FROM platform_products WHERE key = 'trackoja')";
+
+/**
+ * Where the app sends you after sign-in. Runs on every app start, so the reads
+ * go in two batched trips (who you are, then your business) instead of one
+ * trip each.
+ */
 async function resolveEntry(a: Access): Promise<Row> {
   const me = needUser(a);
-  const profile = await one<Row>(a.db, 'SELECT * FROM users WHERE id = ?', [me], 'users');
-  if (!profile) throw new RpcError('User profile is not ready');
+  const [profileRows, productRows, orgRows, firstOrgRows, progressRows] = await reads(a, [
+    ['SELECT * FROM users WHERE id = ?', [me]],
+    [`SELECT ${PRODUCT_SQL} AS id`, []],
+    // how many businesses, and whether the current one is still yours
+    [`SELECT count(DISTINCT o.id) AS n, MAX(CASE WHEN o.id = (SELECT current_org_id FROM users WHERE id = ?1) THEN 1 ELSE 0 END) AS current_ok ${MY_ORGS}`, [me]],
+    [`SELECT o.id ${MY_ORGS} ORDER BY o.created_at LIMIT 1`, [me]],
+    [`SELECT * FROM onboarding_progress WHERE user_id = ? AND product_id = ${PRODUCT_SQL} ORDER BY created_at DESC LIMIT 1`, [me]],
+  ]);
+  if (!profileRows[0]) throw new RpcError('User profile is not ready');
+  const profile = fromDb('users', profileRows[0]);
   const isAdmin = profile.is_platform_admin === true;
-  const product = await productId(a, 'trackoja');
+  const product = (productRows[0]?.id as string | null) ?? null;
   if (!product) throw new RpcError('TrackOja product is not configured');
   const now = nowOf(a);
+  const progress = progressRows[0] ? fromDb('onboarding_progress', progressRows[0]) : null;
 
-  // how many businesses, and whether the current one is still yours, in one trip
-  const orgs = await one<{ n: number; current_ok: number }>(a.db, `SELECT count(DISTINCT o.id) AS n,
-      MAX(CASE WHEN o.id = ?2 THEN 1 ELSE 0 END) AS current_ok ${MY_ORGS}`, [me, profile.current_org_id ?? null]);
-  const orgCount = Number(orgs?.n ?? 0);
-  let org = profile.current_org_id != null && Number(orgs?.current_ok ?? 0) === 1 ? String(profile.current_org_id) : null;
+  const orgCount = Number(orgRows[0]?.n ?? 0);
+  let org = profile.current_org_id != null && Number(orgRows[0]?.current_ok ?? 0) === 1 ? String(profile.current_org_id) : null;
 
   if (org == null && orgCount === 1) {
-    org = (await one<{ id: string }>(a.db, `SELECT o.id ${MY_ORGS} ORDER BY o.created_at LIMIT 1`, [me]))?.id ?? null;
+    org = (firstOrgRows[0]?.id as string | undefined) ?? null;
   } else if (org == null && orgCount > 1) {
     return {
       kind: isAdmin ? 'platform_admin' : 'workspace_selection_required',
@@ -336,10 +355,7 @@ async function resolveEntry(a: Access): Promise<Row> {
     };
   }
 
-  const latestProgress = () => one<Row>(a.db, 'SELECT * FROM onboarding_progress WHERE user_id = ? AND product_id = ? ORDER BY created_at DESC LIMIT 1', [me, product]);
-
   if (org == null) {
-    const progress = await latestProgress();
     const merchantKind = progress ? 'onboarding_in_progress' : 'new_user';
     return {
       kind: isAdmin ? 'platform_admin' : merchantKind,
@@ -355,45 +371,50 @@ async function resolveEntry(a: Access): Promise<Row> {
     };
   }
 
-  // the member role, or 'owner' for the business owner, in one trip
-  const roleRow = await one<{ role: string | null; is_owner: number }>(a.db, `SELECT
-      (SELECT role FROM organization_members WHERE org_id = ?1 AND user_id = ?2) AS role,
-      EXISTS (SELECT 1 FROM organizations WHERE id = ?1 AND owner_id = ?2) AS is_owner`, [org, me]);
+  // the business: role, stores, plan and billing, in one trip
+  const current = (profile.current_store_id as string | null) ?? null;
+  const [roleRows, memberStoreRows, ownerStoreRows, keepRows, entitlementRows, subRows, billingRows] = await reads(a, [
+    [`SELECT (SELECT role FROM organization_members WHERE org_id = ?1 AND user_id = ?2) AS role,
+      EXISTS (SELECT 1 FROM organizations WHERE id = ?1 AND owner_id = ?2) AS is_owner`, [org, me]],
+    [`SELECT sm.store_id FROM store_members sm JOIN stores s ON s.id = sm.store_id
+      WHERE sm.user_id = ? AND sm.status = 'active' AND s.org_id = ? ORDER BY sm.accepted_at NULLS LAST, sm.created_at LIMIT 1`, [me, org]],
+    ["SELECT id FROM stores WHERE org_id = ? AND status = 'active' ORDER BY created_at LIMIT 1", [org]],
+    // is the current store still one of this business's stores the user may use (owners: any)
+    [`SELECT 1 AS ok FROM stores s WHERE s.id = ?1 AND s.org_id = ?2 AND (
+        EXISTS (SELECT 1 FROM organizations WHERE id = ?2 AND owner_id = ?3) OR (SELECT role FROM organization_members WHERE org_id = ?2 AND user_id = ?3) = 'owner'
+        OR EXISTS (SELECT 1 FROM store_members sm WHERE sm.store_id = s.id AND sm.user_id = ?3 AND sm.status = 'active'))`, [current, org, me]],
+    ['SELECT * FROM organization_products WHERE org_id = ? AND product_id = ?', [org, product]],
+    [`SELECT 1 AS ok FROM subscriptions s WHERE s.org_id = ?1
+      AND ((s.status = 'active' AND (s.current_period_end IS NULL OR s.current_period_end > ?2))
+        OR (s.status = 'trialing' AND s.trial_end IS NOT NULL AND s.trial_end > ?2)) LIMIT 1`, [org, now]],
+    [`SELECT 1 AS ok FROM organizations o WHERE o.id = ?1
+      AND (o.billing_status = 'active' OR (o.billing_status = 'trial' AND o.trial_ends_at IS NOT NULL AND o.trial_ends_at > ?2))`, [org, now]],
+  ]);
+  const roleRow = roleRows[0] as { role: string | null; is_owner: number } | undefined;
   const role = roleRow?.role ?? (Number(roleRow?.is_owner ?? 0) === 1 ? 'owner' : null);
 
-  let store = (await one<{ store_id: string }>(a.db, `SELECT sm.store_id FROM store_members sm JOIN stores s ON s.id = sm.store_id
-    WHERE sm.user_id = ? AND sm.status = 'active' AND s.org_id = ? ORDER BY sm.accepted_at NULLS LAST, sm.created_at LIMIT 1`, [me, org]))?.store_id ?? null;
-  if (store == null && role === 'owner') {
-    store = (await one<{ id: string }>(a.db, "SELECT id FROM stores WHERE org_id = ? AND status = 'active' ORDER BY created_at LIMIT 1", [org]))?.id ?? null;
-  }
-
-  // keep the current branch when it is still one of this business's branches the user may use
-  const current = profile.current_store_id as string | null;
-  let keep = false;
-  if (current != null) {
-    keep = Boolean(await one(a.db, `SELECT 1 AS ok FROM stores s WHERE s.id = ? AND s.org_id = ? AND (? = 'owner'
-      OR EXISTS (SELECT 1 FROM store_members sm WHERE sm.store_id = s.id AND sm.user_id = ? AND sm.status = 'active'))`, [current, org, role, me]));
-  }
+  let store = (memberStoreRows[0]?.store_id as string | undefined) ?? null;
+  if (store == null && role === 'owner') store = (ownerStoreRows[0]?.id as string | undefined) ?? null;
+  const keep = current != null && keepRows.length > 0;
   const finalStore = keep ? current : store;
   // write only when it changed (most sign-ins land where they were)
   if (profile.current_org_id !== org || profile.current_store_id !== finalStore) {
     await new Tx(a.db, me).sql('UPDATE users SET current_org_id = ?, current_store_id = ? WHERE id = ?', org, finalStore, me).run();
   }
 
-  const entitlement = await one<Row>(a.db, 'SELECT * FROM organization_products WHERE org_id = ? AND product_id = ?', [org, product]);
-  let hasAccess = await entitlementHasAccess(a, org, product);
+  // product_entitlement_has_access, from the row already read
+  const entitlement = entitlementRows[0] ? fromDb('organization_products', entitlementRows[0]) : null;
+  let hasAccess = false;
+  if (entitlement) {
+    if (entitlement.status === 'active' && (entitlement.expires_at == null || String(entitlement.expires_at) > now)) hasAccess = true;
+    else if (entitlement.status === 'trialing' && entitlement.source === 'trial' && entitlement.trial_ends_at != null) {
+      hasAccess = String(entitlement.trial_ends_at) > now || (await a.billing()).payment_system !== 'LIVE';
+    }
+  }
   const noTrial = entitlement?.trial_started_at == null;
-  if (!hasAccess && noTrial) {
-    hasAccess = Boolean(await one(a.db, `SELECT 1 AS ok FROM subscriptions s WHERE s.org_id = ?1
-      AND ((s.status = 'active' AND (s.current_period_end IS NULL OR s.current_period_end > ?2))
-        OR (s.status = 'trialing' AND s.trial_end IS NOT NULL AND s.trial_end > ?2)) LIMIT 1`, [org, now]));
-  }
-  if (!hasAccess && noTrial) {
-    hasAccess = Boolean(await one(a.db, `SELECT 1 AS ok FROM organizations o WHERE o.id = ?1
-      AND (o.billing_status = 'active' OR (o.billing_status = 'trial' AND o.trial_ends_at IS NOT NULL AND o.trial_ends_at > ?2))`, [org, now]));
-  }
+  if (!hasAccess && noTrial) hasAccess = subRows.length > 0;
+  if (!hasAccess && noTrial) hasAccess = billingRows.length > 0;
 
-  const progress = await latestProgress();
   let merchantKind: string;
   let merchantDestination: string;
   if (hasAccess) {
