@@ -19,7 +19,7 @@ describe('choosing the payment company', () => {
     setEnv({ BILLING_GATEWAY: 'bachs', PAYMENTS_ENVIRONMENT: 'production', BACHS_SECRET_KEY_SANDBOX: 'sk_sandbox_abc' });
     const missing = resolvePaymentConfig();
     expect(missing.available).toBe(false);
-    if (!missing.available) expect(missing.reason).toMatch(/BACHS_SECRET_KEY_LIVE/);
+    if (!missing.available) expect(missing.reason).toMatch(/Bachs live secret key/);
 
     setEnv({ BILLING_GATEWAY: 'bachs', PAYMENTS_ENVIRONMENT: 'production', BACHS_SECRET_KEY_LIVE: 'sk_live_xyz' });
     const live = resolvePaymentConfig();

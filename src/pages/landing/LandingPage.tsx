@@ -32,7 +32,7 @@ import { APP_NAME } from '../../config/brand';
 import { IconCheck } from './LandingIcons';
 import { PosMockup } from './PosMockup';
 import { LandingNav } from './LandingNav';
-import { ShopArt } from './ShopArt';
+import { ShopArt } from '../../components/ShopArt';
 import sellScreen from '../../assets/landing-sell.webp';
 import phHome from '../../assets/landing-ph-home.webp';
 import phSell from '../../assets/landing-ph-sell.webp';
@@ -507,8 +507,8 @@ export default function LandingPage() {
                       {plan.onboardingNote && <p className={`m-0 mt-4 rounded-xl px-3 py-2 text-[12.5px] ${plan.featured ? 'bg-white/10 text-white/75' : 'bg-[var(--lp-brand-soft)] text-[var(--lp-ink-2)]'}`}>{plan.onboardingNote}</p>}
                       <div className="mt-6">
                         {plan.ctaHref.startsWith('mailto:') ? <a className="lp-ghost w-full justify-center" href={plan.ctaHref}>{plan.ctaLabel}</a>
-                          : plan.featured ? <Link className="lp-cta sm !bg-white !text-[var(--lp-ink)]" to={plan.ctaHref}>{trialDays > 0 && availability?.paymentSystem !== 'LIVE' ? 'Start free trial' : plan.ctaLabel}<span className="lp-cta-arrow !bg-[var(--lp-brand)] !text-white"><ArrowIcon /></span></Link>
-                          : <Cta to={plan.ctaHref} small>{trialDays > 0 && availability?.paymentSystem !== 'LIVE' ? 'Start free trial' : plan.ctaLabel}</Cta>}
+                          : plan.featured ? <Link className="lp-cta sm !bg-white !text-[var(--lp-ink)]" to={plan.ctaHref}>{trialDays > 0 ? 'Start free trial' : plan.ctaLabel}<span className="lp-cta-arrow !bg-[var(--lp-brand)] !text-white"><ArrowIcon /></span></Link>
+                          : <Cta to={plan.ctaHref} small>{trialDays > 0 ? 'Start free trial' : plan.ctaLabel}</Cta>}
                       </div>
                     </article>
                   );

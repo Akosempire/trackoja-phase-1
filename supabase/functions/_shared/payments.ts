@@ -164,8 +164,8 @@ function resolveForGateway(gateway: BillingGateway): PaymentConfigUnavailable | 
         available: false,
         code: PAYMENTS_UNAVAILABLE,
         reason: liveKey
-          ? `${liveVar} is set but is not a live key (it must begin with ${livePrefix}).`
-          : `${liveVar} is not configured on this deployment.`,
+          ? `The Bachs live secret key in Integrations isn't a live key. It starts with ${livePrefix}.`
+          : 'Add the Bachs live secret key in Integrations, then switch on.',
         environment,
         notices,
       };
@@ -219,7 +219,7 @@ function resolveForGateway(gateway: BillingGateway): PaymentConfigUnavailable | 
     reason: usableLive
       ? 'Only a live key is configured. A live key is refused in a non-production environment, because it would ' +
         `charge real cards from a rehearsal. Set ${testVar}.`
-      : `${testVar} is not configured on this deployment.`,
+      : 'Add the Bachs sandbox secret key in Integrations, or set Payment mode to production.',
     environment,
     notices,
   };

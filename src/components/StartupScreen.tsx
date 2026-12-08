@@ -1,12 +1,9 @@
-import { APP_NAME } from '../config/brand';
 import { BrandMark } from './BrandMark';
 
+/** Just the moving logo while the app opens; the words are only for screen readers */
 export function StartupScreen() {
-  return <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas px-4 text-center" role="status" aria-live="polite" aria-busy="true">
+  return <main className="flex min-h-dvh items-center justify-center bg-canvas px-4" role="status" aria-live="polite" aria-busy="true">
     <BrandMark moving className="size-14" />
-    <div>
-      <strong className="block text-[17px] font-semibold text-ink">{APP_NAME}</strong>
-      <p className="m-0 mt-1 text-sm text-ink-3">Opening your business…</p>
-    </div>
+    <span className="sr-only">Opening your business…</span>
   </main>;
 }

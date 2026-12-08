@@ -10,6 +10,7 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { BrandLockup } from '../../components/AuthLayout';
 import { Card, Pill, cn } from '../../components/kit';
 import { APP_NAME } from '../../config/brand';
+import { CONTACT_EMAIL } from '../landing/landingContent';
 import { BrandMark } from '../../components/BrandMark';
 import { useToast } from '../../components/ui/Toast';
 import { useAuth } from '../../contexts/AuthContext';
@@ -56,7 +57,11 @@ export default function OnboardingPage() {
   const [preview, setPreview] = useState<CheckoutPreview | null>(null);
   const [billing, setBilling] = useState<BillingAvailability | null>(null);
   const [trial, setTrial] = useState<TrialActivation | null>(null);
-  const trialFlow = billing?.paymentSystem !== 'LIVE';
+  const canPay = billing?.paymentSystem === 'LIVE';
+  const canTrial = Boolean(billing?.trialEnabled);
+  // a free trial is always offered when it's switched on; paying now is optional
+  const [mode, setMode] = useState<'trial' | 'pay'>('trial');
+  const trialFlow = mode === 'trial';
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -165,9 +170,10 @@ export default function OnboardingPage() {
     setStep('business');
   }
 
-  async function review(plan: PublishedPlan) {
+  async function review(plan: PublishedPlan, how: 'trial' | 'pay') {
     const planVersionId = versionFor(plan, cycle);
     if (!planVersionId) return;
+    setMode(how);
     setBusy(true);
     setSelectedPlan(plan);
     setError(null);
@@ -210,6 +216,27 @@ export default function OnboardingPage() {
       toast.update(toastId, { variant: 'error', message: 'Checkout unavailable', description: message });
       setBusy(false);
     }
+  }
+
+  /** "Skip for now": a free trial on the recommended plan, nothing to pay */
+  async function skipToTrial() {
+    const plan = plans.find((p) => p.isDefault && versionFor(p, cycle)) ?? plans.find((p) => versionFor(p, cycle));
+    const planVersionId = plan && versionFor(plan, cycle);
+    if (!plan || !planVersionId) return;
+    setMode('trial');
+    setSelectedPlan(plan);
+    setBusy(true);
+    setError(null);
+    const toastId = toast.loading('Starting your free trial…', { dedupeKey: 'onboarding-checkout' });
+    try {
+      setTrial(await SubscriptionService.startTrial(planVersionId));
+      toast.update(toastId, { variant: 'success', message: 'Your free trial has started' });
+      setStep('complete');
+    } catch (cause) {
+      const message = errorDetail(cause);
+      setError(message);
+      toast.update(toastId, { variant: 'error', message: "Your trial didn't start", description: message });
+    } finally { setBusy(false); }
   }
 
   async function checkPendingPayment() {
@@ -336,40 +363,76 @@ export default function OnboardingPage() {
 
         {step === 'plan' && (
           <>
-            <StepHeader title={`Choose your ${APP_NAME} plan`} subtitle={trialFlow ? `You can't pay online yet. ${billing?.trialEnabled ? `Start with a ${billing.trialDays}-day free trial. You don't pay anything now.` : 'Contact support to get access.'}` : 'Choose the plan that fits your business.'} />
-            <div className="mb-5 flex justify-center">
-              <SegmentedControl label="Billing cycle" value={cycle} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'annual', label: 'Annual' }]} onChange={setCycle} />
+            <StepHeader
+              title={canTrial ? <>Try {APP_NAME} free for {billing?.trialDays} days</> : `Choose your ${APP_NAME} plan`}
+              subtitle={canTrial
+                ? (canPay ? 'Pick a plan to try. You pay nothing now, and you can pay any time from Billing. Or pay now if you prefer.' : 'Pick a plan to try. You pay nothing now and no card is needed.')
+                : (canPay ? 'Choose the plan that fits your business.' : `You can't pay online yet. Contact support to get access.`)}
+            />
+            <div className="mb-6 flex flex-col items-center gap-3">
+              <SegmentedControl label="Billing cycle" value={cycle} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'annual', label: 'Yearly' }]} onChange={setCycle} />
+              {canTrial && (
+                <button type="button" onClick={skipToTrial} disabled={busy}
+                  className="text-[13px] font-medium text-brand-ink underline-offset-2 hover:underline disabled:opacity-50">
+                  Skip for now and start the free trial
+                </button>
+              )}
             </div>
-            <div className={cn('grid gap-4 sm:grid-cols-2', plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
+            <div className={cn('grid gap-5 sm:grid-cols-2', plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
               {plans.map((plan) => {
                 const price = cycle === 'monthly' ? plan.monthlyPrice : plan.annualPrice;
                 const setup = cycle === 'monthly' ? plan.monthlySetupFee : plan.annualSetupFee;
+                const dark = plan.isDefault;
+                const usable = Boolean(versionFor(plan, cycle)) && price !== null && Boolean(billing);
+                const working = busy && selectedPlan?.id === plan.id;
                 return (
-                  <Card className="flex flex-col" key={plan.id}>
-                    <h2 className="m-0 text-[17px] font-semibold text-ink">{plan.name}</h2>
-                    {plan.description && <p className="m-0 mt-1 text-[13px] leading-5 text-ink-2">{plan.description}</p>}
-                    <p className="m-0 mt-4 text-[28px] font-semibold leading-9 tracking-tight text-ink tabular-nums">
-                      {price === null ? 'Contact sales' : formatMoney(price, plan.currency)}
-                      <small className="text-sm font-medium tracking-normal text-ink-3">{price === null ? '' : ` / ${cycle === 'monthly' ? 'month' : 'year'}`}</small>
+                  <article key={plan.id} className={cn('relative flex flex-col rounded-[22px] border p-6 transition-transform duration-200 hover:-translate-y-0.5',
+                    dark ? 'border-brand bg-[#0b0f1a] text-white shadow-pop' : 'border-line bg-surface text-ink shadow-card')}>
+                    {dark && <span className="absolute -top-3 left-6 rounded-full bg-[#f5a524] px-3 py-1 text-[12px] font-bold text-[#0b0f1a]">Most popular</span>}
+                    <h2 className="m-0 font-serif text-[26px] font-normal tracking-[-0.02em]">{plan.name}</h2>
+                    {plan.description && <p className={cn('m-0 mt-1 text-[13.5px] leading-5', dark ? 'text-white/65' : 'text-ink-2')}>{plan.description}</p>}
+                    <p className="m-0 mt-5 flex flex-wrap items-baseline gap-1.5">
+                      <span className="text-[32px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{price === null ? 'Custom' : formatMoney(price, plan.currency)}</span>
+                      {price !== null && <span className={cn('text-[13.5px]', dark ? 'text-white/55' : 'text-ink-3')}>/ {cycle === 'monthly' ? 'month' : 'year'}</span>}
                     </p>
-                    <dl className="m-0 mt-4 divide-y divide-line border-y border-line text-[13px]">
-                      <div className="flex justify-between gap-3 py-2"><dt className="text-ink-3">Users</dt><dd className="m-0 font-medium text-ink">{formatSeatLimit(plan.userLimit)}</dd></div>
-                      <div className="flex justify-between gap-3 py-2"><dt className="text-ink-3">Setup fee</dt><dd className="m-0 font-medium tabular-nums text-ink">{setup ? formatMoney(setup, plan.currency) : 'None'}</dd></div>
-                      {trialFlow && billing?.trialEnabled && <div className="flex justify-between gap-3 py-2"><dt className="text-ink-3">Free trial</dt><dd className="m-0 font-medium text-ink">{billing.trialDays} days</dd></div>}
-                    </dl>
-                    <ul className="m-0 mt-4 mb-5 flex-1 list-none space-y-2 p-0 text-[13px] text-ink-2">
+                    <p className={cn('m-0 mt-1.5 text-[13px]', dark ? 'text-white/55' : 'text-ink-3')}>
+                      {formatSeatLimit(plan.userLimit)} · {setup ? `setup ${formatMoney(setup, plan.currency)}` : 'no setup fee'}
+                    </p>
+                    <ul className={cn('m-0 mt-5 flex-1 list-none space-y-2.5 border-t p-0 pt-5 text-[13.5px]', dark ? 'border-white/10 text-white/80' : 'border-line text-ink-2')}>
                       {plan.features.map((feature) => (
-                        <li key={feature.key} className="flex gap-2">
-                          <svg aria-hidden="true" viewBox="0 0 16 16" className="mt-0.5 size-4 shrink-0 text-success" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                        <li key={feature.key} className="flex gap-2.5">
+                          <svg aria-hidden="true" viewBox="0 0 16 16" className={cn('mt-0.5 size-4 shrink-0', dark ? 'text-[#f5a524]' : 'text-brand')} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>
                           <span>{feature.label}{feature.upcoming ? ' (coming soon)' : ''}</span>
                         </li>
                       ))}
                     </ul>
-                    <Button variant="outline" className="w-full" onClick={() => review(plan)} loading={busy && selectedPlan?.id === plan.id} disabled={busy || !versionFor(plan, cycle) || price === null || !billing || (trialFlow && !billing.trialEnabled)}>{trialFlow ? 'Start free trial' : 'Review billing'}</Button>
-                  </Card>
+                    <div className="mt-6 grid gap-2">
+                      {price === null && (
+                        <a className={cn('inline-flex h-[34px] w-full items-center justify-center rounded-md border text-[13px] font-medium no-underline', dark ? 'border-white/20 text-white' : 'border-line-strong text-ink hover:bg-subtle')}
+                          href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`${plan.name} plan`)}`}>Talk to us</a>
+                      )}
+                      {price !== null && canTrial && (
+                        <Button className={cn('w-full', dark && '!bg-white !text-[#0b0f1a] hover:!bg-white/90')} variant={dark ? 'primary' : 'outline'}
+                          onClick={() => review(plan, 'trial')} loading={working && mode === 'trial'} disabled={busy || !usable}>
+                          Start {billing?.trialDays}-day free trial
+                        </Button>
+                      )}
+                      {price !== null && canPay && (
+                        canTrial ? (
+                          <button type="button" onClick={() => review(plan, 'pay')} disabled={busy || !usable}
+                            className={cn('h-9 text-[13px] font-medium underline-offset-2 hover:underline disabled:opacity-50', dark ? 'text-white/75' : 'text-ink-2')}>
+                            {working && mode === 'pay' ? 'Loading…' : 'Pay now instead'}
+                          </button>
+                        ) : (
+                          <Button className="w-full" variant={dark ? 'primary' : 'outline'} onClick={() => review(plan, 'pay')} loading={working} disabled={busy || !usable}>Pay now</Button>
+                        )
+                      )}
+                    </div>
+                  </article>
                 );
               })}
             </div>
+            {canTrial && <p className="m-0 mt-6 text-center text-[13px] text-ink-3">No card needed for the trial. When it ends, choose a plan in Billing to keep going.</p>}
           </>
         )}
 

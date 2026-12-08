@@ -50,7 +50,7 @@ export function LandingNav({ scrolled, active }: { scrolled: boolean; active: st
       <div className="lp-wrap">
         <div className="lp-island flex items-center justify-between gap-4">
           <a href="#lp-top" className="group flex items-center gap-2.5 no-underline" aria-label={`${APP_NAME} home`}>
-            <span className="transition duration-300 group-hover:-rotate-6 group-hover:scale-110"><BrandMark className="size-9" /></span>
+            <span className="transition duration-300 group-hover:-rotate-6 group-hover:scale-110"><BrandMark className="size-9" pulse /></span>
             <span className="text-[19px] font-semibold tracking-[-0.02em] text-[var(--lp-ink)]">{APP_NAME}</span>
           </a>
 

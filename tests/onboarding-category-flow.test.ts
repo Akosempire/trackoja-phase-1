@@ -117,7 +117,7 @@ describe('new business category selection', () => {
     });
 
     expect(mocks.createBusiness).toHaveBeenCalledOnce();
-    expect(host.textContent).toContain('Choose your TrackOja plan');
+    expect(host.textContent).toContain('Try TrackOja free for 14 days');
     expect(host.textContent).not.toContain('Business could not be created');
   });
 
