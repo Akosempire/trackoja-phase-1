@@ -7,6 +7,7 @@ import { EntryService, type EntryResolution } from '../services/entry.service';
 import { clearRestoration, withTimeout } from '../utils/session-continuity';
 import { clearStartup, readStartup, saveStartup } from '../utils/startup-cache';
 import { CatalogService } from '../services/catalog.service';
+import { forgetScreens, setScreensOwner } from '../utils/screenCache';
 export type AuthStatus = 'initializing' | 'authenticated' | 'unauthenticated' | 'recoverable_error';
 interface AuthContextValue {
   user: User | null; profile: AppUser | null; loading: boolean; status: AuthStatus;
@@ -38,6 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (currentUser.current) clearRestoration();
     }
     currentUser.current = next; setUser(next);
+    // saved page lists belong to one person; someone else's are dropped here
+    setScreensOwner(next?.id ?? null);
     if (!resolved.current) { setEntryLoading(true); setStatus('initializing'); }
     setEntryError(null);
     try {
@@ -91,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_OUT') {
         timers.forEach(clearTimeout); timers.clear();
         ++sequence.current; currentUser.current = null; resolved.current = false;
-        clearRestoration(); clearStartup(); void CatalogService.clearAll(); setUser(null); setProfile(null); setEntry(null); setEntryError(null);
+        clearRestoration(); clearStartup(); void CatalogService.clearAll(); forgetScreens(); setScreensOwner(null); setUser(null); setProfile(null); setEntry(null); setEntryError(null);
         setEntryLoading(false); setStatus('unauthenticated'); return;
       }
       // SIGNED_IN also fires on focus. Token refresh is not a new login.

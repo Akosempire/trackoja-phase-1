@@ -10,6 +10,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { PageLoader } from './ui/PageLoader';
 import { Tour } from './Tour';
 import { prefetchPages } from '../utils/prefetch-pages';
+import { noteAppOpened, startSpeedReport } from '../utils/speedReport';
 import { SettingsIcon, SupportIcon } from './icons';
 import { TopBar, Crumb, circleButton } from './shell/TopBar';
 import { AccountMenu } from './shell/AccountMenu';
@@ -36,6 +37,8 @@ export function AppLayout() {
   const toast = useToast();
   // once signed in, fetch the other screens in the background so moving around is instant
   useEffect(() => { prefetchPages(); }, []);
+  // real-shop speed for the admin Speed page: how long the app took to open, and each request after
+  useEffect(() => { startSpeedReport(); noteAppOpened(); }, []);
   const [loggingOut, setLoggingOut] = useState(false);
   const displayName = profile?.firstName ? `${profile.firstName}${profile.lastName ? ' ' + profile.lastName : ''}` : profile?.email?.split('@')[0] ?? 'Account';
   // time in the app by screen (Platform → Usage); platform staff aren't counted

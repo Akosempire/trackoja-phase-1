@@ -597,6 +597,13 @@ export const PLATFORM_LEVELS = [
   },
 ] as const;
 
+export interface SpeedStat { key: string; count: number; typicalMs: number | null; slowMs: number | null }
+export interface SpeedReport {
+  days: number; people: number; failed: number;
+  requests: Omit<SpeedStat, 'key'>; opens: Omit<SpeedStat, 'key'>;
+  byDay: SpeedStat[]; byColo: SpeedStat[]; byCountry: SpeedStat[]; byNet: SpeedStat[]; byDevice: SpeedStat[]; slowest: SpeedStat[];
+}
+
 export interface SignupJourney {
   days: number;
   stages: { key: string; label: string; people: number }[];
@@ -640,6 +647,21 @@ export class PlatformAdminService {
     return {
       people: n('people'), peopleSelling30d: n('people_selling_30d'), salesCount: n('sales_count'), salesCount30d: n('sales_count_30d'),
       moneyProcessed: n('money_processed'), moneyProcessed30d: n('money_processed_30d'), products: n('products'),
+    };
+  }
+
+  /** How fast requests are for real shops (admin Speed page) */
+  static async getSpeed(days: number): Promise<SpeedReport> {
+    const { data, error } = await supabase.rpc('get_platform_speed', { p_days: days });
+    if (error) throw error;
+    const r: any = data ?? {};
+    const stat = (x: any) => ({ count: Number(x?.count ?? 0), typicalMs: x?.typical_ms == null ? null : Number(x.typical_ms), slowMs: x?.slow_ms == null ? null : Number(x.slow_ms) });
+    const list = (xs: any) => ((xs ?? []) as any[]).map((x) => ({ key: String(x.key ?? x.day), ...stat(x) }));
+    return {
+      days: Number(r.days ?? days), people: Number(r.people ?? 0), failed: Number(r.failed ?? 0),
+      requests: stat(r.requests), opens: stat(r.opens),
+      byDay: ((r.by_day ?? []) as any[]).map((x) => ({ key: String(x.day), ...stat(x) })),
+      byColo: list(r.by_colo), byCountry: list(r.by_country), byNet: list(r.by_net), byDevice: list(r.by_device), slowest: list(r.slowest),
     };
   }
 

@@ -24,6 +24,18 @@ const REFRESH_MARGIN_SEC = 60;
 
 function storage(): Storage | null { try { return window.localStorage; } catch { return null; } }
 
+/** Something that wants to know how long each data request took (the speed report) */
+type RequestObserver = (name: string, ms: number, ok: boolean) => void;
+let observer: RequestObserver | null = null;
+export function observeRequests(fn: RequestObserver | null): void { observer = fn; }
+/** A short name for a request: rpc:<name> or query:<table>:<action>, never its content */
+function requestName(path: string, payload: unknown): string {
+  const rpc = path.match(/^\/rest\/v1\/rpc\/(.+)$/);
+  if (rpc) return `rpc:${decodeURIComponent(rpc[1])}`;
+  const p = (payload && typeof payload === 'object' ? payload : {}) as Row;
+  return `query:${String(p.table ?? '?')}:${String(p.action ?? 'select')}`;
+}
+
 export function createD1Client(apiUrl: string, fetcher: typeof fetch = (...a) => fetch(...a)) {
   const base = apiUrl.replace(/\/+$/, '');
   let session: D1Session | null = null;
@@ -174,12 +186,19 @@ export function createD1Client(apiUrl: string, fetcher: typeof fetch = (...a) =>
   };
 
   async function call<T>(path: string, payload: unknown): Promise<Result<T>> {
+    const started = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const done = (ok: boolean) => {
+      if (!observer) return;
+      try { observer(requestName(path, payload), (typeof performance !== 'undefined' ? performance.now() : Date.now()) - started, ok); } catch { /* never in the way */ }
+    };
     try {
       const r = await send(path, { method: 'POST', body: JSON.stringify(payload) });
+      done(r.status < 500);
       if (r.status >= 400) return { data: null as T, error: toError(r.status, r.body), status: r.status };
       const b = (r.body ?? {}) as { data?: T; count?: number | null };
       return { data: (b.data ?? null) as T, count: b.count ?? null, error: null, status: r.status };
     } catch (err) {
+      done(false);
       return { data: null as T, error: { message: err instanceof Error ? err.message : 'Failed to fetch' } };
     }
   }

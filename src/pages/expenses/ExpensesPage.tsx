@@ -90,7 +90,6 @@ export default function ExpensesPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [range, setRange] = useState({ from: startOfMonth(), to: today() });
   const [showForm, setShowForm] = useState(false);
 
@@ -132,58 +131,69 @@ export default function ExpensesPage() {
 
   useEffect(load, [load]);
 
+  /** Add or take away an amount from the category totals shown above the list */
+  const adjustSummary = (category: string, amount: number, entries: number) => setSummary((rows) => {
+    const found = rows.some((r) => r.category === category);
+    const next = found
+      ? rows.map((r) => (r.category === category ? { ...r, total: r.total + amount, entryCount: r.entryCount + entries } : r))
+      : [...rows, { category, total: amount, entryCount: entries, share: 0 }];
+    const all = next.filter((r) => r.entryCount > 0).reduce((sum, r) => sum + r.total, 0);
+    return next.filter((r) => r.entryCount > 0).map((r) => ({ ...r, share: all > 0 ? r.total / all : 0 }));
+  });
+
+  // Saves show at once: the expense is in the list and the form closes straight
+  // away while the server records it. If it fails, it comes back out, the form
+  // opens again with what was typed, and the message says why.
   const submit = async () => {
     if (!storeId) return;
     const amount = Number(form.amount);
-    // A waiting toast that becomes the outcome in place, so the merchant sees one
-    // message for the whole operation rather than nothing then a banner elsewhere.
-    const pending = toast.loading('Recording expense…', { description: form.description });
-    setSaving(true);
+    const typed = form;
+    const inRange = typed.spentOn >= range.from && typed.spentOn <= range.to;
+    const tempId = `pending-${Date.now()}`;
+    if (inRange) {
+      const supplier = suppliers.find((x) => x.id === typed.supplierId);
+      setExpenses((rows) => [{
+        id: tempId, description: typed.description, category: typed.category, amount, currency: 'NGN', spentOn: typed.spentOn,
+        paymentMethod: typed.paymentMethod, supplierId: typed.supplierId || null, supplierName: supplier?.name ?? null,
+        reference: null, recordedByEmail: null, createdAt: new Date().toISOString(),
+      }, ...rows]);
+      adjustSummary(typed.category, amount, 1);
+    }
+    setForm({ ...typed, description: '', amount: '', supplierId: '' });
+    setShowForm(false);
+    toast.success(`Recorded ${formatMoney(amount)}`, { description: typed.description });
     try {
       await ExpenseService.create({
         storeId,
-        description: form.description,
+        description: typed.description,
         amount,
-        category: form.category,
-        spentOn: form.spentOn,
-        paymentMethod: form.paymentMethod,
-        supplierId: form.supplierId || null,
+        category: typed.category,
+        spentOn: typed.spentOn,
+        paymentMethod: typed.paymentMethod,
+        supplierId: typed.supplierId || null,
       });
-      toast.update(pending, {
-        variant: 'success',
-        message: `Recorded ${formatMoney(amount)}`,
-        description: form.description,
-      });
-      setForm({ ...form, description: '', amount: '', supplierId: '' });
-      setShowForm(false);
       load();
     } catch (err) {
-      toast.update(pending, {
-        variant: 'error',
-        message: 'Could not record the expense',
-        description: errorDetail(err),
-      });
-    } finally {
-      setSaving(false);
+      if (inRange) { setExpenses((rows) => rows.filter((r) => r.id !== tempId)); adjustSummary(typed.category, -amount, -1); }
+      setForm(typed);
+      setShowForm(true);
+      toast.error('Expense not recorded', { description: errorDetail(err) });
     }
   };
 
   const remove = async (expense: Expense) => {
     if (!(await askConfirm({ title: 'Delete this expense?', consequence: `"${expense.description}" comes off your expenses and profit reports. This can't be undone.`, confirmLabel: 'Delete expense', danger: true }))) return;
-    const pending = toast.loading('Deleting expense…', { description: expense.description });
-    setSaving(true);
+    // gone from the list at once; back again if the server says no
+    setExpenses((rows) => rows.filter((r) => r.id !== expense.id));
+    adjustSummary(expense.category, -expense.amount, -1);
+    toast.success('Expense deleted', { description: expense.description });
     try {
       await ExpenseService.remove(expense.id);
-      toast.update(pending, { variant: 'success', message: 'Expense deleted' });
       load();
     } catch (err) {
-      toast.update(pending, {
-        variant: 'error',
-        message: 'Could not delete the expense',
-        description: errorDetail(err),
-      });
-    } finally {
-      setSaving(false);
+      setExpenses((rows) => [expense, ...rows].sort((x, y) => y.spentOn.localeCompare(x.spentOn) || y.createdAt.localeCompare(x.createdAt)));
+      adjustSummary(expense.category, expense.amount, 1);
+      toast.error('Expense not deleted', { description: errorDetail(err) });
     }
   };
 
@@ -307,7 +317,6 @@ export default function ExpensesPage() {
                 <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>Not now</Button>
                 <Button
                   type="submit"
-                  loading={saving}
                   disabled={!form.description.trim() || !form.amount || Number(form.amount) <= 0}
                 >
                   Save expense
@@ -420,7 +429,7 @@ export default function ExpensesPage() {
                           <p className="m-0 shrink-0 text-sm font-semibold tabular-nums text-ink">{formatMoney(expense.amount, expense.currency)}</p>
                           {canDelete && (
                             <button type="button" className="-mr-2 inline-flex size-10 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
-                              onClick={() => remove(expense)} disabled={saving} aria-label={`Delete ${expense.description}`} title="Delete">
+                              onClick={() => remove(expense)} disabled={expense.id.startsWith('pending-')} aria-label={`Delete ${expense.description}`} title="Delete">
                               <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
                             </button>
                           )}

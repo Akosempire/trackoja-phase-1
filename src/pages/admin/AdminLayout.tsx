@@ -3,7 +3,7 @@
 // sign-in, the platform-admin flag and two-step sign-in (TwoStepGate).
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { ArrowLeftIcon, BuildingIcon, HomeIcon, PlugIcon, SubscriptionIcon, SupportIcon, TrendIcon } from '../../components/icons';
+import { ArrowLeftIcon, BuildingIcon, HomeIcon, PlugIcon, SubscriptionIcon, SupportIcon, TrendIcon, PulseIcon } from '../../components/icons';
 import { TopBar, Crumb, circleButton } from '../../components/shell/TopBar';
 import { Rail, type RailItem } from '../../components/shell/Rail';
 import { AccountMenu } from '../../components/shell/AccountMenu';
@@ -19,6 +19,7 @@ export const ADMIN_AREAS: RailItem[] = [
   { to: '/admin', label: 'Overview', icon: HomeIcon, end: true },
   { to: '/admin/businesses', label: 'Businesses', icon: BuildingIcon },
   { to: '/admin/signups', label: 'Sign-ups', icon: TrendIcon },
+  { to: '/admin/speed', label: 'Speed', icon: PulseIcon },
   { to: '/admin/billing', label: 'Billing and plans', icon: SubscriptionIcon },
   { to: '/admin/support', label: 'Support', icon: SupportIcon },
   { to: '/admin/integrations', label: 'Integrations', icon: PlugIcon },

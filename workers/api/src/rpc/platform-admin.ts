@@ -10,11 +10,12 @@ import { settingsRpcs } from './platform-admin/settings';
 import { keyRpcs } from './platform-admin/keys';
 import { dashboardRpcs } from './platform-admin/dashboard';
 import { signupRpcs } from './platform-admin/signups';
+import { speedRpcs } from './platform-admin/speed';
 
 // The Worker wires these up: setKeysEncryptionKey(env.KEYS_ENCRYPTION_KEY) on
 // each request, and serverIntegrationKeys(env.DB) where it loads service keys.
 export { setKeysEncryptionKey, serverIntegrationKeys } from './platform-admin/keys';
 
 export const rpcs: Record<string, RpcHandler> = {
-  ...adminRpcs, ...developerRpcs, ...settingsRpcs, ...keyRpcs, ...dashboardRpcs, ...signupRpcs,
+  ...adminRpcs, ...developerRpcs, ...settingsRpcs, ...keyRpcs, ...dashboardRpcs, ...signupRpcs, ...speedRpcs,
 };
