@@ -122,6 +122,9 @@
   /* a detail or form page opened over another page, on the right */
   dialog.drawer.drawer-end:has(.route-drawer) { width: min(760px, 100vw); max-width: 100vw; margin: 0 0 0 auto; background: var(--color-panel); }
   dialog.drawer:has(.route-drawer) .drawer-panel { width: 100%; }
+  /* a task panel from the right (Export report) */
+  dialog.drawer.drawer-end:has(.side-sheet) { width: min(520px, 100vw); max-width: 100vw; margin: 0 0 0 auto; }
+  dialog.drawer:has(.side-sheet) .drawer-panel { width: 100%; }
   .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; color: var(--color-text-secondary); background: transparent; }
   .icon-button:hover { background: var(--color-hover); color: var(--color-text-strong); }
 

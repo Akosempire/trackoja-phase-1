@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog } from '../ui/Dialog';
+import { Drawer } from '../ui/Drawer';
+import { CloseIcon } from '../icons';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useToast } from '../ui/Toast';
@@ -24,7 +25,7 @@ const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-/** "Export report": choose the period, what goes in, and filters, then download an Excel file. */
+/** "Export report" side drawer: choose the period, what goes in, and filters, then download an Excel file. */
 export function ExportReportDialog({ open, onClose, storeId, storeName, canSeeCost, initialPeriod }: {
   open: boolean; onClose: () => void; storeId: string; storeName: string; canSeeCost: boolean; initialPeriod: ReportDateRangePreset;
 }) {
@@ -115,11 +116,18 @@ export function ExportReportDialog({ open, onClose, storeId, storeName, canSeeCo
   const label = 'mb-1.5 block text-[13px] font-medium text-ink-2';
 
   return (
-    <Dialog open={open} onClose={onClose} wide title="Export report" description="Choose the dates and what goes in. You get one Excel file with a sheet for each part."
-      footer={<>
-        <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button onClick={() => void download()} loading={busy} disabled={datesWrong || chosen.length === 0}>Download Excel file</Button>
-      </>}>
+    <Drawer open={open} onClose={onClose} label="Export report" side="end">
+      <div className="side-sheet flex h-full min-h-0 flex-col bg-surface">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="m-0 text-[17px] font-medium text-ink">Export report</h2>
+            <p className="m-0 mt-0.5 text-[13px] text-ink-3">Choose the dates and what goes in. You get one Excel file with a sheet for each part.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-2 hover:bg-hover hover:text-ink">
+            <CloseIcon width={18} height={18} />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
       <div className="flex flex-col gap-5">
         <div>
           <p className={label}>Dates</p>
@@ -173,6 +181,12 @@ export function ExportReportDialog({ open, onClose, storeId, storeName, canSeeCo
           {chosen.length === 0 && <p className="m-0 mt-2 text-[13px] text-danger" role="alert">Tick at least one part.</p>}
         </fieldset>
       </div>
-    </Dialog>
+        </div>
+        <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
+          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={() => void download()} loading={busy} disabled={datesWrong || chosen.length === 0}>Download Excel file</Button>
+        </div>
+      </div>
+    </Drawer>
   );
 }
