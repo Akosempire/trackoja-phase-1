@@ -26,6 +26,13 @@ import type {
 } from '../../types';
 import { errorMessage } from '../../utils/errors';
 import { paymentColour, paymentLabel } from '../../utils/payment-methods';
+import { ExpenseService } from '../../services/expense.service';
+import { RestockService, type SupplierBalance } from '../../services/restock.service';
+import { CustomerService } from '../../services/customer.service';
+import { ExportReportDialog } from '../../components/reports/ExportReportDialog';
+import { useStoreName } from '../../components/RemindButton';
+import { dateOnlyRange, storeWorth, totalOwedToSuppliers } from '../../utils/reportExport';
+import type { Customer } from '../../types';
 
 
 const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -55,6 +62,11 @@ export default function ReportsPage() {
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [inventoryValuation, setInventoryValuation] = useState<InventoryValuation | null>(null);
   const [customerBalances, setCustomerBalances] = useState<CustomerBalancesSummary | null>(null);
+  const [expenseTotal, setExpenseTotal] = useState<number | null>(null);
+  const [suppliers, setSuppliers] = useState<SupplierBalance[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [exportOpen, setExportOpen] = useState(false);
+  const storeName = useStoreName();
   const [loadingSales, setLoadingSales] = useState(true);
   const [loadingSnapshots, setLoadingSnapshots] = useState(true);
   const [salesError, setSalesError] = useState<string | null>(null);
@@ -65,6 +77,7 @@ export default function ReportsPage() {
   const itemPlural = lineItemPlural(experience.terminology.lineItem);
   const canRecordSale = !permissionsLoading && hasPermission('sales:create');
   const canAddProduct = !permissionsLoading && hasPermission('product:create');
+  const canSeeCost = !permissionsLoading && hasPermission('cost:view');
 
   const loadSales = useCallback(async () => {
     if (!storeId) {
@@ -79,6 +92,12 @@ export default function ReportsPage() {
     setGrossProfit(null);
     setPaymentBreakdown([]);
     setTopProducts([]);
+    setExpenseTotal(null);
+    const days = dateOnlyRange(range);
+    // expenses are their own question: if they don't load, the sales figures still stand
+    ExpenseService.summary(storeId, days.from, days.to)
+      .then((rows) => { if (request === salesRequest.current) setExpenseTotal(rows.reduce((sum, row) => sum + row.total, 0)); })
+      .catch(() => {});
     try {
       const [nextSummary, payments, products, profit] = await Promise.all([
         ReportService.getSalesSummary(storeId, range.from, range.to),
@@ -99,7 +118,7 @@ export default function ReportsPage() {
     } finally {
       if (request === salesRequest.current) setLoadingSales(false);
     }
-  }, [range.from, range.to, storeId]);
+  }, [range, storeId]);
 
   const loadSnapshots = useCallback(async () => {
     if (!storeId) {
@@ -113,13 +132,18 @@ export default function ReportsPage() {
     setInventoryValuation(null);
     setCustomerBalances(null);
     try {
-      const [inventory, customers] = await Promise.all([
+      const [inventory, balances, supplierList, customerList] = await Promise.all([
         ReportService.getInventoryValuation(storeId),
         ReportService.getCustomerBalancesSummary(storeId),
+        // the two lists only fill "Money owed"; the worth still shows if they fail
+        RestockService.suppliers(storeId, true).catch(() => []),
+        CustomerService.getCustomers(storeId).catch(() => []),
       ]);
       if (request !== snapshotRequest.current) return;
       setInventoryValuation(inventory);
-      setCustomerBalances(customers);
+      setCustomerBalances(balances);
+      setSuppliers(supplierList);
+      setCustomers(customerList);
     } catch (error) {
       if (request === snapshotRequest.current) setSnapshotError(errorMessage(error, 'load current business snapshots'));
     } finally {
@@ -147,11 +171,18 @@ export default function ReportsPage() {
   const paymentMix = [...paymentBreakdown].sort((a, b) => b.amount - a.amount);
   const topRevenue = topProducts.reduce((max, product) => Math.max(max, product.revenue), 0);
   const margin = summary && grossProfit !== null && summary.totalRevenue > 0 ? grossProfit / summary.totalRevenue : null;
-  const stockMargin = inventoryValuation ? inventoryValuation.totalRetailValue - inventoryValuation.totalCostValue : 0;
+  const suppliersOwed = suppliers.filter((s) => (s.owed ?? 0) > 0).sort((a, b) => (b.owed ?? 0) - (a.owed ?? 0));
+  const debtors = customers.filter((c) => c.balance > 0).sort((a, b) => b.balance - a.balance);
+  const worth = inventoryValuation && customerBalances ? storeWorth({
+    stockAtCost: inventoryValuation.totalCostValue, stockAtPrice: inventoryValuation.totalRetailValue,
+    owedToYou: customerBalances.totalReceivables, youOwe: totalOwedToSuppliers(suppliers),
+  }) : null;
+  const netProfit = grossProfit !== null && expenseTotal !== null ? grossProfit - expenseTotal : null;
 
   return (
     <Page>
-      <PageHeader title="Reports" subtitle="How your sales are going, and where things stand today" />
+      <PageHeader title="Reports" subtitle="How your sales are going, and where things stand today"
+        actions={storeId ? <button type="button" className={btn('outline')} onClick={() => setExportOpen(true)}>Export report</button> : undefined} />
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:mb-6">
         <SegmentedControl label="Reporting period" value={preset} options={REPORT_DATE_RANGE_PRESETS} onChange={setPreset} />
@@ -164,7 +195,7 @@ export default function ReportsPage() {
           <SectionState loading={loadingSales || businessLoading} error={salesError} onRetry={loadSales}>
             {summary && (
               <div className="flex flex-col gap-4">
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <div className="min-w-0 rounded-lg border border-line p-4 sm:p-5">
                     <p className="label-mono m-0">Total revenue</p>
                     <p className="m-0 mt-2 truncate text-[34px] font-normal leading-10 tracking-[-0.02em] tabular-nums text-ink">{formatMoney(summary.totalRevenue)}</p>
@@ -184,6 +215,15 @@ export default function ReportsPage() {
                       </div>
                     )}
                     <p className="m-0 mt-2 text-xs text-ink-3">Sales minus what the products cost you, before expenses.</p>
+                  </div>
+                  <div className="min-w-0 rounded-lg border border-line p-4 sm:col-span-2 sm:p-5 lg:col-span-1">
+                    <p className="label-mono m-0">Profit after expenses</p>
+                    <p className={cn('m-0 mt-2 truncate text-[34px] font-normal leading-10 tracking-[-0.02em] tabular-nums', netProfit === null ? 'text-ink-3' : netProfit < 0 ? 'text-danger' : 'text-ink')}>
+                      {netProfit === null ? 'Unavailable' : signedMoney(netProfit)}
+                    </p>
+                    <p className="m-0 mt-1 text-xs text-ink-3">
+                      {expenseTotal === null ? 'Expenses for this period didn\'t load.' : <>Profit on sales minus {formatMoney(expenseTotal)} in <Link to="/expenses">expenses</Link>.</>}
+                    </p>
                   </div>
                 </div>
                 <KpiGrid>
@@ -267,76 +307,65 @@ export default function ReportsPage() {
           </div>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-          <SectionState loading={loadingSnapshots || businessLoading} error={snapshotError} onRetry={loadSnapshots}>
-            <Card aria-labelledby="inventory-title">
-              <CardHead title={<span id="inventory-title">{`${experience.terminology.stock} valuation`}</span>} hint="Stock right now. The dates above don't change this." />
-              <SectionState
-                empty={inventoryValuation?.productCount === 0}
-                emptyTitle={`No ${itemPlural} are being tracked`}
-                emptyBody={`Add a ${experience.terminology.lineItem.toLowerCase()} and enable stock tracking to see its valuation here.`}
-                emptyActions={inventoryAction}
-              >
-                {inventoryValuation && (
-                  <>
-                    <dl className="m-0 space-y-3">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <dt className="text-[13px] text-ink-2">Retail value</dt>
-                          <dd className="m-0 text-base font-semibold tabular-nums text-ink">{formatMoney(inventoryValuation.totalRetailValue)}</dd>
-                        <dd className="m-0 mt-1.5 w-full" aria-hidden="true"><Meter value={inventoryValuation.totalRetailValue > 0 ? 100 : 0} /></dd>
-                      </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <dt className="text-[13px] text-ink-2">Cost value</dt>
-                          <dd className="m-0 text-base font-semibold tabular-nums text-ink">{formatMoney(inventoryValuation.totalCostValue)}</dd>
-                        <dd className="m-0 mt-1.5 w-full" aria-hidden="true"><Meter value={percent(inventoryValuation.totalCostValue, inventoryValuation.totalRetailValue)} tone="bg-ink-3" /></dd>
-                      </div>
-                    </dl>
-                    <p className="m-0 mt-3 text-xs text-ink-3">
-                      {stockMargin >= 0
-                        ? `${formatMoney(stockMargin)} potential profit if everything sells at today's prices.`
-                        : `Stock is priced ${formatMoney(Math.abs(stockMargin))} below cost.`}
-                    </p>
-                    <div className="mt-4 grid grid-cols-3 divide-x divide-line rounded-lg border border-line py-3">
-                      <div className="min-w-0 px-3.5">
-                        <p className="label-mono m-0 truncate">{itemTitle} tracked</p>
-                        <p className="m-0 mt-1 text-[17px] font-medium tabular-nums text-ink">{formatNumber(inventoryValuation.productCount)}</p>
-                      </div>
-                      <div className="min-w-0 px-3.5">
-                        <p className="label-mono m-0 truncate">Total quantity</p>
-                        <p className="m-0 mt-1 text-[17px] font-medium tabular-nums text-ink">{formatNumber(inventoryValuation.totalStockQty)}</p>
-                      </div>
-                      <div className="min-w-0 px-3.5">
-                        <p className="label-mono m-0 truncate">Low stock</p>
-                        <p className={cn('m-0 mt-1 text-[17px] font-medium tabular-nums', inventoryValuation.lowStockCount > 0 ? 'text-warn-ink' : 'text-ink')}>{formatNumber(inventoryValuation.lowStockCount)}</p>
-                      </div>
+        <SectionState loading={loadingSnapshots || businessLoading} error={snapshotError} onRetry={loadSnapshots}>
+          <div className="grid gap-4 lg:grid-cols-5 lg:gap-6">
+            <Card className="lg:col-span-3" aria-labelledby="worth-title">
+              <CardHead title={<span id="worth-title">What your store is worth</span>} hint="As things stand right now. The dates above don't change this." />
+              {inventoryValuation && worth && (
+                <>
+                  {canSeeCost && (
+                    <div className="mb-4 rounded-lg border border-line p-4 sm:p-5">
+                      <p className="label-mono m-0">Store worth</p>
+                      <p className={cn('m-0 mt-2 truncate text-[34px] font-normal leading-10 tracking-[-0.02em] tabular-nums', worth.worth < 0 ? 'text-danger' : 'text-ink')}>{signedMoney(worth.worth)}</p>
+                      <p className="m-0 mt-1 text-xs text-ink-3">Stock at cost, plus what customers owe you, minus what you owe suppliers. Cash and bank money aren't counted.</p>
                     </div>
-                  </>
-                )}
-              </SectionState>
-            </Card>
-
-            <Card aria-labelledby="balances-title">
-              <CardHead title={<span id="balances-title">{`${experience.terminology.customer} balances`}</span>} hint="Balances right now. The dates above don't change this." />
-              {customerBalances && (
-                <dl className="m-0 divide-y divide-line">
-                  <div className="flex items-baseline justify-between gap-3 pb-3">
-                    <dt className="text-[13px] text-ink-2">Owed to you</dt>
-                    <dd className={cn('m-0 text-xl font-semibold tabular-nums', customerBalances.totalReceivables > 0 ? 'text-warn-ink' : 'text-ink')}>{formatMoney(customerBalances.totalReceivables)}</dd>
+                  )}
+                  <dl className="m-0 divide-y divide-line">
+                    {canSeeCost && <WorthRow label="Stock at cost price" hint="What you paid for the stock you have" value={formatMoney(worth.stockAtCost)} />}
+                    <WorthRow label="Stock at selling price" hint="What it brings in if it all sells at today's prices" value={formatMoney(worth.stockAtPrice)} />
+                    {canSeeCost && <WorthRow label="Profit waiting in stock" hint={worth.profitInStock >= 0 ? 'Selling price minus cost, on everything in stock' : 'Stock is priced below what it cost'} value={signedMoney(worth.profitInStock)} danger={worth.profitInStock < 0} />}
+                    <WorthRow label="Customers owe you" hint={`${formatNumber(customerBalances?.customersWithBalance ?? 0)} ${experience.terminology.customer.toLowerCase()}${customerBalances?.customersWithBalance === 1 ? '' : 's'} with unpaid credit`} value={`+${formatMoney(worth.owedToYou)}`} />
+                    <WorthRow label="You owe suppliers" hint={`${formatNumber(suppliersOwed.length)} supplier${suppliersOwed.length === 1 ? '' : 's'} not fully paid`} value={`−${formatMoney(worth.youOwe)}`} />
+                  </dl>
+                  <div className="mt-4 grid grid-cols-3 divide-x divide-line rounded-lg border border-line py-3">
+                    <div className="min-w-0 px-3.5">
+                      <p className="label-mono m-0 truncate">{itemTitle} tracked</p>
+                      <p className="m-0 mt-1 text-[17px] font-medium tabular-nums text-ink">{formatNumber(inventoryValuation.productCount)}</p>
+                    </div>
+                    <div className="min-w-0 px-3.5">
+                      <p className="label-mono m-0 truncate">Total quantity</p>
+                      <p className="m-0 mt-1 text-[17px] font-medium tabular-nums text-ink">{formatNumber(inventoryValuation.totalStockQty)}</p>
+                    </div>
+                    <div className="min-w-0 px-3.5">
+                      <p className="label-mono m-0 truncate">Low stock</p>
+                      <p className={cn('m-0 mt-1 text-[17px] font-medium tabular-nums', inventoryValuation.lowStockCount > 0 ? 'text-warn-ink' : 'text-ink')}>{formatNumber(inventoryValuation.lowStockCount)}</p>
+                    </div>
                   </div>
-                  <div className="flex items-baseline justify-between gap-3 py-3">
-                    <dt className="text-[13px] text-ink-2">{`${experience.terminology.customer}s with a balance`}</dt>
-                    <dd className="m-0 text-sm font-semibold tabular-nums text-ink">{formatNumber(customerBalances.customersWithBalance)}</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-3 pt-3">
-                    <dt className="text-[13px] text-ink-2">Loyalty points not used yet</dt>
-                    <dd className="m-0 text-sm font-semibold tabular-nums text-ink">{formatNumber(customerBalances.totalLoyaltyPoints)}</dd>
-                  </div>
-                </dl>
+                  {inventoryValuation.productCount === 0 && inventoryAction && (
+                    <p className="m-0 mt-3 text-[13px] text-ink-3">No {itemPlural} have stock tracking on yet. {inventoryAction}</p>
+                  )}
+                </>
               )}
             </Card>
-          </SectionState>
-        </div>
+
+            <Card className="lg:col-span-2" aria-labelledby="owed-title">
+              <CardHead title={<span id="owed-title">Money owed</span>} hint="Biggest amounts first" />
+              <OwedList title="Who owes you" empty="Nobody owes you." to="/customers?show=owing" linkLabel="See all"
+                rows={debtors.slice(0, 5).map((c) => ({ id: c.id, name: c.name, amount: c.balance, to: `/customers/${c.id}` }))} />
+              <div className="mt-5">
+                <OwedList title="Suppliers you owe" empty="You don't owe any supplier." to="/inventory/suppliers" linkLabel="See all"
+                  rows={suppliersOwed.slice(0, 5).map((s) => ({ id: s.id, name: s.name, amount: s.owed ?? 0, to: `/inventory/suppliers/${s.id}` }))} />
+              </div>
+              <p className="m-0 mt-4 text-xs text-ink-3">Loyalty points not used yet: {formatNumber(customerBalances?.totalLoyaltyPoints ?? 0)}</p>
+            </Card>
+          </div>
+        </SectionState>
       </div>
+
+      {storeId && (
+        <ExportReportDialog open={exportOpen} onClose={() => setExportOpen(false)} storeId={storeId} storeName={storeName}
+          canSeeCost={canSeeCost} initialPeriod={preset} />
+      )}
     </Page>
   );
 }
@@ -344,4 +373,44 @@ export default function ReportsPage() {
 /** Two-up on phones (the odd last tile spans the row), one row on wide screens. */
 function KpiGrid({ children }: { children: React.ReactNode }) {
   return <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">{children}</div>;
+}
+
+/** −₦5,000 rather than ₦-5,000 */
+const signedMoney = (value: number) => (value < 0 ? `−${formatMoney(-value)}` : formatMoney(value));
+
+function WorthRow({ label, hint, value, danger }: { label: string; hint: string; value: string; danger?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-3 first:pt-0 last:pb-0">
+      <dt className="min-w-0">
+        <span className="block text-sm text-ink">{label}</span>
+        <span className="block text-xs text-ink-3">{hint}</span>
+      </dt>
+      <dd className={cn('m-0 shrink-0 text-base font-medium tabular-nums', danger ? 'text-danger' : 'text-ink')}>{value}</dd>
+    </div>
+  );
+}
+
+function OwedList({ title, rows, empty, to, linkLabel }: { title: string; rows: { id: string; name: string; amount: number; to: string }[]; empty: string; to: string; linkLabel: string }) {
+  return (
+    <section>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h3 className="label-mono m-0">{title}</h3>
+        {rows.length > 0 && <Link className="text-[13px]" to={to}>{linkLabel}</Link>}
+      </div>
+      {rows.length === 0 ? (
+        <p className="m-0 text-[13px] text-ink-3">{empty}</p>
+      ) : (
+        <ul className="m-0 list-none divide-y divide-line rounded-lg border border-line p-0">
+          {rows.map((row) => (
+            <li key={row.id}>
+              <Link to={row.to} className="flex items-center justify-between gap-3 px-3 py-2.5 text-inherit no-underline hover:bg-subtle">
+                <span className="min-w-0 truncate text-sm text-ink">{row.name}</span>
+                <span className="shrink-0 text-sm font-medium tabular-nums text-ink">{formatMoney(row.amount)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
