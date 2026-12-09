@@ -127,7 +127,7 @@ export default function CustomerFormPage() {
       <form className="flex flex-col gap-4 lg:gap-6" onSubmit={handleSubmit}>
         <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0 lg:gap-6">
           <Card aria-labelledby="customer-contact-title">
-            <div className="mb-4">
+            <div className="card-head mb-4">
               <h2 id="customer-contact-title" className="m-0 text-[14px] font-medium text-ink">Contact</h2>
             </div>
             <FormField id="customer-name" label="Name" value={name} onChange={setName} required placeholder="e.g. Mrs Bisi Adeyemi" autoComplete="off" />

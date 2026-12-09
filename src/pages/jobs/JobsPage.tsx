@@ -245,7 +245,7 @@ export default function JobsPage() {
           }}
         >
           <Card className="border-brand-line">
-            <div className="mb-4">
+            <div className="card-head mb-4">
               <h2 id="job-form-title" className="m-0 text-[14px] font-medium text-ink">Create a job</h2>
               <p className="m-0 mt-0.5 text-[13px] text-ink-3">Who it is for, what you agreed, and their measurements.</p>
             </div>
@@ -309,7 +309,7 @@ export default function JobsPage() {
             </div>
 
             {/* Measurements are copied onto the job, so later edits cannot rewrite them. */}
-            <fieldset className="m-0 mb-1 min-w-0 rounded-lg border-0 bg-subtle p-4 pb-0">
+            <fieldset className="m-0 mb-1 min-w-0 rounded-lg border border-line p-4 pb-0">
               <legend className="float-left mb-3 w-full p-0 text-[13px] font-semibold text-ink">Measurements (inches)</legend>
               <div className="clear-left grid grid-cols-2 gap-x-3 sm:grid-cols-4">
                 {MEASUREMENT_FIELDS.map((field) => (

@@ -92,11 +92,14 @@ export default function MorePage() {
         </Group>
 
         <Group label="Help and account">
-          <Link to="/support" className={row}>
-            <span className={iconBox}><SupportIcon width={16} height={16} /></span>
-            <span className="min-w-0 flex-1 font-medium">Help and support</span>
-            <ChevronRightIcon width={16} height={16} className="shrink-0 text-ink-3" />
-          </Link>
+          {/* Support is usually in the lists above; only show it here when it isn't */}
+          {!allItems.some((item) => item.to === '/support') && (
+            <Link to="/support" className={row}>
+              <span className={iconBox}><SupportIcon width={16} height={16} /></span>
+              <span className="min-w-0 flex-1 font-medium">Help and support</span>
+              <ChevronRightIcon width={16} height={16} className="shrink-0 text-ink-3" />
+            </Link>
+          )}
           <button type="button" className={`${row} border-0 bg-transparent font-medium`} onClick={startTour}>
             <span className={iconBox}><ChevronRightIcon width={16} height={16} /></span>
             <span className="min-w-0 flex-1">Take the tour</span>

@@ -1472,7 +1472,7 @@ export default function CheckoutPage() {
                         <input className={cn(inputClass, 'h-11')} value={reference} onChange={(e) => setReference(e.target.value)} />
                       </label>
                     )}
-                    {!split && method === 'credit' && <p className="m-0 mt-3 rounded-lg bg-subtle px-3 py-2 text-[13px] text-ink-2">{formatMoney(total)} goes on {selectedCustomer?.name}'s account.</p>}
+                    {!split && method === 'credit' && <p className="m-0 mt-3 rounded-lg border border-line px-3 py-2 text-[13px] text-ink-2">{formatMoney(total)} goes on {selectedCustomer?.name}'s account.</p>}
                     {!split && method === 'moniepoint_pos' && (
                       <label className="mt-3 flex flex-col gap-1 text-[13px] font-medium text-ink-2">Terminal
                         <select className={cn(inputClass, 'h-11')} value={posTerminalId} disabled={posSaleLocked} onChange={(e) => setPosTerminalId(e.target.value)}>

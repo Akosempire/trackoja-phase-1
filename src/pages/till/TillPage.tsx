@@ -128,7 +128,7 @@ function OpenTill({ till, onChange, onClosed, toast }: {
               <dt className="text-ink-2">{label}</dt><dd className="m-0 tabular-nums text-ink">{sign}{formatMoney(value as number)}</dd>
             </div>
           ))}
-          <div className="flex justify-between bg-subtle px-4 py-3 font-semibold sm:px-5">
+          <div className="flex justify-between px-4 py-3 font-semibold sm:px-5">
             <dt className="text-ink">Expected in drawer</dt><dd className="m-0 tabular-nums text-ink">{formatMoney(till.expectedCash)}</dd>
           </div>
         </dl>
@@ -140,7 +140,7 @@ function OpenTill({ till, onChange, onClosed, toast }: {
             {till.movements.map((m, i) => (
               <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
                 <span className="min-w-0 truncate text-ink">{m.reason} <span className="text-ink-3">· {m.by}</span></span>
-                <span className={cn('shrink-0 tabular-nums font-medium', m.kind === 'in' ? 'text-success-ink' : 'text-ink')}>{m.kind === 'in' ? '+' : '−'}{formatMoney(m.amount)}</span>
+                <span className={cn('shrink-0 tabular-nums font-medium', 'text-ink')}>{m.kind === 'in' ? '+' : '−'}{formatMoney(m.amount)}</span>
               </li>
             ))}
           </ul>

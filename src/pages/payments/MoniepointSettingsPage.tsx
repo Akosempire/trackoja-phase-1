@@ -134,7 +134,7 @@ export default function MoniepointSettingsPage() {
       <div className={cn('grid gap-4 lg:gap-6', sideForms && 'lg:grid-cols-[minmax(0,1fr)_360px]')}>
         <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
           <Card aria-labelledby="connection-title">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="card-head mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 id="connection-title" className="m-0 text-[14px] font-medium text-ink">Connection</h2>
               <div className="flex flex-wrap gap-1.5" aria-hidden="true">
                 <Pill tone={statusTone}>{statusText}</Pill>

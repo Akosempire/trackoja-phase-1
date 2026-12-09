@@ -251,7 +251,7 @@ export default function StockLotsPage() {
               aria-labelledby="receive-stock-title"
             >
               <Card className="lg:sticky lg:top-6">
-                <div className="mb-4">
+                <div className="card-head mb-4">
                   <h2 id="receive-stock-title" className="m-0 text-[14px] font-medium text-ink">Receive stock</h2>
                   <p className="m-0 mt-0.5 text-[13px] text-ink-3">Record what just arrived.</p>
                 </div>
@@ -395,7 +395,7 @@ export default function StockLotsPage() {
                       </div>
 
                       {writingOff === lot.id && (
-                        <div className="mt-3 rounded-lg border border-line bg-subtle p-4">
+                        <div className="mt-3 rounded-lg border border-line p-4">
                           <p className="m-0 mb-3 text-[13px] text-ink-2">
                             Writing off removes the remaining {lot.qtyAvailable} {lot.unitOfMeasure} from stock. This cannot be undone.
                           </p>

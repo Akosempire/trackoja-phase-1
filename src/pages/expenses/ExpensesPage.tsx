@@ -275,7 +275,7 @@ export default function ExpensesPage() {
             }}
           >
             <Card className="border-brand-line">
-              <div className="mb-4">
+              <div className="card-head mb-4">
                 <h2 id="expense-form-title" className="m-0 text-[14px] font-medium text-ink">Record an expense</h2>
                 <p className="m-0 mt-0.5 text-[13px] text-ink-3">Money that left the business: stock, rent, fuel, salaries.</p>
               </div>
@@ -363,7 +363,7 @@ export default function ExpensesPage() {
         <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
           {summary.length > 0 && (
             <Card className="min-w-0 self-start lg:col-start-3 lg:row-start-1" aria-labelledby="where-title">
-              <div className="mb-4">
+              <div className="card-head mb-4">
                 <h2 id="where-title" className="m-0 text-[14px] font-medium text-ink">Where it went</h2>
                 <p className="m-0 mt-0.5 text-[13px] text-ink-3">Expense categories for the selected period</p>
               </div>

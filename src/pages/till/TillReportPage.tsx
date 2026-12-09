@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { StateBlock } from '../../components/ui/StateBlock';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Card, Page, btn, cn } from '../../components/kit';
 import { StoreService } from '../../services/store.service';
 import { TillService, type TillNumbers } from '../../services/till.service';
@@ -55,9 +56,8 @@ export default function TillReportPage() {
       )}
       <div className="no-print mb-6 flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={print}>Print</Button>
-        <select aria-label="Paper size" className="h-10 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink" value={paper} onChange={(e) => setPaper(e.target.value as Paper)}>
-          <option value="80mm">80 mm roll</option><option value="58mm">58 mm roll</option><option value="a4">A4</option>
-        </select>
+        <SegmentedControl label="Paper size" value={paper} onChange={setPaper}
+          options={[{ value: '80mm', label: '80 mm' }, { value: '58mm', label: '58 mm' }, { value: 'a4', label: 'A4' }]} />
         <Link className={btn('ghost')} to="/till/history">Till history</Link>
         <Link className={btn('ghost')} to="/till">Till</Link>
       </div>

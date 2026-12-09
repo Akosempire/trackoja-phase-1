@@ -7,7 +7,9 @@ interface BackDestination { to: string; label: string; /** a page in the side me
 /** Pages in the side menu. On phones they sit under the More tab. */
 const MENU_PAGES = new Set([
   '/sales', '/sales/history', '/customers', '/inventory/restock', '/billing', '/devices', '/expenses', '/jobs', '/payments',
-  '/pharmacy/expiry', '/reports', '/settings', '/staff', '/support', '/kitchen', '/activity', '/till',
+  '/pharmacy/expiry', '/reports', '/settings', '/staff', '/support', '/kitchen', '/activity', '/till', '/till/history',
+  // Restock tabs: the tab row is the way between them
+  '/inventory/receive', '/inventory/suppliers', '/inventory/count', '/inventory/transfers', '/inventory/low-stock',
 ]);
 
 function destination(pathname: string): BackDestination | null {
@@ -25,9 +27,6 @@ function destination(pathname: string): BackDestination | null {
     return { to: '/inventory/products', label: 'Back to products' };
   }
 
-  if (['/inventory/receive', '/inventory/suppliers', '/inventory/count', '/inventory/transfers', '/inventory/low-stock'].includes(pathname)) {
-    return { to: '/inventory/restock', label: 'Back to restock' };
-  }
   const restockChild = pathname.match(/^\/inventory\/(suppliers|transfers|purchases)\/[^/]+$/);
   if (restockChild) {
     const parent = restockChild[1] === 'purchases' ? '/inventory/suppliers?tab=deliveries' : `/inventory/${restockChild[1]}`;

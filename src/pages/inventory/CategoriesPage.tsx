@@ -189,7 +189,7 @@ export default function CategoriesPage() {
                       className={cn('flex items-center gap-3 px-4 py-3 sm:px-5', editingId === category.id && 'bg-brand-soft/50')}>
                       <span aria-hidden="true"
                         className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold',
-                          parent ? 'bg-tray text-ink-3' : 'bg-brand-soft text-brand-ink')}>
+                          parent ? 'bg-tray text-ink-3' : 'bg-tray text-ink-2')}>
                         {category.name.charAt(0).toUpperCase()}
                       </span>
                       <div className="min-w-0 flex-1">

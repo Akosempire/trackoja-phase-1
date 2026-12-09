@@ -88,7 +88,7 @@ export default function LabelsPage() {
       <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6">
         <div className="flex flex-col gap-4">
           <Card>
-            <h2 className="m-0 mb-3 text-[14px] font-medium text-ink">Label size</h2>
+            <h2 className="card-head mb-4 text-[14px] font-medium text-ink">Label size</h2>
             <div className="grid grid-cols-3 gap-2" role="group" aria-label="Label size">
               {(Object.keys(SIZES) as Size[]).map((k) => (
                 <button key={k} type="button" aria-pressed={size === k} onClick={() => setSize(k)}
@@ -98,8 +98,8 @@ export default function LabelsPage() {
             <label className="mt-3 flex items-center gap-2 text-sm text-ink-2"><input type="checkbox" checked={showPrice} onChange={(e) => setShowPrice(e.target.checked)} /> Show the price</label>
           </Card>
           <Card padded={false} className="overflow-hidden">
-            <h2 className="m-0 px-4 pb-2 pt-4 text-[14px] font-medium text-ink">How many of each</h2>
-            <ul className="m-0 list-none divide-y divide-line p-0">
+            <h2 className="m-0 px-4 py-3.5 text-[14px] font-medium text-ink sm:px-5">How many of each</h2>
+            <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
               {lines.map((l) => (
                 <li key={l.key} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="min-w-0 flex-1">

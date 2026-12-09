@@ -215,7 +215,7 @@ export default function StockAdjustmentPage() {
               )}
 
               {selectedProduct && (
-                <div className="mb-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-lg bg-tray px-4 py-3" aria-live="polite">
+                <div className="mb-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-lg border border-line px-4 py-3" aria-live="polite">
                   <div className="min-w-0">
                     <p className="label-mono m-0">Current stock</p>
                     <p className="m-0 mt-0.5 truncate text-lg font-semibold tabular-nums text-ink">{stockQuantity(before, unit)}</p>

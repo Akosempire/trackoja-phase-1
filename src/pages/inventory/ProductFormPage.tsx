@@ -395,9 +395,9 @@ export default function ProductFormPage() {
               </div>
             </div>
             {canSeeCost && price > 0 && (
-              <div className={cn('mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm', profit >= 0 ? 'bg-success-soft text-success-ink' : 'bg-danger-soft text-danger')} role="status">
-                <span>{profit >= 0 ? 'You make' : 'You lose'} <strong className="tabular-nums">{formatMoney(Math.abs(profit))}</strong> on each {one}</span>
-                {marginPct !== null && <span className="font-semibold tabular-nums">{marginPct}% margin</span>}
+              <div className={cn('mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm', profit >= 0 ? 'border border-line text-ink-2' : 'bg-danger-soft text-danger')} role="status">
+                <span>{profit >= 0 ? 'You make' : 'You lose'} <strong className="tabular-nums text-ink">{formatMoney(Math.abs(profit))}</strong> on each {one}</span>
+                {marginPct !== null && <span className="font-semibold tabular-nums text-ink">{marginPct}% margin</span>}
               </div>
             )}
 
@@ -531,7 +531,7 @@ export default function ProductFormPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tray px-3 py-2.5 text-sm">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2.5 text-sm">
                     <span>In stock now: <strong className="tabular-nums">{quantityOf(Number(stockQty) || 0, unit)}</strong>{packOn && size > 1 && splitStock(Number(stockQty) || 0, shape) ? <span className="text-ink-3"> ({splitStock(Number(stockQty) || 0, shape)})</span> : null}</span>
                     {productId && <Link className="text-[13px] font-semibold text-brand" to={`/inventory/stock?productId=${productId}`}>Change stock</Link>}
                   </div>

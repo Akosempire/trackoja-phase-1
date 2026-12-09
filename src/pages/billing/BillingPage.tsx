@@ -363,7 +363,7 @@ export default function BillingPage() {
             </Button>}
           </div>
 
-          <section className="border-t border-line bg-subtle/60 p-5" aria-labelledby="plan-includes-title">
+          <section className="border-t border-line p-5" aria-labelledby="plan-includes-title">
             <h2 id="plan-includes-title" className="m-0 mb-4 text-[14px] font-medium text-ink">What your plan includes</h2>
             {entitlement ? (
               <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">

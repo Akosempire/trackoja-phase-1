@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { StateBlock } from '../../components/ui/StateBlock';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Avatar, Card, CardHead, Page, Stat, btn, cn, inputClass } from '../../components/kit';
 import { RemindButton, useStoreName } from '../../components/RemindButton';
 import type { Customer, CustomerCreditTransaction, CustomerLoyaltyTransaction } from '../../types';
@@ -168,7 +169,7 @@ export default function CustomerDetailPage() {
       </section>
 
       {customer.notes && (
-        <p className="m-0 mb-4 rounded-lg bg-tray px-4 py-3 text-[13px] text-ink-2 lg:mb-6"><span className="font-semibold text-ink">Note: </span>{customer.notes}</p>
+        <p className="m-0 mb-4 rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-ink-2 lg:mb-6"><span className="font-semibold text-ink">Note: </span>{customer.notes}</p>
       )}
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
@@ -193,18 +194,8 @@ export default function CustomerDetailPage() {
             <Card className="order-3 lg:order-none" aria-labelledby="adjust-loyalty-title">
               <CardHead title={<span id="adjust-loyalty-title">Change loyalty points</span>} />
               <div className="mb-4">
-                <label className={label} htmlFor="loyalty-type">
-                  Type
-                </label>
-                <select
-                  id="loyalty-type"
-                  className={inputClass}
-                  value={loyaltyType}
-                  onChange={(e) => setLoyaltyType(e.target.value as 'redeem' | 'adjustment')}
-                >
-                  <option value="redeem">Redeem points</option>
-                  <option value="adjustment">Add or take away</option>
-                </select>
+                <SegmentedControl label="Change type" value={loyaltyType} onChange={setLoyaltyType}
+                  options={[{ value: 'redeem', label: 'Redeem points' }, { value: 'adjustment', label: 'Add or take away' }]} />
               </div>
               <FormField
                 id="loyalty-points"
@@ -238,7 +229,7 @@ export default function CustomerDetailPage() {
                       <p className="m-0 mt-0.5 truncate text-xs text-ink-3">{when(t.createdAt)}{t.notes ? ` · ${t.notes}` : ''}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className={cn('m-0 text-sm font-semibold tabular-nums', t.amount >= 0 ? 'text-warn-ink' : 'text-success-ink')}>
+                      <p className={cn('m-0 text-sm font-semibold tabular-nums', 'text-ink')}>
                         {t.amount >= 0 ? '+' : '−'}{formatMoney(Math.abs(t.amount))}
                       </p>
                       <p className="m-0 mt-0.5 text-xs tabular-nums text-ink-3">{t.balanceAfter < 0 ? `You owe them ${formatMoney(-t.balanceAfter)}` : `Balance ${formatMoney(t.balanceAfter)}`}</p>
@@ -263,7 +254,7 @@ export default function CustomerDetailPage() {
                       <p className="m-0 text-sm font-medium text-ink">{LOYALTY_LABELS[t.type] ?? t.type}</p>
                       <p className="m-0 mt-0.5 truncate text-xs text-ink-3">{when(t.createdAt)}{t.notes ? ` · ${t.notes}` : ''}</p>
                     </div>
-                    <p className={cn('m-0 shrink-0 text-sm font-semibold tabular-nums', t.points >= 0 ? 'text-success-ink' : 'text-ink-2')}>
+                    <p className={cn('m-0 shrink-0 text-sm font-semibold tabular-nums', t.points >= 0 ? 'text-ink' : 'text-ink-2')}>
                       {t.points >= 0 ? '+' : ''}
                       {t.points} pts
                     </p>

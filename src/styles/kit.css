@@ -21,6 +21,10 @@
   /* Card titles sit in a header strip with a hairline under it (the reference's panel head) */
   .p-5 > .card-head:first-child { margin: -20px -20px 16px; padding: 14px 20px; border-bottom: 1px solid var(--color-border); }
   .p-5 > .card-head:first-child + * { margin-top: 0; }
+  /* Card pads p-4, sm:p-5 */
+  .p-4 > .card-head:first-child { margin: -16px -16px 16px; padding: 14px 16px; border-bottom: 1px solid var(--color-border); }
+  .p-4 > .card-head:first-child + * { margin-top: 0; }
+  @media (min-width: 640px) { .sm\:p-5 > .card-head:first-child { margin: -20px -20px 16px; padding: 14px 20px; } }
   /* the same strip when a card pads its title with its own wrapper (px-4 pt-4, sm:px-5) */
   .px-4.pt-4 > .card-head:first-child { margin: -16px -16px 16px; padding: 14px 16px; border-bottom: 1px solid var(--color-border); }
   @media (min-width: 640px) {

@@ -45,9 +45,11 @@ export function BankDetailsCard({ storeId, canUpdate }: { storeId: string; canUp
 
   return (
     <Card aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="m-0 text-[14px] font-medium text-ink">Bank account for customer payments</h2>
-      <p className="m-0 mt-0.5 text-[13px] text-ink-3">Added to WhatsApp reminders and to receipts that still have something to pay, so customers can pay you by transfer.</p>
-      <form className="mt-4 grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); if (!problem && dirty) void save(); }}>
+      <div className="card-head mb-4">
+        <h2 id={`${id}-title`} className="m-0 text-[14px] font-medium text-ink">Bank account for customer payments</h2>
+        <p className="m-0 mt-0.5 text-[13px] text-ink-3">Added to WhatsApp reminders and to receipts that still have something to pay, so customers can pay you by transfer.</p>
+      </div>
+      <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); if (!problem && dirty) void save(); }}>
         <label className="block"><span className="label-mono">Bank</span>
           <input className={cn(inputClass, 'mt-1.5 h-11')} list={`${id}-banks`} autoComplete="off" placeholder="GTBank" value={form.name} disabled={!canUpdate || saving} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <datalist id={`${id}-banks`}>{BANKS.map((b) => <option key={b} value={b} />)}</datalist>
