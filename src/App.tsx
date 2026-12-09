@@ -100,6 +100,7 @@ const AdminBilling = lazyPage('./pages/admin/AdminBilling');
 const AdminSupport = lazyPage('./pages/admin/AdminSupport');
 const AdminSignups = lazyPage('./pages/admin/AdminSignups');
 const AdminSpeed = lazyPage('./pages/admin/AdminSpeed');
+const CustomerScreenPage = lazyPage('./pages/sales/CustomerScreenPage');
 const AdminPlan = lazyPage('./pages/admin/AdminPlan');
 const AdminIntegrations = lazyPage('./pages/admin/AdminIntegrations');
 
@@ -163,6 +164,8 @@ export default function App() {
       <Route path="/auth/continue" element={<AuthEntryRedirect />} />
 
       {/* Public legal pages linked from the landing page footer */}
+      {/* the second screen facing customers: shows only what the till on this device sends */}
+      <Route path="/customer-screen" element={<CustomerScreenPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />
       {/* The sample sell screen, linked from the landing page */}

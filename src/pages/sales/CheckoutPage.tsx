@@ -51,6 +51,7 @@ import { VariantService } from '../../services/variant.service';
 import { VariantPicker } from '../../components/VariantPicker';
 import { variantLabel } from '../../utils/variants';
 import { payToOf, receiptMessage, whatsappLink } from '../../utils/whatsapp';
+import { customerDisplaySender, openCustomerScreen, type DisplayState } from '../../utils/customerDisplay';
 import type { ActingCashier } from '../../services/cashier.service';
 import type { OverrideAction, OverrideApproval } from '../../services/override.service';
 import { ManagerPinDialog } from '../../components/register/ManagerPinDialog';
@@ -351,6 +352,24 @@ export default function CheckoutPage() {
   const discountLimit = settings?.discountLimitPercent ?? null;
   const discountPct = subtotal > 0 ? (discount / subtotal) * 100 : 0;
   const discountNeedsApproval = cashierSession && discountLimit != null && discountPct > discountLimit + 1e-9 && !(discountApproval && discountApproval.amount >= discount);
+
+  // ---- the customer screen (a second screen facing the customer) ----
+  // only names, quantities, line totals, the total and how to pay; never costs or stock
+  const displayState = useMemo<DisplayState>(() => {
+    const storeName = store?.name ?? 'Store';
+    if (done) return { kind: 'paid', store: storeName, total: done.total, change: done.change };
+    if (cart.length === 0) return { kind: 'idle', store: storeName };
+    return {
+      kind: 'cart', store: storeName, subtotal, discount, tax: taxTotal, total, method: split ? 'split' : method,
+      payTo: method === 'transfer' && !split ? payToOf(settings) : null,
+      lines: cart.map((l) => ({ name: l.name, quantity: l.quantity, unit: l.unit, total: round2(l.quantity * l.unitPrice) })),
+    };
+  }, [done, cart, store?.name, subtotal, discount, taxTotal, total, method, split, settings]);
+  const displayRef = useRef(displayState);
+  displayRef.current = displayState;
+  const displaySender = useRef<ReturnType<typeof customerDisplaySender> | null>(null);
+  useEffect(() => { displaySender.current = customerDisplaySender(() => displayRef.current); return () => displaySender.current?.close(); }, []);
+  useEffect(() => { displaySender.current?.send(displayState); }, [displayState]);
 
   // single cash: the amount handed over starts at the exact total and follows it until typed over
   useEffect(() => {
@@ -928,6 +947,10 @@ export default function CheckoutPage() {
               <button role="menuitem" type="button" className="flex min-h-11 w-full items-center px-4 text-left text-sm text-ink hover:bg-hover" onClick={() => { setMenuOpen(false); setHelpOpen(true); }}>Keyboard shortcuts</button>
               {canPin && <button role="menuitem" type="button" className="flex min-h-11 w-full items-center px-4 text-left text-sm text-ink hover:bg-hover" onClick={() => { setEditFavs((on) => !on); setMenuOpen(false); }}>{editFavs ? 'Done choosing favourites' : 'Choose favourites'}</button>}
               <button role="menuitem" type="button" className="flex min-h-11 w-full items-center px-4 text-left text-sm text-ink hover:bg-hover" onClick={() => { const v = view === 'list' ? 'grid' : 'list'; setView(v); writePref(VIEW_KEY, v); setMenuOpen(false); }}>Show products as {view === 'list' ? 'tiles' : 'a list'}</button>
+              <button role="menuitem" type="button" className="flex min-h-11 w-full items-center px-4 text-left text-sm text-ink hover:bg-hover max-[899px]:hidden"
+                onClick={async () => { setMenuOpen(false); if (!(await openCustomerScreen())) toast.error('Customer screen blocked', { description: 'Allow pop-ups for TrackOja in your browser, then try again.' }); }}>
+                Open customer screen
+              </button>
               {isManagerRole && !acting && storeId && (
                 <button role="menuitemcheckbox" aria-checked={settings?.autoPrintReceipt ?? false} type="button" className="flex min-h-11 w-full items-center justify-between px-4 text-left text-sm text-ink hover:bg-hover"
                   onClick={async () => { const on = !(settings?.autoPrintReceipt ?? false); try { await StoreService.setAutoPrintReceipt(storeId, on); setSettings((s) => (s ? { ...s, autoPrintReceipt: on } : s)); toast.success(on ? 'Receipts print after each sale' : 'Auto-print is off'); } catch (x) { toast.error('Not saved', { description: errorDetail(x) }); } }}>
