@@ -62,9 +62,9 @@ export default function RestockHubPage() {
       </div>
       {money && (
         <Card padded={false} className="mt-4 overflow-hidden lg:mt-6">
-          <div className="px-4 pt-4 sm:px-5"><CardHead title="Recent deliveries" action={<Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/inventory/suppliers?tab=deliveries">All deliveries</Link>} /></div>
+          <div className="px-4 pt-4 sm:px-5 [&>.card-head]:mb-0"><CardHead title="Recent deliveries" action={<Link className="tap text-[13px] font-semibold text-brand-ink no-underline" to="/inventory/suppliers?tab=deliveries">All deliveries</Link>} /></div>
           {s && s.recent.length ? (
-            <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
+            <ul className="m-0 list-none divide-y divide-line p-0">
               {s.recent.map((p) => (
                 <li key={p.id}>
                   <Link to={`/inventory/purchases/${p.id}`} className="flex items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-subtle sm:px-5">
@@ -80,7 +80,7 @@ export default function RestockHubPage() {
                 </li>
               ))}
             </ul>
-          ) : <p className="m-0 border-t border-line px-4 py-6 text-sm text-ink-3 sm:px-5">No deliveries yet. Use Receive stock when goods arrive.</p>}
+          ) : <p className="m-0 px-4 py-6 text-sm text-ink-3 sm:px-5">No deliveries yet. Use Receive stock when goods arrive.</p>}
         </Card>
       )}
     </Page>

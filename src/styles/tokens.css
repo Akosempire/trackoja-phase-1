@@ -40,7 +40,8 @@
   --color-chart-pending: var(--color-warning);
   --color-chart-failed: var(--color-danger);
   /* payment methods: one fixed colour each, so Cash is always the same colour */
-  --color-pay-transfer: #1570ef; --color-pay-cash: #0e9384; --color-pay-pos: #7a5af8; --color-pay-card: #dd2590; --color-pay-other: #98a2b3;
+  /* payment methods: shades of the one accent (rule 2), named in a legend next to them; others grey */
+  --color-pay-transfer: var(--color-accent); --color-pay-cash: color-mix(in srgb, var(--color-accent) 62%, var(--color-surface)); --color-pay-pos: color-mix(in srgb, var(--color-accent) 38%, var(--color-surface)); --color-pay-card: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)); --color-pay-other: var(--color-border-control);
   --color-tooltip-bg: #15171c;
   --color-tooltip-text: #fff;
   --shadow-card-interactive: 0 0 0 1px var(--color-border-control);
@@ -110,7 +111,7 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-pay-transfer: #6f8cff; --color-pay-cash: #4fc995; --color-pay-pos: #c792ea; --color-pay-card: #f670c7; --color-pay-other: #60646e;
+  --color-pay-transfer: var(--color-accent); --color-pay-cash: color-mix(in srgb, var(--color-accent) 62%, var(--color-surface)); --color-pay-pos: color-mix(in srgb, var(--color-accent) 38%, var(--color-surface)); --color-pay-card: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface)); --color-pay-other: var(--color-border-control);
   --color-accent: #5a5fe8; --color-accent-hover: #4d52d6; --color-accent-dark: #9aa6ff;
   --color-accent-soft: #1d1f3d; --color-accent-line: #33377a; --color-accent-ink: #9aa6ff;
   --color-page: #111215; --color-surface: #17181d; --color-raised: #17181d;

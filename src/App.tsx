@@ -208,6 +208,7 @@ export default function App() {
           <Route path="/sales/:saleId" element={<ReceiptPage />} />
           <Route path="/customers" element={<CustomersListPage />} />
           <Route path="/customers/new" element={<CustomerFormPage />} />
+          {/* "Who owes you" is now a tab on Customers */}
           <Route path="/customers/owing" element={<WhoOwesPage />} />
           <Route path="/customers/:customerId" element={<CustomerDetailPage />} />
           <Route path="/customers/:customerId/edit" element={<CustomerFormPage />} />

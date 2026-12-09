@@ -175,12 +175,12 @@ export default function ReportsPage() {
                       <p className="label-mono m-0">Estimated profit</p>
                       {margin !== null && <p className="m-0 text-xs font-medium tabular-nums text-ink-2">{Math.round(margin * 100)}% margin</p>}
                     </div>
-                    <p className={cn('m-0 mt-2 truncate text-[34px] font-normal leading-10 tracking-[-0.02em] tabular-nums', grossProfit === null ? 'text-ink-3' : grossProfit < 0 ? 'text-danger' : 'text-success-ink')}>
+                    <p className={cn('m-0 mt-2 truncate text-[34px] font-normal leading-10 tracking-[-0.02em] tabular-nums', grossProfit === null ? 'text-ink-3' : grossProfit < 0 ? 'text-danger' : 'text-ink')}>
                       {grossProfit === null ? 'Unavailable' : formatMoney(grossProfit)}
                     </p>
                     {margin !== null && (
                       <div className="mt-2">
-                        <Meter value={Math.max(0, margin * 100)} tone={margin < 0 ? 'bg-danger' : 'bg-success'} label={`Profit is ${Math.round(margin * 100)}% of revenue`} />
+                        <Meter value={Math.max(0, margin * 100)} tone={margin < 0 ? 'bg-danger' : 'bg-brand'} label={`Profit is ${Math.round(margin * 100)}% of revenue`} />
                       </div>
                     )}
                     <p className="m-0 mt-2 text-xs text-ink-3">Sales minus what the products cost you, before expenses.</p>

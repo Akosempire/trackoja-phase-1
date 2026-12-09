@@ -2,6 +2,9 @@ import { readScreen, saveScreen } from '../../utils/screenCache';
 import { formatMoney } from '../../utils/format';
 import { useEffect, useState } from 'react';
 import { Link, useRefreshOnDrawerClose } from '../../routes/nav';
+import { useSearchParams } from 'react-router-dom';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { RemindButton, useStoreName } from '../../components/RemindButton';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useBusinessContext } from '../../contexts/BusinessContext';
@@ -27,6 +30,11 @@ export default function CustomersListPage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
+  // "Owes you" is a view of this list (it used to be its own page, /customers/owing)
+  const [params, setParams] = useSearchParams();
+  const show: 'all' | 'owing' = params.get('show') === 'owing' ? 'owing' : 'all';
+  const setShow = (v: 'all' | 'owing') => { const next = new URLSearchParams(params); if (v === 'owing') next.set('show', 'owing'); else next.delete('show'); setParams(next, { replace: true }); };
+  const storeName = useStoreName();
 
   const canCreate = hasPermission('customer:create');
 
@@ -64,7 +72,6 @@ export default function CustomersListPage() {
         title={title}
         subtitle={loading ? `Loading ${customersLabel}…` : error ? `${title} unavailable` : `${customers.length} ${customerLabel}${customers.length === 1 ? '' : 's'}`}
         actions={<>
-          <Link className={btn('outline')} to="/customers/owing">Who owes you</Link>
           {canCreate && <Link className={btn('primary')} to="/customers/new">Add {customerLabel}</Link>}
         </>}
       />
@@ -80,20 +87,43 @@ export default function CustomersListPage() {
         </section>
       )}
 
-      <div className="relative mb-4">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <SegmentedControl label="Show" value={show} onChange={setShow}
+          options={[{ value: 'all', label: 'All' }, { value: 'owing', label: owing.length ? `Owes you · ${owing.length}` : 'Owes you' }]} />
+      <div className="relative min-w-0 flex-1">
         <SearchIcon width={17} height={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
         <input type="search" className={cn(inputClass, 'pl-9')} aria-label={`Search ${customersLabel}`}
           placeholder="Search by name, phone, or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </div>
       </div>
 
       <SectionState
         loading={loading}
         error={error}
         onRetry={() => setLoadAttempt((attempt) => attempt + 1)}
-        empty={customers.length === 0}
-        emptyTitle={search ? `No matching ${customersLabel}` : `No ${customersLabel} yet`}
-        emptyBody={search ? 'Try a different name, phone number, or email.' : `Add a ${customerLabel} to track purchases, balances, and loyalty.`}
+        empty={show === 'owing' ? owing.length === 0 : customers.length === 0}
+        emptyTitle={show === 'owing' ? (search ? `No matching ${customersLabel} owe you` : 'Nobody owes you') : search ? `No matching ${customersLabel}` : `No ${customersLabel} yet`}
+        emptyBody={show === 'owing' ? 'Credit sales that aren\'t paid yet show here.' : search ? 'Try a different name, phone number, or email.' : `Add a ${customerLabel} to track purchases, balances, and loyalty.`}
       >
+        {show === 'owing' ? (
+          <Card padded={false} className="overflow-hidden">
+            <ul className="m-0 list-none divide-y divide-line p-0">
+              {[...owing].sort((a, b) => b.balance - a.balance).map((c) => (
+                <li key={c.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+                  <Link to={`/customers/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 text-inherit no-underline">
+                    <Avatar name={c.name} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
+                      <span className="block truncate text-xs text-ink-3">{c.phone || 'No phone number'}</span>
+                    </span>
+                    <span className="ml-auto text-right text-sm font-semibold tabular-nums text-warn-ink">{formatMoney(c.balance)}<span className="sr-only"> owed</span></span>
+                  </Link>
+                  {c.phone ? <RemindButton customer={c} storeName={storeName} size="sm" className="self-end sm:self-auto" /> : <span className="self-end text-xs text-ink-3 sm:self-auto">Add a phone number to remind</span>}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : (
         <Card padded={false} className="overflow-hidden">
           <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 border-b border-line bg-subtle px-5 py-2.5 text-xs font-semibold uppercase tracking-[.06em] text-ink-3 md:grid" aria-hidden="true">
             <span>{customerLabel}</span><span>Contact</span><span className="text-right">Loyalty</span><span className="text-right">Owes you</span>
@@ -136,6 +166,7 @@ export default function CustomersListPage() {
             })}
           </ul>
         </Card>
+        )}
       </SectionState>
     </Page>
   );

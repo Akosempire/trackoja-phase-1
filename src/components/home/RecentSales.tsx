@@ -29,7 +29,7 @@ export function RecentSales({ sales }: { sales: Sale[] }) {
                     <span className="block truncate text-sm text-ink">{name}</span>
                     <span className="block truncate text-xs text-ink-3">{s.saleNumber} · {when(s.createdAt)}</span>
                   </span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-success">{formatMoney(s.total)}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">{formatMoney(s.total)}</span>
                 </Link>
               </li>
             );

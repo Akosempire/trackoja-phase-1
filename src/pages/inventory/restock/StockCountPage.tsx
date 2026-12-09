@@ -118,12 +118,12 @@ export default function StockCountPage() {
             ) : <p className="m-0 text-sm text-ink-3">Ask a manager to start a count.</p>}
           </Card>
           <Card padded={false} className="overflow-hidden">
-            <div className="px-4 pt-4 sm:px-5"><CardHead title="Past counts" /></div>
+            <div className="px-4 pt-4 sm:px-5 [&>.card-head]:mb-0"><CardHead title="Past counts" /></div>
             {past.length ? (
-              <ul className="m-0 list-none divide-y divide-line border-t border-line p-0">
+              <ul className="m-0 list-none divide-y divide-line p-0">
                 {past.map((c) => <li key={c.id} className="flex items-center justify-between px-4 py-2.5 text-sm sm:px-5"><span>{c.scopeLabel}<span className="block text-xs text-ink-3">{formatDate(c.finishedAt ?? c.startedAt)}</span></span><Pill tone={c.status === 'applied' ? 'success' : 'neutral'}>{c.status === 'applied' ? 'Applied' : 'Cancelled'}</Pill></li>)}
               </ul>
-            ) : <p className="m-0 border-t border-line px-4 py-4 text-sm text-ink-3 sm:px-5">None yet.</p>}
+            ) : <p className="m-0 px-4 py-4 text-sm text-ink-3 sm:px-5">None yet.</p>}
           </Card>
         </div>
       ) : (

@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useRefreshOnDrawerClose } from '../../routes/nav';
 import { useBusinessContext } from '../../contexts/BusinessContext';
@@ -8,7 +10,7 @@ import { SaleService } from '../../services/sale.service';
 import { Button } from '../../components/ui/Button';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { SectionState, StateBlock } from '../../components/ui/StateBlock';
-import { StatusBadge, statusLabel } from '../../components/ui/StatusBadge';
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHead, Page, PageHeader, Pill, btn, cn, inputClass } from '../../components/kit';
 import { DownloadIcon, SearchIcon } from '../../components/icons';
@@ -16,6 +18,14 @@ import { formatDateTime, formatMoney } from '../../utils/format';
 import { MerchantPaymentService, type MerchantAttempt } from '../../services/merchantPayment.service';
 import type { PendingSalePayment, RecentRefund } from '../../types';
 import { errorMessage, errorDetail } from '../../utils/errors';
+
+/** The status tabs and which payment states each one shows */
+type StatusTab = 'all' | 'check' | 'paid' | 'failed';
+const STATUS_TABS: Record<Exclude<StatusTab, 'all'>, string[]> = {
+  check: ['sending', 'pending', 'unresolved', 'reconciliation_required'],
+  paid: ['successful'],
+  failed: ['failed', 'cancelled'],
+};
 
 export default function PaymentsPage() {
   const { profile } = useAuth();
@@ -32,14 +42,10 @@ export default function PaymentsPage() {
   const [actingId, setActingId] = useState<string | null>(null);
   const [attempts, setAttempts] = useState<MerchantAttempt[]>([]);
   const [attemptSearch, setAttemptSearch] = useState('');
-  const [attemptStatus, setAttemptStatus] = useState('all');
-  const [attemptMethod, setAttemptMethod] = useState('all');
-  const [attemptDateFrom, setAttemptDateFrom] = useState('');
-  const [attemptDateTo, setAttemptDateTo] = useState('');
-  const [attemptTerminal, setAttemptTerminal] = useState('all');
-  const [attemptCashier, setAttemptCashier] = useState('all');
-  const [attemptMinAmount, setAttemptMinAmount] = useState('');
-  const [attemptMaxAmount, setAttemptMaxAmount] = useState('');
+  // one row of tabs instead of a status dropdown and a panel of filters; search covers the rest
+  const [params, setParams] = useSearchParams();
+  const attemptStatus: StatusTab = (['check', 'paid', 'failed'] as const).find((t) => t === params.get('show')) ?? 'all';
+  const setAttemptStatus = (v: StatusTab) => { const next = new URLSearchParams(params); if (v === 'all') next.delete('show'); else next.set('show', v); setParams(next, { replace: true }); };
   const [attemptError, setAttemptError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -105,14 +111,7 @@ export default function PaymentsPage() {
   };
 
   const filteredAttempts = attempts.filter((attempt) => {
-    if (attemptStatus !== 'all' && attempt.status !== attemptStatus) return false;
-    if (attemptMethod !== 'all' && (attempt.actualPaymentMethod ?? attempt.paymentMethod) !== attemptMethod) return false;
-    if (attemptTerminal !== 'all' && attempt.terminalId !== attemptTerminal) return false;
-    if (attemptCashier !== 'all' && attempt.initiatedBy !== attemptCashier) return false;
-    if (attemptMinAmount && attempt.expectedAmount < Number(attemptMinAmount)) return false;
-    if (attemptMaxAmount && attempt.expectedAmount > Number(attemptMaxAmount)) return false;
-    if (attemptDateFrom && new Date(attempt.initiatedAt) < new Date(`${attemptDateFrom}T00:00:00`)) return false;
-    if (attemptDateTo && new Date(attempt.initiatedAt) >= new Date(new Date(`${attemptDateTo}T00:00:00`).getTime() + 86400000)) return false;
+    if (attemptStatus !== 'all' && !STATUS_TABS[attemptStatus].includes(attempt.status)) return false;
     const query = attemptSearch.trim().toLowerCase();
     return !query || [attempt.merchantReference, attempt.providerReference, attempt.terminalLastFour,
       attempt.saleId, attempt.saleNumber, attempt.customerName, attempt.initiatorName,
@@ -141,11 +140,10 @@ export default function PaymentsPage() {
 
   if (permsLoading) return <PageLoader />;
 
-  const label = 'mb-1.5 block text-[13px] font-medium text-ink-2';
   const reviewable = ['sending', 'pending', 'unresolved', 'reconciliation_required'];
   const needsReconciliation = attempts.filter((attempt) => ['unresolved', 'reconciliation_required'].includes(attempt.status)).length;
   const methodLabel = (method: string) => method === 'any' ? 'Card or transfer' : method.replaceAll('_', ' ').replace(/^\w/, (c) => c.toUpperCase());
-  const activeFilters = [attemptMethod !== 'all', attemptTerminal !== 'all', attemptCashier !== 'all', attemptMinAmount, attemptMaxAmount, attemptDateFrom, attemptDateTo].filter(Boolean).length;
+  const toCheck = attempts.filter((a) => STATUS_TABS.check.includes(a.status)).length;
   const cols = 'md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)_120px]';
 
   return (
@@ -155,7 +153,6 @@ export default function PaymentsPage() {
         subtitle="POS payment requests, payments to check, and refunds"
         actions={<>
           <Link className={btn('outline')} to="/settings/payments/moniepoint">POS settings</Link>
-          {canReview && <Link className={btn('outline')} to="/payments/reconciliation">POS payments to check</Link>}
         </>}
       />
 
@@ -170,7 +167,7 @@ export default function PaymentsPage() {
                 </p>
                 <p className="m-0 mt-1 text-xs">Use Check status below. If Moniepoint shows the customer paid but the sale is still waiting, contact support with both payment references.</p>
               </div>
-              <Link className={cn(btn('outline', 'sm'), 'shrink-0 self-start sm:self-center')} to="/payments/reconciliation">Review</Link>
+              <Button variant="outline" className="btn-sm shrink-0 self-start sm:self-center" onClick={() => { setAttemptStatus('check'); document.getElementById('pos-transactions-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>Review</Button>
             </section>
           )}
 
@@ -190,58 +187,10 @@ export default function PaymentsPage() {
                       placeholder="Search reference, terminal, or sale" value={attemptSearch} onChange={(event) => setAttemptSearch(event.target.value)} />
                   </div>
                 </div>
-                <div className="sm:w-56">
-                  <label className="sr-only" htmlFor="payment-status">Status</label>
-                  <select id="payment-status" className={inputClass} value={attemptStatus}
-                    onChange={(event) => setAttemptStatus(event.target.value)}>
-                    <option value="all">All statuses</option>
-                    {['pending', 'unresolved', 'reconciliation_required', 'successful', 'failed', 'cancelled'].map((status) =>
-                      <option key={status} value={status}>{statusLabel(status)}</option>)}
-                  </select>
-                </div>
               </div>
               <div className="mt-3">
-                <details className="group">
-                  <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md text-[13px] font-semibold text-brand-ink [&::-webkit-details-marker]:hidden">
-                    <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" className="transition-transform group-open:rotate-90"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                    {activeFilters ? `More payment filters (${activeFilters} on)` : 'More payment filters'}
-                  </summary>
-                  <div className="mt-2 grid gap-x-4 gap-y-3 rounded-lg border border-line p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
-                    <div><label className={label} htmlFor="payment-date-from">From</label>
-                      <input id="payment-date-from" className={inputClass} type="date" value={attemptDateFrom}
-                        onChange={(event) => setAttemptDateFrom(event.target.value)} /></div>
-                    <div><label className={label} htmlFor="payment-date-to">To</label>
-                      <input id="payment-date-to" className={inputClass} type="date" value={attemptDateTo}
-                        onChange={(event) => setAttemptDateTo(event.target.value)} /></div>
-                    <div><label className={label} htmlFor="payment-method">Method</label>
-                      <select id="payment-method" className={inputClass} value={attemptMethod}
-                        onChange={(event) => setAttemptMethod(event.target.value)}>
-                        <option value="all">All methods</option><option value="any">Card or transfer</option>
-                        <option value="card">Card</option><option value="transfer">Transfer</option>
-                      </select></div>
-                    <div><label className={label} htmlFor="payment-terminal">Terminal</label>
-                      <select id="payment-terminal" className={inputClass} value={attemptTerminal}
-                        onChange={(event) => setAttemptTerminal(event.target.value)}>
-                        <option value="all">All terminals</option>
-                        {Array.from(new Map(attempts.map((attempt) => [attempt.terminalId, attempt.terminalLastFour])).entries())
-                          .map(([id, lastFour]) => <option key={id} value={id}>••••{lastFour}</option>)}
-                      </select></div>
-                    {canReview && <div><label className={label} htmlFor="payment-cashier">Cashier</label>
-                      <select id="payment-cashier" className={inputClass} value={attemptCashier}
-                        onChange={(event) => setAttemptCashier(event.target.value)}>
-                        <option value="all">All cashiers</option>
-                        {Array.from(new Map(attempts.map((attempt) => [attempt.initiatedBy,
-                          attempt.initiatorName ?? `Staff ${attempt.initiatedBy.slice(0, 8)}`])).entries())
-                          .map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                      </select></div>}
-                    <div><label className={label} htmlFor="payment-min-amount">Minimum amount (₦)</label>
-                      <input id="payment-min-amount" className={inputClass} type="number" min="0" value={attemptMinAmount}
-                        onChange={(event) => setAttemptMinAmount(event.target.value)} /></div>
-                    <div><label className={label} htmlFor="payment-max-amount">Maximum amount (₦)</label>
-                      <input id="payment-max-amount" className={inputClass} type="number" min="0" value={attemptMaxAmount}
-                        onChange={(event) => setAttemptMaxAmount(event.target.value)} /></div>
-                  </div>
-                </details>
+                <SegmentedControl label="Status" value={attemptStatus} onChange={setAttemptStatus}
+                  options={[{ value: 'all', label: 'All' }, { value: 'check', label: toCheck ? `To check · ${toCheck}` : 'To check' }, { value: 'paid', label: 'Paid' }, { value: 'failed', label: 'Failed' }]} />
               </div>
             </div>
 

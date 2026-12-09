@@ -340,7 +340,8 @@ export default function DashboardPage() {
   const nowHour = new Date().getHours();
   const hourlyToday = byHour(timesToday);
   const hourlyYesterday = byHour(timesYesterday);
-  const topTotal = summary?.totalRevenue ?? 0;
+  // bars are measured against the best seller, so they compare the products with each other
+  const topTotal = Math.max(0, ...(topProducts ?? []).slice(0, 3).map((p) => p.revenue));
 
   return (
     <Page className="dash home lg:pt-6!">

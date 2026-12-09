@@ -2,13 +2,18 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Link, useCameFrom } from '../routes/nav';
 import { ArrowLeftIcon } from './icons';
 
-interface BackDestination { to: string; label: string }
+interface BackDestination { to: string; label: string; /** a page in the side menu: on computers the menu is the way back */ topLevel?: boolean }
+
+/** Pages in the side menu. On phones they sit under the More tab. */
+const MENU_PAGES = new Set([
+  '/sales', '/sales/history', '/customers', '/inventory/restock', '/billing', '/devices', '/expenses', '/jobs', '/payments',
+  '/pharmacy/expiry', '/reports', '/settings', '/staff', '/support', '/kitchen', '/activity', '/till',
+]);
 
 function destination(pathname: string): BackDestination | null {
-  if (pathname === '/more') return { to: '/dashboard', label: 'Back to dashboard' };
-  if (['/inventory/products', '/sales', '/customers'].includes(pathname)) {
-    return { to: '/dashboard', label: 'Back to dashboard' };
-  }
+  // tabs on phones and in the side menu on computers: no back link anywhere
+  if (pathname === '/more' || pathname === '/inventory/products' || pathname === '/dashboard') return null;
+  if (MENU_PAGES.has(pathname)) return { to: '/more', label: 'Back to more', topLevel: true };
 
   if (pathname === '/inventory/products/new' || pathname === '/inventory/products/bulk-import') {
     return { to: '/inventory/products', label: 'Back to products' };
@@ -23,16 +28,13 @@ function destination(pathname: string): BackDestination | null {
   if (['/inventory/receive', '/inventory/suppliers', '/inventory/count', '/inventory/transfers', '/inventory/low-stock'].includes(pathname)) {
     return { to: '/inventory/restock', label: 'Back to restock' };
   }
-  if (pathname === '/inventory/restock') return { to: '/more', label: 'Back to more' };
   const restockChild = pathname.match(/^\/inventory\/(suppliers|transfers|purchases)\/[^/]+$/);
   if (restockChild) {
     const parent = restockChild[1] === 'purchases' ? '/inventory/suppliers?tab=deliveries' : `/inventory/${restockChild[1]}`;
     return { to: parent, label: restockChild[1] === 'transfers' ? 'Back to transfers' : restockChild[1] === 'suppliers' ? 'Back to suppliers' : 'Back to deliveries' };
   }
 
-  if (pathname === '/sales/history' || pathname === '/sales/checkout') {
-    return { to: '/sales', label: 'Back to sales' };
-  }
+  if (pathname === '/sales/checkout') return { to: '/sales/history', label: 'Back to sales history' };
   if (/^\/sales\/[^/]+$/.test(pathname)) {
     return { to: '/sales/history', label: 'Back to sales history' };
   }
@@ -42,12 +44,6 @@ function destination(pathname: string): BackDestination | null {
   if (customerEdit) return { to: `/customers/${customerEdit[1]}`, label: 'Back to customer' };
   if (/^\/customers\/[^/]+$/.test(pathname)) return { to: '/customers', label: 'Back to customers' };
   if (/^\/devices\/[^/]+$/.test(pathname)) return { to: '/devices', label: 'Back to devices' };
-
-  const moreRoutes = new Set([
-    '/billing', '/devices', '/expenses', '/jobs', '/payments', '/pharmacy/expiry',
-    '/reports', '/settings', '/staff', '/support', '/kitchen',
-  ]);
-  if (moreRoutes.has(pathname)) return { to: '/more', label: 'Back to more' };
 
   return null;
 }
@@ -79,9 +75,12 @@ export function RouteBackBar() {
   const cameFrom = useCameFrom();
   const parent = destination(pathname);
   const fromName = cameFrom ? pageName(cameFrom) : null;
-  const back = cameFrom && cameFrom.split(/[?#]/)[0] !== pathname
-    ? { to: cameFrom, label: fromName ? `Back to ${fromName}` : 'Back', step: true }
-    : parent ? { ...parent, step: false } : null;
+  // a menu page always goes back to More (phones only); other pages step back to where you came from
+  const back = parent?.topLevel
+    ? { ...parent, step: false }
+    : cameFrom && cameFrom.split(/[?#]/)[0] !== pathname
+      ? { to: cameFrom, label: fromName ? `Back to ${fromName}` : 'Back', step: true }
+      : parent ? { ...parent, step: false } : null;
   if (!back || !parent) return null;
   const wide = pathname === '/sales/checkout';
   // Form-width screens (receipt, product and customer forms) align the link to their narrower column.
@@ -90,7 +89,7 @@ export function RouteBackBar() {
     || pathname === '/customers/new' || /^\/customers\/[^/]+\/edit$/.test(pathname);
 
   return (
-    <nav className={`tl-back mx-auto w-full px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6 ${wide ? 'max-w-[1440px]' : productForm ? 'max-w-[1040px]' : narrow ? 'max-w-[760px]' : 'max-w-[1120px]'}`} aria-label="Back navigation">
+    <nav className={`tl-back mx-auto w-full px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6 ${parent.topLevel ? 'lg:hidden ' : ''}${wide ? 'max-w-[1440px]' : productForm ? 'max-w-[1040px]' : narrow ? 'max-w-[760px]' : 'max-w-[1120px]'}`} aria-label="Back navigation">
       <Link className="tl-back-link tap inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 no-underline hover:text-ink" to={back.to}
         onClick={(e) => { if (back.step && !e.metaKey && !e.ctrlKey) { e.preventDefault(); navigate(-1); } }}>
         <ArrowLeftIcon width={16} height={16} />

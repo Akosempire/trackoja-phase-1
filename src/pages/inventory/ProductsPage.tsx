@@ -163,10 +163,6 @@ export default function ProductsPage() {
               );
             })}
           </div>
-          <label className="sr-only" htmlFor="low-stock-only">
-            <input id="low-stock-only" type="checkbox" checked={lowStockOnly} onChange={(e) => setLowStockOnly(e.target.checked)} />
-            Low stock only
-          </label>
         </div>
       </div>
 

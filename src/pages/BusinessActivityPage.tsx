@@ -27,7 +27,7 @@ export default function BusinessActivityPage() {
     return () => { active = false; };
   }, [key, profile?.currentStoreId, types, loading]);
   return (
-    <Page width="form">
+    <Page>
       <PageHeader title="Business activity" subtitle="The last 100 things that happened in this store." />
       {loading || result?.key !== key ? <PageLoader /> : result.logs === null ? (
         <Card>

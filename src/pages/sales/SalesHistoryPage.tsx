@@ -1,3 +1,4 @@
+import { SalesAttention } from '../../components/sales/SalesAttention';
 import { readScreen, saveScreen } from '../../utils/screenCache';
 import { useWorkspaceState } from '../../hooks/useWorkspaceState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -133,6 +134,9 @@ export default function SalesHistoryPage() {
         subtitle={loading ? 'Loading records…' : error ? 'Records unavailable' : `${sales.length} ${recordPlural}`}
         actions={canCheckout && <Link className={btn('primary')} to="/sales/checkout">{recordSaleAction(category)}</Link>}
       />
+
+      {/* what needs attention (refused or unsent offline sales, payments to check); empty on a normal day */}
+      {storeId && <SalesAttention storeId={storeId} canVerifyPayments={hasPermission('sales:refund')} />}
 
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
         <div className="relative min-w-0 flex-1">

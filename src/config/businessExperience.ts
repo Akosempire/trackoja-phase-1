@@ -269,7 +269,7 @@ const RAW_EXPERIENCES: Record<BusinessCategory, BusinessExperience> = {
     defaultModules: ['inventory', 'sales', 'customers', 'restaurant', 'kitchen'],
     nav: [
       OVERVIEW(),
-      live('orders', 'Orders', '/sales', 'sales', 'sales:create'),
+      live('orders', 'Orders', '/sales/history', 'sales', 'sales:create'),
       live('menu', 'Menu', '/inventory/products', 'products', 'inventory:view'),
       live('preparation', 'Preparation', '/kitchen', 'kitchen', 'sales:view'),
       live('stock', 'Stock', '/inventory/stock', 'products', 'inventory:view'),

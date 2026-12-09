@@ -1,5 +1,7 @@
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { useWorkspaceState } from '../../hooks/useWorkspaceState';
 import { readScreen, saveScreen } from '../../utils/screenCache';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBusinessContext } from '../../contexts/BusinessContext';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -14,7 +16,7 @@ import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { StateBlock } from '../../components/ui/StateBlock';
-import { Card, Empty, Page, PageHeader, Stat, cn, inputClass } from '../../components/kit';
+import { Card, CardHead, Empty, Page, PageHeader, Stat, cn, inputClass } from '../../components/kit';
 import { useToast } from '../../components/ui/Toast';
 import { getBusinessExperience } from '../../config/businessExperience';
 import { formatMoney } from '../../utils/format';
@@ -29,6 +31,20 @@ function startOfMonth(): string {
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+/** The same periods as Reports; expenses use whole days (spent_on), so no times */
+type Period = 'today' | 'last7' | 'last30' | 'thisMonth';
+const PERIODS: { value: Period; label: string }[] = [
+  { value: 'today', label: 'Today' }, { value: 'last7', label: 'Last 7 days' }, { value: 'last30', label: 'Last 30 days' }, { value: 'thisMonth', label: 'This month' },
+];
+function periodDates(period: Period): { from: string; to: string } {
+  const to = today();
+  if (period === 'thisMonth') return { from: startOfMonth(), to };
+  if (period === 'today') return { from: to, to };
+  const d = new Date(`${to}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - (period === 'last7' ? 6 : 29));
+  return { from: d.toISOString().slice(0, 10), to };
 }
 
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ');
@@ -90,7 +106,8 @@ export default function ExpensesPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [range, setRange] = useState({ from: startOfMonth(), to: today() });
+  const [period, setPeriod] = useWorkspaceState<Period>('expenses-period', 'thisMonth');
+  const range = useMemo(() => periodDates(period), [period]);
   const [showForm, setShowForm] = useState(false);
 
   const [form, setForm] = useState({
@@ -200,8 +217,7 @@ export default function ExpensesPage() {
   if (loading || permsLoading) return <PageLoader />;
 
   const periodTotal = summary.reduce((sum, row) => sum + row.total, 0);
-  const isThisMonth = range.from === startOfMonth() && range.to === today();
-  const periodLabel = isThisMonth ? 'This month' : `${shortDate(range.from)} – ${shortDate(range.to, true)}`;
+  const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? 'This month';
   const top = summary.reduce<ExpenseSummaryRow | null>((best, row) => (!best || row.total > best.total ? row : best), null);
   const average = expenses.length ? periodTotal / expenses.length : 0;
 
@@ -326,27 +342,10 @@ export default function ExpensesPage() {
           </form>
         )}
 
-        {/* Period selector: expenses are reported on the date money was spent. */}
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex items-end gap-2">
-            <div className="min-w-0 flex-1 sm:w-40 sm:flex-none">
-              <label className="mb-1 block text-xs font-medium text-ink-3" htmlFor="expense-from">From</label>
-              <input id="expense-from" name="expense-from" type="date" className={inputClass} value={range.from}
-                onChange={(e) => setRange({ ...range, from: e.target.value })} />
-            </div>
-            <span className="pb-2.5 text-ink-3" aria-hidden="true">–</span>
-            <div className="min-w-0 flex-1 sm:w-40 sm:flex-none">
-              <label className="mb-1 block text-xs font-medium text-ink-3" htmlFor="expense-to">To</label>
-              <input id="expense-to" name="expense-to" type="date" className={inputClass} value={range.to}
-                onChange={(e) => setRange({ ...range, to: e.target.value })} />
-            </div>
-          </div>
-          {!isThisMonth && (
-            <button type="button" className="h-10 self-start rounded-md px-3 text-[13px] font-semibold text-brand-ink hover:bg-brand-soft sm:self-auto"
-              onClick={() => setRange({ from: startOfMonth(), to: today() })}>
-              Back to this month
-            </button>
-          )}
+        {/* Period: expenses are reported on the date money was spent; same choices as Reports */}
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <SegmentedControl label="Period" value={period} options={PERIODS} onChange={setPeriod} />
+          <p className="m-0 text-[13px] tabular-nums text-ink-3">{range.from === range.to ? shortDate(range.from, true) : `${shortDate(range.from)} to ${shortDate(range.to, true)}`}</p>
         </div>
 
         <section className="mb-4 grid grid-cols-2 gap-3 lg:mb-6 lg:grid-cols-4 lg:gap-4" aria-label="Expense summary">
@@ -393,21 +392,20 @@ export default function ExpensesPage() {
           )}
 
           <div className={cn('min-w-0 lg:row-start-1', summary.length > 0 ? 'lg:col-span-2' : 'lg:col-span-3')}>
-            <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
-              <h2 className="m-0 text-[14px] font-medium text-ink">Recorded expenses</h2>
-              <p className="m-0 text-xs tabular-nums text-ink-3">{shortDate(range.from)} to {shortDate(range.to, true)}</p>
-            </div>
-            {expenses.length === 0 ? (
-              <Empty
-                title="No expenses in this period"
-                body="Record what the business spent to see where the money goes."
-                action={canCreate ? <Button className="btn-sm" onClick={() => setShowForm(true)}>Record expense</Button> : null}
-              />
-            ) : (
-              <Card padded={false} className="overflow-hidden">
-                {days.map((group) => (
-                  <section key={group.day} aria-label={dayHeading(group.day)} className="border-t border-line first:border-t-0">
-                    <div className="flex items-baseline justify-between gap-3 bg-subtle px-4 py-2 sm:px-5">
+            <Card padded={false} className="overflow-hidden">
+              <div className={cn('px-4 pt-4 sm:px-5', expenses.length > 0 && '[&>.card-head]:mb-0')}><CardHead title="Recorded expenses" hint={periodLabel} /></div>
+              {expenses.length === 0 ? (
+                <div className="px-4 pb-5 sm:px-5">
+                  <Empty
+                    title="No expenses in this period"
+                    body="Record what the business spent to see where the money goes."
+                    action={canCreate ? <Button className="btn-sm" onClick={() => setShowForm(true)}>Record expense</Button> : null}
+                  />
+                </div>
+              ) : (
+                days.map((group, i) => (
+                  <section key={group.day} aria-label={dayHeading(group.day)} className={cn(i > 0 && 'border-t border-line')}>
+                    <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-2 sm:px-5">
                       <h3 className="m-0 text-xs font-semibold text-ink-2">{dayHeading(group.day)}</h3>
                       <p className="m-0 text-xs font-medium tabular-nums text-ink-3">{formatMoney(group.total)}</p>
                     </div>
@@ -437,9 +435,9 @@ export default function ExpensesPage() {
                       ))}
                     </ul>
                   </section>
-                ))}
-              </Card>
-            )}
+                ))
+              )}
+            </Card>
           </div>
         </div>
       </Page>

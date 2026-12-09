@@ -44,7 +44,9 @@ describe('shared application layout', () => {
 
     expect(layout).toContain('<RouteBackBar />');
     expect(backBar).toContain("pathname === '/more'");
-    expect(backBar).toContain("pathname === '/sales/history'");
+    // menu pages go back to More on phones and show no back link on computers (the side menu is there)
+    expect(backBar).toMatch(/MENU_PAGES = new Set\(\[[^\]]*'\/sales\/history'/);
+    expect(backBar).toContain("parent.topLevel ? 'lg:hidden '");
     expect(backBar).toContain("pathname === '/inventory/products/new'");
     expect(sideNav).toContain('aria-label="Close navigation"');
     expect(sideNav).toContain('<ArrowLeftIcon');
