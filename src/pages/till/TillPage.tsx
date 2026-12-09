@@ -13,6 +13,7 @@ import { TillService, type TillNumbers } from '../../services/till.service';
 import { NGN_DENOMINATIONS, countTotal, differenceTone } from '../../utils/cash-count';
 import { formatMoney } from '../../utils/format';
 import { errorMessage, errorDetail } from '../../utils/errors';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 
 /**
  * /till: open the till with a float, see what should be in the drawer, record
@@ -209,12 +210,8 @@ function CloseDialog({ open, till, onClose, onClosed }: { open: boolean; till: T
         catch (e) { setError(errorMessage(e, 'close the till')); } finally { setBusy(false); }
       }}>Close till</Button></>}>
       <div className="flex flex-col gap-3">
-        <div className="flex gap-1 rounded-md bg-tray p-0.5 text-[13px] font-medium" role="group" aria-label="How to count">
-          {[['Total', false], ['Note by note', true]].map(([label, v]) => (
-            <button key={label as string} type="button" aria-pressed={byNotes === v} onClick={() => setByNotes(v as boolean)}
-              className={cn('h-8 flex-1 rounded-md', byNotes === v ? 'bg-surface text-ink shadow-card' : 'text-ink-2')}>{label}</button>
-          ))}
-        </div>
+        <SegmentedControl label="How to count" value={byNotes ? 'notes' : 'total'} onChange={(v) => setByNotes(v === 'notes')}
+          options={[{ value: 'total', label: 'Total' }, { value: 'notes', label: 'Note by note' }]} />
         {byNotes ? (
           <div className="grid grid-cols-2 gap-2">
             {NGN_DENOMINATIONS.map((d) => (

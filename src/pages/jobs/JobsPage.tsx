@@ -17,6 +17,7 @@ import { useToast } from '../../components/ui/Toast';
 import { Card, Empty, Page, PageHeader, Pill, Stat, btn, cn, inputClass } from '../../components/kit';
 import { formatDays } from '../../utils/format';
 import { errorMessage } from '../../utils/errors';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 
 function formatMoney(value: number): string {
   return `₦${value
@@ -354,18 +355,8 @@ export default function JobsPage() {
           {jobs.length} open job{jobs.length === 1 ? '' : 's'}
         </h2>
         {jobs.length > 0 && (
-          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <div className="inline-flex shrink-0 rounded-md bg-tray p-0.5" role="group" aria-label="Show jobs">
-              {BOARD_FILTERS.map((f) => (
-                <button key={f.key} type="button" aria-pressed={boardFilter === f.key}
-                  className={cn('h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors',
-                    boardFilter === f.key ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink')}
-                  onClick={() => setBoardFilter(f.key)}>
-                  {f.label} <span className="tabular-nums text-ink-3">{countFor(f.statuses)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <SegmentedControl label="Show jobs" value={boardFilter} onChange={setBoardFilter}
+            options={BOARD_FILTERS.map((f) => ({ value: f.key, label: `${f.label} · ${countFor(f.statuses)}` }))} />
         )}
       </div>
 

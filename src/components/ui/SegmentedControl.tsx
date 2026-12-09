@@ -43,7 +43,7 @@ export function SegmentedControl<T extends string>({
             key={option.value}
             ref={(node) => { refs.current[index] = node; }}
             type="button"
-            className={`h-[30px] flex-1 whitespace-nowrap rounded-[5px] border-0 px-2 text-xs font-medium sm:flex-none sm:px-3 sm:text-[13px] transition-colors ${active ? 'is-active bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'}`}
+            className={`h-[30px] min-h-0 flex-1 whitespace-nowrap max-sm:h-10 rounded-[5px] border-0 px-2 text-xs font-medium sm:flex-none sm:px-3 sm:text-[13px] transition-colors ${active ? 'is-active bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'}`}
             role="radio"
             aria-checked={active}
             tabIndex={active ? 0 : -1}

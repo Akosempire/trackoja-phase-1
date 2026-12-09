@@ -1,3 +1,5 @@
+import { FilterBar, SearchField } from '../../components/ui/FilterBar';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { SalesAttention } from '../../components/sales/SalesAttention';
 import { readScreen, saveScreen } from '../../utils/screenCache';
 import { useWorkspaceState } from '../../hooks/useWorkspaceState';
@@ -9,7 +11,7 @@ import { useBusinessContext } from '../../contexts/BusinessContext';
 import { SaleService } from '../../services/sale.service';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { SectionState } from '../../components/ui/StateBlock';
-import { Card, Page, PageHeader, Pill, btn, cn, inputClass } from '../../components/kit';
+import { Card, Page, PageHeader, Pill, btn, cn } from '../../components/kit';
 import { getBusinessExperience } from '../../config/businessExperience';
 import { formatMoney } from '../../utils/format';
 import { recordSaleAction } from '../../utils/business-language';
@@ -138,26 +140,10 @@ export default function SalesHistoryPage() {
       {/* what needs attention (refused or unsent offline sales, payments to check); empty on a normal day */}
       {storeId && <SalesAttention storeId={storeId} canVerifyPayments={hasPermission('sales:refund')} />}
 
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="relative min-w-0 flex-1">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input type="search" className={cn(inputClass, 'pl-9')} aria-label={`Search ${recordPlural}`}
-            placeholder="Receipt number or customer" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-          <div className="inline-flex shrink-0 rounded-md bg-tray p-0.5" role="group" aria-label="Status">
-            {STATUS_FILTERS.map(([value, label]) => (
-              <button key={label} type="button" aria-pressed={status === value}
-                className={cn('h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors',
-                  status === value ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink')}
-                onClick={() => setStatus(value)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      <FilterBar search={<SearchField label={`Search ${recordPlural}`} placeholder="Receipt number or customer" value={search} onChange={setSearch} />}>
+        <SegmentedControl label="Status" value={status} onChange={setStatus}
+          options={STATUS_FILTERS.map(([value, label]) => ({ value, label }))} />
+      </FilterBar>
 
       <SectionState
         loading={loading}

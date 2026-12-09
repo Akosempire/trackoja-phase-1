@@ -10,7 +10,7 @@ import { PageLoader } from '../../../components/ui/PageLoader';
 import { StateBlock } from '../../../components/ui/StateBlock';
 import { useToast } from '../../../components/ui/Toast';
 import { ScanIcon } from '../../../components/icons';
-import { Card, CardHead, Empty, Page, PageHeader, Pill, cn, inputClass } from '../../../components/kit';
+import { Card, CardHead, Empty, Page, PageHeader, Pill, btn, cn, inputClass } from '../../../components/kit';
 import { countDifference, countSummary, findByCode } from '../../../utils/restock';
 import { formatDate, formatMoney } from '../../../utils/format';
 import type { ProductCategory } from '../../../types';
@@ -18,6 +18,8 @@ import { Labelled, signedMoney } from './shared';
 import { stockQuantity } from '../../../utils/business-activity';
 import { RestockNav } from './RestockNav';
 import { errorDetail } from '../../../utils/errors';
+import { FilterBar, SearchField } from '../../../components/ui/FilterBar';
+import { SegmentedControl } from '../../../components/ui/SegmentedControl';
 
 /**
  * /inventory/count: count the shelf, see what's different, fix it in one go.
@@ -134,18 +136,14 @@ export default function StockCountPage() {
             <div className="rounded-xl border border-line bg-surface p-3 shadow-card"><p className="label-mono m-0">Value change</p><p className={cn('m-0 mt-1 truncate text-lg font-semibold tabular-nums', summary.net < 0 ? 'text-danger' : 'text-ink')}>{signedMoney(summary.net, formatMoney)}</p></div>
           </div>
           <Card padded={false} className="overflow-hidden">
-            <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:items-center sm:p-4">
-              <div className="flex min-w-0 flex-1 gap-2">
-                <input className={cn(inputClass, 'flex-1')} placeholder="Find a product or type a barcode" value={search} onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' && search.trim()) focusCode(search); }} aria-label="Find a product" />
-                <button type="button" onClick={() => setScan(true)} className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold" aria-label="Scan"><ScanIcon width={18} height={18} /></button>
-              </div>
-              <div className="inline-flex gap-1 rounded-md bg-tray p-0.5">
-                {([['all', 'All'], ['todo', 'Not counted'], ['diff', 'Different']] as const).map(([k, l]) => (
-                  <button key={k} onClick={() => setFilter(k)} className={cn('h-8 rounded-md px-3 text-[13px] font-medium', filter === k ? 'bg-surface text-ink shadow-card ring-1 ring-line' : 'text-ink-2')}>{l}</button>
-                ))}
-              </div>
-            </div>
+            <FilterBar className="mb-0 border-b border-line p-3 sm:p-4" search={<>
+              <SearchField label="Find a product" placeholder="Find a product or type a barcode" value={search} onChange={setSearch}
+                onKeyDown={(e) => { if (e.key === 'Enter' && search.trim()) focusCode(search); }} />
+              <button type="button" onClick={() => setScan(true)} className={btn('outline')} aria-label="Scan"><ScanIcon width={17} height={17} /><span className="hidden sm:inline">Scan</span></button>
+            </>}>
+              <SegmentedControl label="Show" value={filter} onChange={setFilter}
+                options={[{ value: 'all', label: 'All' }, { value: 'todo', label: 'Not counted' }, { value: 'diff', label: 'Different' }]} />
+            </FilterBar>
             {shown.length ? (
               <ul className="m-0 list-none divide-y divide-line p-0">
                 {shown.map((l) => {

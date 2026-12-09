@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BarcodeScanner } from '../../../components/BarcodeScanner';
 import { ScanIcon, SearchIcon } from '../../../components/icons';
-import { cn, inputClass } from '../../../components/kit';
+import { btn, cn, inputClass } from '../../../components/kit';
 import { useToast } from '../../../components/ui/Toast';
 import { findByCode } from '../../../utils/restock';
 import type { Product } from '../../../types';
@@ -86,8 +86,8 @@ export function ProductPicker({ products, onPick, placeholder = 'Search or scan 
           <input className={cn(inputClass, 'pl-9')} value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label={placeholder}
             onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); if (e.key === 'Enter') { e.preventDefault(); if (matches.length === 1) pick(matches[0]); else if (q.trim() && findByCode(products, q)) byCode(q); } }} />
         </div>
-        <button type="button" onClick={() => setScan(true)} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold text-ink hover:bg-hover" aria-label="Scan a barcode">
-          <ScanIcon width={18} height={18} /><span className="hidden sm:inline">Scan</span>
+        <button type="button" onClick={() => setScan(true)} className={cn(btn('outline'), 'shrink-0')} aria-label="Scan a barcode">
+          <ScanIcon width={17} height={17} /><span className="hidden sm:inline">Scan</span>
         </button>
       </div>
       {matches.length > 0 && (

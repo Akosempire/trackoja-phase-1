@@ -11,7 +11,7 @@ vi.mock('../src/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { cur
 vi.mock('../src/contexts/BusinessContext', () => ({ useBusinessContext: () => ({ category: state.category }) }));
 vi.mock('../src/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermission: () => state.allowed, loading: false }) }));
 vi.mock('../src/services/sale.service', () => ({ SaleService: { getSales: state.sales } }));
-vi.mock('../src/components/icons', () => ({ AlertIcon: () => null }));
+vi.mock('../src/components/icons', () => ({ AlertIcon: () => null, SearchIcon: () => null }));
 let root: Root; let host: HTMLDivElement;
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 beforeEach(() => { forgetScreens(); state.allowed = true; state.sales.mockReset().mockResolvedValue([]); host = document.createElement('div'); document.body.append(host); root = createRoot(host); });

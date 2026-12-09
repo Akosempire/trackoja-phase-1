@@ -9,7 +9,9 @@ import { useBusinessContext } from '../../contexts/BusinessContext';
 import { ProductService } from '../../services/product.service';
 import { CategoryService } from '../../services/category.service';
 import { Card, Page, PageHeader, Pill, Stat, btn, cn, inputClass } from '../../components/kit';
-import { ScanIcon, SearchIcon } from '../../components/icons';
+import { ScanIcon } from '../../components/icons';
+import { FilterBar, SearchField } from '../../components/ui/FilterBar';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { splitStock } from '../../utils/packs';
 import { stockQuantity } from '../../utils/business-activity';
 import { PageLoader } from '../../components/ui/PageLoader';
@@ -137,34 +139,18 @@ export default function ProductsPage() {
         </section>
       )}
 
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="flex min-w-0 flex-1 gap-2">
-          <div className="relative min-w-0 flex-1">
-            <SearchIcon width={17} height={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
-            <input type="search" className={cn(inputClass, 'pl-9')} aria-label={`Search ${itemPlural}`} placeholder="Search name, SKU or barcode"
-              value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
-          <button type="button" className={btn('outline')} onClick={() => setScanning(true)} aria-label="Scan a barcode to search"><ScanIcon width={17} height={17} /><span className="hidden sm:inline">Scan</span></button>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <select className={cn(inputClass, 'w-full sm:w-auto sm:min-w-40')} aria-label="Filter by category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="">All categories</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <div className="grid shrink-0 grid-cols-3 rounded-md bg-tray p-0.5 sm:inline-flex" role="group" aria-label="Stock filter">
-            {([['all', 'All'], ['low', 'Low stock'], ['out', 'Out of stock']] as const).map(([key, label]) => {
-              const active = key === 'low' ? lowStockOnly : key === 'out' ? stockFilter === 'out' : !lowStockOnly && stockFilter !== 'out';
-              return (
-                <button key={key} type="button" aria-pressed={active}
-                  className={cn('h-9 whitespace-nowrap rounded-md px-3 text-[13px] font-medium sm:h-8', active ? 'bg-surface text-ink shadow-card' : 'text-ink-2')}
-                  onClick={() => { setLowStockOnly(key === 'low'); setStockFilter(key === 'out' ? 'out' : 'all'); }}>
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <FilterBar search={<>
+        <SearchField label={`Search ${itemPlural}`} placeholder="Search name, SKU or barcode" value={search} onChange={setSearch} />
+        <button type="button" className={btn('outline')} onClick={() => setScanning(true)} aria-label="Scan a barcode to search"><ScanIcon width={17} height={17} /><span className="hidden sm:inline">Scan</span></button>
+      </>}>
+        <select className={cn(inputClass, 'w-full sm:w-auto sm:min-w-40')} aria-label="Filter by category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <option value="">All categories</option>
+          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <SegmentedControl label="Stock filter" value={lowStockOnly ? 'low' : stockFilter === 'out' ? 'out' : 'all'}
+          onChange={(key) => { setLowStockOnly(key === 'low'); setStockFilter(key === 'out' ? 'out' : 'all'); }}
+          options={[{ value: 'all', label: 'All' }, { value: 'low', label: 'Low stock' }, { value: 'out', label: 'Out of stock' }]} />
+      </FilterBar>
 
       {scanning && (
         <BarcodeScanner onDetect={(value) => { setSearch(value); setScanning(false); }} onClose={() => setScanning(false)} />

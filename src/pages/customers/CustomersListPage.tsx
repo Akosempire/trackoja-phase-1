@@ -12,8 +12,8 @@ import { getBusinessExperience } from '../../config/businessExperience';
 import { CustomerService } from '../../services/customer.service';
 import { PageLoader } from '../../components/ui/PageLoader';
 import { SectionState } from '../../components/ui/StateBlock';
-import { Avatar, Card, Page, PageHeader, Stat, btn, cn, inputClass } from '../../components/kit';
-import { SearchIcon } from '../../components/icons';
+import { Avatar, Card, Page, PageHeader, Stat, btn, cn } from '../../components/kit';
+import { FilterBar, SearchField } from '../../components/ui/FilterBar';
 import type { Customer } from '../../types';
 import { errorMessage } from '../../utils/errors';
 
@@ -87,15 +87,10 @@ export default function CustomersListPage() {
         </section>
       )}
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <FilterBar search={<SearchField label={`Search ${customersLabel}`} placeholder="Search by name, phone, or email" value={search} onChange={setSearch} />}>
         <SegmentedControl label="Show" value={show} onChange={setShow}
           options={[{ value: 'all', label: 'All' }, { value: 'owing', label: owing.length ? `Owes you · ${owing.length}` : 'Owes you' }]} />
-      <div className="relative min-w-0 flex-1">
-        <SearchIcon width={17} height={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
-        <input type="search" className={cn(inputClass, 'pl-9')} aria-label={`Search ${customersLabel}`}
-          placeholder="Search by name, phone, or email" value={search} onChange={(e) => setSearch(e.target.value)} />
-      </div>
-      </div>
+      </FilterBar>
 
       <SectionState
         loading={loading}

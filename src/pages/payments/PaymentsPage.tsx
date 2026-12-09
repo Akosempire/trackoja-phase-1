@@ -12,8 +12,9 @@ import { PageLoader } from '../../components/ui/PageLoader';
 import { SectionState, StateBlock } from '../../components/ui/StateBlock';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useToast } from '../../components/ui/Toast';
-import { Card, CardHead, Page, PageHeader, Pill, btn, cn, inputClass } from '../../components/kit';
-import { DownloadIcon, SearchIcon } from '../../components/icons';
+import { Card, CardHead, Page, PageHeader, Pill, btn, cn } from '../../components/kit';
+import { DownloadIcon } from '../../components/icons';
+import { FilterBar, SearchField } from '../../components/ui/FilterBar';
 import { formatDateTime, formatMoney } from '../../utils/format';
 import { MerchantPaymentService, type MerchantAttempt } from '../../services/merchantPayment.service';
 import type { PendingSalePayment, RecentRefund } from '../../types';
@@ -178,20 +179,11 @@ export default function PaymentsPage() {
                 action={canReview && filteredAttempts.length > 0
                   ? <Button variant="outline" className="btn-sm shrink-0" onClick={exportVisible} aria-label="Download these payments"><DownloadIcon width={15} height={15} />Export</Button>
                   : undefined} />
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <div className="min-w-0 flex-1">
-                  <label className="sr-only" htmlFor="payment-search">Search reference, terminal, or sale</label>
-                  <div className="relative">
-                    <SearchIcon width={17} height={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
-                    <input id="payment-search" type="search" className={cn(inputClass, 'pl-9')} aria-label="Search payments"
-                      placeholder="Search reference, terminal, or sale" value={attemptSearch} onChange={(event) => setAttemptSearch(event.target.value)} />
-                  </div>
-                </div>
-              </div>
-              <div className="mt-3">
+              <FilterBar className="mb-0"
+                search={<SearchField id="payment-search" label="Search payments" placeholder="Search reference, terminal, or sale" value={attemptSearch} onChange={setAttemptSearch} />}>
                 <SegmentedControl label="Status" value={attemptStatus} onChange={setAttemptStatus}
                   options={[{ value: 'all', label: 'All' }, { value: 'check', label: toCheck ? `To check · ${toCheck}` : 'To check' }, { value: 'paid', label: 'Paid' }, { value: 'failed', label: 'Failed' }]} />
-              </div>
+              </FilterBar>
             </div>
 
             <div className="mt-4">

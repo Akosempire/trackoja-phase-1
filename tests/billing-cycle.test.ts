@@ -142,8 +142,8 @@ describe('the customer page offers the cycle it can now bill', () => {
   });
 
   it('still lets a customer compare the two cycles', () => {
-    expect(billingPage).toMatch(/onClick=\{\(\) => setCycle\('annual'\)\}/);
-    expect(billingPage).toMatch(/onClick=\{\(\) => setCycle\('monthly'\)\}/);
+    expect(billingPage).toMatch(/label="Billing cycle" value=\{cycle\} onChange=\{setCycle\}/);
+    expect(billingPage).toMatch(/\{ value: 'monthly', label: 'Monthly' \}, \{ value: 'annual', label: 'Annual' \}/);
   });
 
   it('sends the cycle the user chose to the RPC that records it', () => {

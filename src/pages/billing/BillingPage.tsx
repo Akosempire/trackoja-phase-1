@@ -26,6 +26,7 @@ import { CheckIcon } from '../../components/icons';
 import { formatDate, formatMoney, formatMoneyMinor, formatNumber, formatRelative, formatSeatLimit } from '../../utils/format';
 import type { SubscriptionTransaction } from '../../types';
 import { errorMessage, errorDetail } from '../../utils/errors';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
 
 type BillingCycle = 'monthly' | 'annual';
 
@@ -430,24 +431,8 @@ export default function BillingPage() {
               <h2 id="plans-title" className="m-0 text-lg font-semibold text-ink">Plans</h2>
               <p className="m-0 text-[13px] text-ink-3">Prices in naira. Change or cancel any time.</p>
             </div>
-            <div className="inline-flex rounded-md bg-tray p-0.5" role="group" aria-label="Billing cycle">
-              <button
-                type="button"
-                className={cn('h-8 rounded-md px-3.5 text-[13px] font-medium transition-colors', cycle === 'monthly' ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink')}
-                aria-pressed={cycle === 'monthly'}
-                onClick={() => setCycle('monthly')}
-              >
-                Monthly
-              </button>
-              <button
-                type="button"
-                className={cn('h-8 rounded-md px-3.5 text-[13px] font-medium transition-colors', cycle === 'annual' ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink')}
-                aria-pressed={cycle === 'annual'}
-                onClick={() => setCycle('annual')}
-              >
-                Annual
-              </button>
-            </div>
+            <SegmentedControl label="Billing cycle" value={cycle} onChange={setCycle}
+              options={[{ value: 'monthly', label: 'Monthly' }, { value: 'annual', label: 'Annual' }]} />
           </div>
 
           {catalogueProblem ? (
