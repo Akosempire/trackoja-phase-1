@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>TrackOja carousel</title>
+<!--
+  Five 1080 x 1080 slides for an X / Instagram carousel.
+  The product pieces copy the landing page (src/pages/landing/LandingPage.tsx,
+  PosMockup.tsx and landing.css): same markup shapes, same colours, same assets.
+  Open index.html?slide=3 to see one slide on its own; render.mjs does that for each.
+-->
+<style>
+@font-face { font-family: 'Geist'; src: url('../../public/fonts/Geist-Variable.woff2') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Mono'; src: url('../../public/fonts/GeistMono-Variable-2.woff2') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Serif'; src: url('../../public/fonts/GeistSerif-Variable.woff2') format('woff2'); font-weight: 100 900; }
+
+:root {
+  /* landing.css tokens */
+  --ink: #0b0f1a; --ink-2: #4a5061; --ink-3: #7b8091;
+  --night: #080c14;
+  --brand: #4a52e0; --brand-deep: #343bb8; --brand-soft: #f3f4ff; --brand-tint: #e6e8ff;
+  --amber: #f5a524; --amber-soft: #fff6e5;
+  --line: #ececf1; --bg: #fbfbfc;
+  --red: #b42318; --green: #0f8a5f; --amber-deep: #b45309;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #d9dbe3; }
+body { font-family: Geist, ui-sans-serif, system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+p { margin: 0; }
+body:not([data-only]) { display: flex; flex-direction: column; align-items: center; gap: 40px; padding: 40px 0; }
+body[data-only] .slide:not(.is-shown) { display: none; }
+
+/* ---------- the shared 1080 grid ---------- */
+.slide { position: relative; width: 1080px; height: 1080px; overflow: hidden; background: var(--bg); flex: none; }
+/* the landing hero's dot grid (.lp-dots), fading out from the top */
+.slide::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgb(74 82 224 / .22) 1.2px, transparent 1.2px); background-size: 22px 22px; -webkit-mask-image: radial-gradient(90% 80% at 40% 0%, #000 30%, transparent); mask-image: radial-gradient(90% 80% at 40% 0%, #000 30%, transparent); pointer-events: none; }
+.head { position: absolute; top: 72px; left: 72px; right: 72px; height: 40px; display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { width: 40px; height: 40px; display: block; }
+.brand span { font-weight: 600; font-size: 26px; letter-spacing: -0.01em; color: var(--ink); }
+.count { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 18px; font-weight: 500; color: var(--ink-3); letter-spacing: .04em; }
+
+.copy { position: absolute; top: 200px; left: 72px; width: 936px; }
+.copy .h { margin-top: 0; }
+.label { display: inline-block; padding: 6px 12px; border-radius: 8px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 16px; line-height: 20px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+.h { margin: 24px 0 0; max-width: 936px; font-family: 'Geist Serif', Georgia, serif; font-weight: 400; font-size: 64px; line-height: 1.04; letter-spacing: -0.025em; text-wrap: balance; color: var(--ink); }
+/* the landing hero's turning word, held still: brand colour and an amber line under it */
+.hl { position: relative; display: inline-block; color: var(--brand); white-space: nowrap; }
+.hl::after { content: ''; position: absolute; left: .04em; right: .1em; bottom: .02em; height: .07em; border-radius: 999px; background: var(--amber); }
+.sub { margin-top: 20px; max-width: 860px; font-size: 24px; line-height: 1.5; color: var(--ink-2); }
+
+.panel { position: absolute; left: 72px; top: 456px; width: 936px; height: 432px; border-radius: 28px; border: 1px solid var(--line); background: #fff; overflow: hidden; padding: 40px; }
+.panel.split { padding: 0; display: grid; }
+.mono { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 16px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+
+/* a photo that fills its half of the panel; flagged when the file isn't there */
+.photo { position: relative; overflow: hidden; background: var(--line); }
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo.missing img { display: none; }
+.photo .missing-note { display: none; }
+.photo.missing .missing-note { display: grid; position: absolute; inset: 24px; place-content: center; gap: 8px; text-align: center; border: 2px dashed #b9bccb; border-radius: 16px; color: var(--ink-2); font-family: 'Geist Mono', ui-monospace, monospace; font-size: 16px; }
+.photo.missing .missing-note b { color: var(--red); font-weight: 600; letter-spacing: .08em; }
+
+/* ---------- the call to action under every slide ---------- */
+.cta-bar { position: absolute; left: 72px; right: 72px; bottom: 72px; height: 104px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.wa { display: flex; align-items: center; gap: 20px; }
+.qr { flex: none; width: 104px; height: 104px; padding: 8px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.wa-text p { font-size: 18px; line-height: 26px; color: var(--ink-2); }
+.wa-text b { display: block; font-size: 26px; line-height: 34px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.cta-bar .lp-cta { position: static; background: var(--ink); color: #fff; }
+.cta-bar .lp-cta .lp-cta-arrow { background: #fff; color: var(--ink); }
+.s5 .wa-text p { color: rgba(255,255,255,.6); }
+.s5 .wa-text b { color: #fff; }
+.s5 .qr { border-color: #232741; }
+.s5 .cta-bar .lp-cta { background: #fff; color: var(--ink); }
+.s5 .cta-bar .lp-cta .lp-cta-arrow { background: var(--brand); color: #fff; }
+
+/* ---------- photo scenes: a real shop behind, TrackOja floating on top (as on the landing page) ---------- */
+.panel.scene { padding: 0; background: var(--night); }
+.scene > .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.float { position: absolute; background: rgba(255,255,255,.97); border-radius: 20px; box-shadow: 0 20px 40px -16px rgba(0,0,0,.55); color: var(--ink); }
+/* frosted glass: the shop shows through, softly */
+.glass { background: rgba(255,255,255,.66); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 24px 48px -24px rgba(0,0,0,.5); }
+.glass li { border-top-color: rgba(11,15,26,.1) !important; }
+.chip { position: absolute; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 22px 0 12px; border-radius: 999px; font-size: 19px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.chip .tick { width: 32px; height: 32px; border-radius: 999px; background: var(--brand); color: #fff; }
+.float .mono { font-size: 13px; }
+.doubts { right: 32px; top: 32px; width: 300px; padding: 20px 22px; }
+.doubts ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.doubts li { padding: 10px 0; border-top: 1px solid var(--line); }
+.doubts li:last-child { padding-bottom: 0; }
+.doubts .fig { font-weight: 600; font-size: 26px; line-height: 32px; color: var(--red); letter-spacing: -0.01em; }
+.doubts .cap { font-size: 15px; line-height: 21px; color: var(--ink-2); }
+.shelf-card { left: 32px; bottom: 32px; width: 330px; padding: 18px 20px; font-size: 16px; }
+.shelf-card .shelf-top { margin-bottom: 12px; }
+.shelf-card .shelf-top b { font-size: 16px; }
+.shelf-card .shelf-row { margin-bottom: 10px; }
+.shelf-card .bar, .shelf-card .bar > span { height: 6px; }
+.pin { position: absolute; display: inline-flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 999px; background: #fff; box-shadow: 0 20px 40px -16px rgba(0,0,0,.55); font-size: 17px; font-weight: 600; color: #9a5b00; white-space: nowrap; }
+.pin::before { content: ''; width: 10px; height: 10px; border-radius: 999px; background: var(--amber); }
+.pin .btn-dark { height: 36px; padding: 0 16px; font-size: 15px; }
+.owe-card { left: 32px; top: 32px; width: 300px; padding: 18px 20px; }
+.owe-card .owed-total { font-size: 32px; line-height: 40px; margin-top: 2px; }
+.owe-card ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.owe-card li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.owe-card li:last-child { padding-bottom: 0; }
+.owe-card .av { width: 36px; height: 36px; font-size: 13px; }
+.owe-card .who b { font-size: 16px; line-height: 20px; }
+.owe-card .who span { font-size: 13px; line-height: 18px; }
+.owe-card .amt { font-size: 17px; }
+.wa-float { right: 32px; top: 40px; width: 290px; background: #e7ddd3; padding: 14px; }
+.wa-float .bubble { font-size: 16px; padding: 12px 14px 8px; }
+.wa-float .bubble time { font-size: 12px; }
+.wa-float .btn-wa { margin-top: 12px; height: 44px; font-size: 16px; }
+.ticks { left: 32px; top: 50%; transform: translateY(-50%); width: 330px; padding: 10px 24px; }
+.ticks ul { list-style: none; margin: 0; padding: 0; }
+.ticks li { display: flex; align-items: center; gap: 14px; height: 60px; border-top: 1px solid var(--line); font-size: 19px; font-weight: 500; }
+.ticks li:first-child { border-top: 0; }
+.ticks .tick { background: var(--brand-soft); color: var(--brand); }
+
+/* slide 3: the TrackOja screen on one side, the customer's chat on the other */
+.lp-phone.debt-phone { left: 40px; top: 38px; bottom: auto; right: auto; width: 176px; padding: 7px; border-radius: 30px; }
+.lp-phone.debt-phone::before { top: 13px; height: 13px; }
+.lp-phone.debt-phone .screen { border-radius: 24px; padding-top: 30px; }
+.chat-win { position: absolute; right: 36px; top: 44px; width: 320px; border-radius: 22px; overflow: hidden; box-shadow: 0 24px 48px -20px rgba(0,0,0,.6); }
+.chat-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #0b6b4f; color: #fff; }
+.chat-head .av { width: 40px; height: 40px; font-size: 14px; }
+.chat-head b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; }
+.chat-head small { display: block; font-size: 13px; line-height: 18px; color: rgba(255,255,255,.75); }
+.chat-body { background: #e7ddd3; padding: 14px 14px 18px; display: flex; flex-direction: column; }
+.chat-day { align-self: center; margin-bottom: 12px; padding: 3px 10px; border-radius: 8px; background: rgba(255,255,255,.75); font-size: 12px; color: var(--ink-2); }
+.chat-body .bubble { font-size: 16px; padding: 12px 14px 8px; border-radius: 16px 16px 4px 16px; }
+.chat-body .bubble time { font-size: 12px; }
+
+/* slide 3: a message notification rising out of her phone */
+.notify { position: absolute; left: 596px; top: 60px; width: 320px; padding-left: 34px !important; background: #fff; box-shadow: 0 24px 48px -20px rgba(0,0,0,.55); display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 18px; }
+.notify-icon { flex: none; width: 40px; height: 40px; }
+.notify-icon img, .ping img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 999px; }
+.notify-icon svg, .ping svg { width: 22px; height: 22px; }
+.notify-text { min-width: 0; font-size: 15px; line-height: 21px; color: var(--ink); }
+.notify-text small { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.notify-text b { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.notify-text time { text-transform: none; letter-spacing: 0; }
+.ping { position: absolute; left: 560px; top: 28px; z-index: 1; display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border-radius: 999px; background: #fff; color: #15803d; box-shadow: 0 16px 32px -12px rgba(0,0,0,.5); }
+.ping b { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #e11d48; color: #fff; font-size: 12px; font-weight: 700; }
+
+/* ---------- 1: the problem ---------- */
+.s1 .label { color: var(--red); background: #fef3f2; }
+.s1 .panel { grid-template-columns: 45fr 55fr; }
+.ledger { padding: 40px; display: flex; flex-direction: column; }
+.ledger ul { list-style: none; margin: 24px 0 0; padding: 0; flex: 1; display: flex; flex-direction: column; }
+.ledger li { flex: 1; display: flex; flex-direction: column; justify-content: center; border-top: 1px solid var(--line); }
+.ledger li:last-child { padding-bottom: 0; }
+.ledger .fig { font-weight: 600; font-size: 32px; line-height: 40px; letter-spacing: -0.01em; color: var(--red); font-variant-numeric: tabular-nums; }
+.ledger .cap { margin-top: 4px; font-size: 18px; line-height: 26px; color: var(--ink-2); }
+
+/* ---------- 2: stock (the landing "On the shelf" card) ---------- */
+.s2 .label { color: var(--brand); background: var(--brand-soft); }
+.s2 .panel { background: var(--brand-soft); display: flex; flex-direction: column; justify-content: center; }
+.shelf { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 28px 32px; font-size: 20px; }
+.shelf-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
+.shelf-top b { font-size: 22px; font-weight: 600; }
+.shelf-row { margin-bottom: 16px; }
+.shelf-row p { display: flex; justify-content: space-between; }
+.shelf-row .was { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.shelf-row .was b { color: var(--ink); font-weight: 600; }
+.bar { display: block; margin-top: 8px; height: 8px; border-radius: 999px; background: var(--brand-tint); }
+.bar > span { display: block; height: 8px; border-radius: 999px; background: var(--brand); }
+.shelf-row.low .was b { color: #9a5b00; }
+.shelf-row.low .bar { background: var(--amber-soft); }
+.shelf-row.low .bar > span { background: var(--amber); }
+.alert { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; border-radius: 14px; background: var(--amber-soft); padding: 12px 12px 12px 20px; font-weight: 600; color: #9a5b00; }
+.alert > span:first-child { display: flex; align-items: center; gap: 10px; }
+.alert > span:first-child::before { content: ''; width: 10px; height: 10px; border-radius: 999px; background: var(--amber); }
+.btn-dark { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 600; }
+
+/* ---------- 3: sales (the landing hero's TrackOja POS) ---------- */
+.s3 .label { color: var(--green); background: #ecfdf3; }
+.s3 .panel { background: var(--brand-soft); }
+.fit { position: absolute; inset: 40px; }
+.pos { position: absolute; left: 0; top: 0; width: 980px; transform-origin: 0 0; }
+.pos-screen { position: relative; margin: 0 0 0 23%; width: 64%; }
+/* the landing page's phone (.lp-phone), selling at the counter beside the till */
+.lp-phone { position: absolute; right: 0; bottom: -1%; width: 23%; border-radius: 40px; background: var(--night); padding: 9px; box-shadow: 0 40px 80px -40px rgb(11 15 26 / .55), inset 0 0 0 2px #23283a; }
+.lp-phone::before { content: ''; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 34%; height: 18px; border-radius: 999px; background: var(--night); z-index: 2; }
+.lp-phone img { display: block; width: 100%; aspect-ratio: 585 / 1266; object-fit: cover; object-position: top; }
+/* a status-bar strip above the screenshot, so the notch doesn't sit on the screen's header */
+.lp-phone .screen { overflow: hidden; border-radius: 32px; background: #fff; padding-top: 40px; }
+.pos-bezel { border-radius: 26px; background: var(--night); padding: 14px; box-shadow: 0 50px 100px -40px rgba(22,24,43,.6), inset 0 0 0 2px #23283a; }
+.pos-glass { position: relative; overflow: hidden; border-radius: 16px; background: #fff; }
+.pos-glass img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+.pos-glass::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 32%); }
+.pos-name { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pos-name svg { width: 16px; height: 16px; opacity: .8; }
+.pos-name span { font-size: 10px; font-weight: 600; letter-spacing: .18em; color: rgba(255,255,255,.45); }
+.pos-neck { margin: 0 auto; height: 56px; width: 16%; background: linear-gradient(90deg, #0d1220, #23283a, #0d1220); }
+.pos-base { margin: 0 auto; height: 14px; width: 42%; border-radius: 10px 10px 18px 18px; background: linear-gradient(180deg, #23283a, #080c14); box-shadow: 0 24px 40px -18px rgba(22,24,43,.6); }
+/* receipt printer, front left (larger than on the site so the receipt can be read) */
+.printer { position: absolute; bottom: -2%; left: 0; width: 27%; }
+.receipt { position: relative; margin: 0 auto; width: 80%; transform: translateY(18px); border-radius: 6px 6px 0 0; background: #fff; padding: 16px 9% 34px; box-shadow: 0 8px 24px -12px rgba(22,24,43,.4);
+  clip-path: polygon(0 0,100% 0,100% 100%,90% 97%,80% 100%,70% 97%,60% 100%,50% 97%,40% 100%,30% 97%,20% 100%,10% 97%,0 100%); }
+.receipt-brand { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.receipt-brand svg { width: 18px; height: 18px; }
+.receipt-brand b { font-size: 14px; color: #16182b; }
+.receipt-lines { margin-top: 10px; }
+.receipt-lines p { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; line-height: 20px; color: #4b4f66; }
+.receipt-lines p.total { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #c9cbe0; font-size: 15px; font-weight: 700; color: #16182b; }
+.printer-body { position: relative; height: 84px; border-radius: 16px; background: linear-gradient(180deg, #f4f4f8, #dcdde8); box-shadow: 0 24px 40px -18px rgba(22,24,43,.55), inset 0 1px 0 #fff; }
+.printer-body::before { content: ''; position: absolute; left: 12%; right: 12%; top: 12px; height: 5px; border-radius: 999px; background: rgba(8,12,20,.7); }
+.printer-body::after { content: ''; position: absolute; right: 18px; bottom: 16px; width: 10px; height: 10px; border-radius: 999px; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+/* the landing hero's floating "Money in today" card */
+.lp-card { background: #fff; border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 1px 2px rgb(11 15 26 / .04), 0 24px 48px -36px rgb(11 15 26 / .3); }
+.money { position: absolute; left: 0; top: 4%; width: 250px; padding: 18px 20px; text-align: left; }
+.money .lp-label { display: flex; align-items: center; gap: 8px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.money .lp-label::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: #22c55e; }
+.money .v { margin-top: 4px; font-size: 32px; font-weight: 600; letter-spacing: -0.02em; }
+.money .up { font-size: 14px; color: #15803d; }
+
+/* ---------- 4: debts ---------- */
+.s4 .label { color: var(--amber-deep); background: var(--amber-soft); }
+.s4 .panel { grid-template-columns: 55fr 45fr; }
+.owed { padding: 40px; display: flex; flex-direction: column; }
+.owed-total { margin-top: 6px; font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.owed ul { list-style: none; margin: 20px 0 0; padding: 0; flex: 1; display: flex; flex-direction: column; }
+.owed li { flex: 1; display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--line); }
+.av { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; color: #fff; font-size: 16px; font-weight: 700; }
+.who { flex: 1; min-width: 0; }
+.who b { display: block; font-size: 20px; line-height: 26px; font-weight: 600; }
+.who span { font-size: 16px; line-height: 22px; color: var(--ink-3); }
+.who span.late { color: var(--red); }
+.amt { font-size: 22px; font-weight: 600; color: var(--red); font-variant-numeric: tabular-nums; text-align: right; }
+.chat { background: #e7ddd3; padding: 40px; display: flex; flex-direction: column; }
+.bubble { align-self: flex-end; max-width: 100%; border-radius: 20px 20px 6px 20px; background: #dcf8c6; padding: 16px 18px 10px; font-size: 18px; line-height: 1.5; color: #1f3d1c; }
+.bubble time { display: block; margin-top: 4px; text-align: right; font-size: 14px; color: #5b7a57; }
+.btn-wa { margin-top: auto; display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 999px; background: #15803d; color: #fff; font-size: 18px; font-weight: 600; }
+
+/* ---------- 5: start free (the landing footer, on night) ---------- */
+.s5 { background: var(--night); }
+/* the landing page's dot grid (.lp-dots), fading out from the top */
+.s5::before { background-image: radial-gradient(rgb(122 129 255 / .5) 1.2px, transparent 1.2px); background-size: 22px 22px; -webkit-mask-image: radial-gradient(90% 80% at 40% 0%, #000 30%, transparent); mask-image: radial-gradient(90% 80% at 40% 0%, #000 30%, transparent); pointer-events: none; }
+.s5 .brand span { color: #fff; }
+.s5 .count { color: rgba(255,255,255,.45); }
+.s5 .label { color: var(--brand-tint); background: rgba(74,82,224,.28); }
+.s5 .h { color: #fff; }
+.s5 .hl { color: #a3a8ff; }
+.s5 .sub { color: rgba(255,255,255,.6); }
+.s5 .panel { background: #10142a; border-color: #232741; grid-template-columns: 46fr 54fr; }
+.s5 .photo { background: #1a1f36; }
+.s5 .photo.missing .missing-note { color: rgba(255,255,255,.7); border-color: #3a3f5c; }
+.offer { position: relative; padding: 40px; }
+.offer ul { list-style: none; margin: 0; padding: 0; }
+.offer li { display: flex; align-items: center; gap: 16px; height: 64px; border-bottom: 1px solid #232741; font-size: 22px; font-weight: 500; color: #fff; }
+.offer li:first-child { margin-top: -10px; }
+.tick { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: rgba(74,82,224,.3); color: #a3a8ff; }
+.tick svg { width: 18px; height: 18px; }
+/* .lp-cta, inverted as in the landing footer */
+.lp-cta { position: absolute; left: 88px; bottom: 40px; display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 8px 0 24px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 600; }
+.lp-cta-arrow { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--brand); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ================= 1. The problem ================= -->
+<section class="slide s1" id="slide-1">
+  <header class="head"><div class="brand"><img src="../../public/logo-mark.svg" alt=""><span>TrackOja</span></div><span class="count">01 / 04</span></header>
+  <div class="copy">
+    <h1 class="h">Still running your shop from a <span class="hl">notebook?</span></h1>
+    <p class="sub">Sales you can't confirm, debts you forget, stock that goes missing.<br>Now you can keep count of it all, right from your phone.</p>
+  </div>
+  <div class="panel scene">
+    <img class="bg" src="../assets/notebook.jpg" alt="A shop owner at her counter, frowning over a handwritten sales notebook" style="object-position: 40% 60%">
+  </div>
+  <footer class="cta-bar">
+    <div class="wa"><span class="qr"><img src="whatsapp-qr.svg" alt="QR code: chat with TrackOja on WhatsApp"></span><div class="wa-text"><p>Scan to chat on WhatsApp</p><b>+234 813 250 2927</b></div></div>
+    <span class="lp-cta">Start free · visit www.trackoja.cv<span class="lp-cta-arrow"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+  </footer>
+</section>
+
+<!-- ================= 2. Sales ================= -->
+<section class="slide s3" id="slide-2">
+  <header class="head"><div class="brand"><img src="../../public/logo-mark.svg" alt=""><span>TrackOja</span></div><span class="count">02 / 04</span></header>
+  <div class="copy">
+    <h1 class="h">Can't afford a computer setup?<br>Just use your <span class="hl">phone.</span></h1>
+    <p class="sub">Manage sales for your supermarket, shop or any of your stores,<br>right from your phone. Your staff can sell from theirs too.</p>
+  </div>
+  <div class="panel">
+    <div class="fit">
+      <div class="pos">
+        <div class="pos-screen">
+          <div class="pos-bezel">
+            <div class="pos-glass"><img src="../../src/assets/landing-dash.webp" alt="The TrackOja dashboard: Good afternoon, Ada, with money in today"></div>
+            <div class="pos-name"><svg viewBox="8 7 48 49" aria-hidden="true"><rect x="11" y="10" width="42" height="3" rx="1.5" fill="#fff"/><path d="M11 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#fff"/><path d="M18 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#fff" fill-opacity=".45"/><path d="M25 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#fff"/><path d="M32 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#fff" fill-opacity=".45"/><path d="M39 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#fff"/><path d="M46 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#fff" fill-opacity=".45"/><rect x="15" y="40" width="9" height="13" rx="2" fill="#fff"/><rect x="27.5" y="33" width="9" height="20" rx="2" fill="#fff"/><rect x="40" y="26" width="9" height="27" rx="2" fill="#f5a524"/></svg><span>TRACKOJA POS</span></div>
+          </div>
+          <div class="pos-neck"></div>
+          <div class="pos-base"></div>
+        </div>
+        <div class="printer">
+          <div class="receipt">
+            <div class="receipt-brand"><svg viewBox="8 7 48 49" aria-hidden="true"><rect x="11" y="10" width="42" height="3" rx="1.5" fill="#4a52e0"/><path d="M11 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#4a52e0"/><path d="M18 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#4a52e0" fill-opacity=".45"/><path d="M25 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#4a52e0"/><path d="M32 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#4a52e0" fill-opacity=".45"/><path d="M39 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#4a52e0"/><path d="M46 12h7V19a3.5 3.5 0 0 1-7 0Z" fill="#4a52e0" fill-opacity=".45"/><rect x="15" y="40" width="9" height="13" rx="2" fill="#4a52e0"/><rect x="27.5" y="33" width="9" height="20" rx="2" fill="#4a52e0"/><rect x="40" y="26" width="9" height="27" rx="2" fill="#f5a524"/></svg><b>TrackOja</b></div>
+            <div class="receipt-lines">
+              <p><span>Indomie (carton)</span><span>₦11,500</span></p>
+              <p><span>Peak Milk Tin</span><span>₦3,200</span></p>
+              <p><span>Coca-Cola 50cl ×3</span><span>₦1,200</span></p>
+              <p class="total"><span>Total</span><span>₦15,900</span></p>
+            </div>
+          </div>
+          <div class="printer-body"></div>
+        </div>
+        <div class="lp-phone"><div class="screen"><img src="../../src/assets/landing-ph-sell.webp" alt="The TrackOja sell screen on a phone"></div></div>
+        <div class="lp-card money">
+          <p class="lp-label">Money in today</p>
+          <p class="v">₦89,500</p>
+          <p class="up">▲ ₦16,100 more than yesterday</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="cta-bar">
+    <div class="wa"><span class="qr"><img src="whatsapp-qr.svg" alt="QR code: chat with TrackOja on WhatsApp"></span><div class="wa-text"><p>Scan to chat on WhatsApp</p><b>+234 813 250 2927</b></div></div>
+    <span class="lp-cta">Start free · visit www.trackoja.cv<span class="lp-cta-arrow"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+  </footer>
+</section>
+
+<!-- ================= 3. Debts ================= -->
+<section class="slide s4" id="slide-3">
+  <header class="head"><div class="brand"><img src="../../public/logo-mark.svg" alt=""><span>TrackOja</span></div><span class="count">03 / 04</span></header>
+  <div class="copy">
+    <h1 class="h">Never forget who<br><span class="hl">owes</span> you again.</h1>
+    <p class="sub">Every credit sale is saved with the customer's name and amount,<br>and one tap sends them a reminder on WhatsApp.</p>
+  </div>
+  <div class="panel scene">
+    <img class="bg" src="../assets/owner-phone.jpg" alt="A smiling shop owner sending a reminder from her phone at the counter" style="object-position: 50% 45%">
+    <!-- a small notification rising from her phone, like a message that just went out -->
+    <span class="ping"><img src="../assets/whatsapp-icon.png" alt=""><b>1</b></span>
+    <div class="notify">
+      <span class="notify-text"><small>WhatsApp <time>now</time></small><b>Mama Nkechi</b>Hello Mama Nkechi, a reminder that ₦18,500 is still open at Ada Supermarket. Thank you.</span>
+    </div>
+  </div>
+  <footer class="cta-bar">
+    <div class="wa"><span class="qr"><img src="whatsapp-qr.svg" alt="QR code: chat with TrackOja on WhatsApp"></span><div class="wa-text"><p>Scan to chat on WhatsApp</p><b>+234 813 250 2927</b></div></div>
+    <span class="lp-cta">Start free · visit www.trackoja.cv<span class="lp-cta-arrow"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+  </footer>
+</section>
+
+<!-- ================= 4. Start free ================= -->
+<section class="slide s5" id="slide-4">
+  <header class="head"><div class="brand"><img src="../../public/logo-mark.svg" alt=""><span>TrackOja</span></div><span class="count">04 / 04</span></header>
+  <div class="copy">
+    <h1 class="h">Big store, many staff?<br>See every <span class="hl">sale</span> as it happens.</h1>
+    <p class="sub">Every cashier, every till and every branch, in one place on your phone.<br>Know your sales, stock and cash, even when you're not in the store.</p>
+  </div>
+  <div class="panel scene">
+    <img class="bg" src="../assets/big-store.jpg" alt="A busy supermarket with cashiers at several tills" style="object-position: 50% 55%">
+  </div>
+  <footer class="cta-bar">
+    <div class="wa"><span class="qr"><img src="whatsapp-qr.svg" alt="QR code: chat with TrackOja on WhatsApp"></span><div class="wa-text"><p>Scan to chat on WhatsApp</p><b>+234 813 250 2927</b></div></div>
+    <span class="lp-cta">Start free · visit www.trackoja.cv<span class="lp-cta-arrow"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+  </footer>
+</section>
+
+<script>
+  // One slide on its own: index.html?slide=3
+  const only = new URLSearchParams(location.search).get('slide');
+  if (only) { document.body.dataset.only = only; document.getElementById(`slide-${only}`)?.classList.add('is-shown'); }
+
+  // A photo that isn't there is flagged on the slide, never replaced with something else.
+  document.querySelectorAll('.photo img').forEach((img) => {
+    const flag = () => img.closest('.photo').classList.add('missing');
+    if (img.complete && img.naturalWidth === 0) flag();
+    img.addEventListener('error', flag);
+  });
+
+  // Scale the whole POS composition (screen, printer, card) to fit its panel, centred.
+  function fitPos() {
+    document.querySelectorAll('.fit').forEach((box) => {
+      const pos = box.querySelector('.pos');
+      pos.style.transform = 'none';
+      const base = pos.getBoundingClientRect();
+      let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+      pos.querySelectorAll('*').forEach((el) => { const q = el.getBoundingClientRect(); if (!q.width) return; l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
+      const w = r - l, h = b - t, s = Math.min(box.clientWidth / w, box.clientHeight / h);
+      const dx = (box.clientWidth - w * s) / 2 - (l - base.left) * s, dy = (box.clientHeight - h * s) / 2 - (t - base.top) * s;
+      pos.style.transform = `translate(${dx}px, ${dy}px) scale(${s})`;
+    });
+  }
+  window.carouselReady = Promise.all([
+    document.fonts.ready,
+    ...[...document.images].map((img) => img.decode().catch(() => {})),
+  ]).then(() => { fitPos(); return true; });
+</script>
+</body>
+</html>

@@ -422,8 +422,8 @@ export const MARQUEE = [
 /** The counter, the shelf and the books */
 export const CONNECTED = [
   { id: 'counter', eyebrow: 'At the counter', title: 'Serve the next customer faster.', copy: 'Search or scan, tap, take the money. Done before the queue gets long.', cta: 'Try a sale', href: '/demo' },
-  { id: 'shelf', eyebrow: 'On the shelf', title: 'Know before it runs out.', copy: 'Every sale takes stock off the shelf, so you see what is running low.', cta: 'See how', href: '#story' },
-  { id: 'books', eyebrow: 'In the books', title: 'Never forget who owes you.', copy: 'Credit sales are written down for you, with a reminder ready for WhatsApp.', cta: "What's included", href: '#pricing' },
+  { id: 'shelf', eyebrow: 'On the shelf', title: 'Stop counting your shelf by hand.', copy: "Every sale takes stock off for you, so you see what's left, what's running low and what to buy next.", cta: 'See how', href: '#story' },
+  { id: 'books', eyebrow: 'In the books', title: 'Never forget who owes you again.', copy: "Every credit sale is saved with the customer's name and amount, and one tap sends them a reminder on WhatsApp.", cta: "What's included", href: '#pricing' },
 ];
 
 export interface StoryStep {
@@ -465,7 +465,7 @@ export const STORY: StoryStep[] = [
 /** One interactive block instead of four long ones */
 export const WORKS = [
   { id: 'offline', label: 'Network down', title: 'Network gone? Keep selling.', copy: "When the internet drops, your sales are kept on your phone and sent the moment it's back. Each one is recorded once, even if it's sent twice." },
-  { id: 'counter', label: 'Your counter', title: 'Start with just your phone.', copy: 'Add a barcode scanner, a receipt printer or a Moniepoint card terminal whenever you are ready. Nothing to install from a store.' },
+  { id: 'counter', label: 'Your counter', title: "Can't afford a computer setup? Just use your phone.", copy: "You and your staff sell from your own phones. Add a barcode scanner, a receipt printer or a Moniepoint card terminal whenever you're ready. Nothing to install from a store." },
   { id: 'receipts', label: 'Receipts', title: 'A receipt they can keep.', copy: "Print it on any printer your phone or computer can use, or send it to the customer's WhatsApp in one tap." },
   { id: 'screens', label: 'Any screen', title: 'Phone, tablet or computer.', copy: 'Sell at the counter on a computer and check today\'s sales on your phone. Same shop, same numbers.' },
 ] as const;
@@ -478,7 +478,7 @@ export interface ShopType {
 }
 
 export const SHOP_TYPES: ShopType[] = [
-  { id: 'supermarket', label: 'Supermarkets', line: 'Busy counters, thousands of items.' },
+  { id: 'supermarket', label: 'Supermarkets', line: 'Many tills, many staff. See every sale as it happens.' },
   { id: 'general_retail', label: 'Retail shops', line: 'Everything a neighbourhood shop sells.' },
   { id: 'restaurant', label: 'Restaurants', line: 'Orders straight to the kitchen.' },
   { id: 'fashion_store', label: 'Fashion', line: 'Sizes and colours, sorted.' },
@@ -501,7 +501,7 @@ export const REVIEWS: Review[] = [];
 export const FAQ = [
   { q: 'What if the internet goes?', a: "Keep selling. Sales wait on your phone and go up as soon as you're back online. Adding products, settings and reports need a connection." },
   { q: 'Can my staff see my profit?', a: 'Only if you let them. Each person gets a role: a cashier can sell without seeing your reports or your money.' },
-  { q: 'Do I need a special machine?', a: 'No. Your phone is enough. Add a scanner, a receipt printer or a Moniepoint card terminal later if you like.' },
+  { q: 'Do I need a computer?', a: 'No. Your phone is enough, and your staff can sell from theirs. Add a scanner, a receipt printer or a Moniepoint card terminal later if you like.' },
   { q: 'Can I bring in the products I already sell?', a: 'Yes. Fill in our Excel template or upload a CSV. You see every row before anything is saved.' },
   { q: 'Can I stop any time?', a: 'Yes. You pay for a month or a year at a time and nothing renews on its own, so there is nothing to cancel.' },
   { q: 'Is my shop data private?', a: 'Yes. It is kept online behind your sign-in, and each business only ever sees its own records.' },

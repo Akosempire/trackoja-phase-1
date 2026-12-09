@@ -270,7 +270,7 @@ export default function LandingPage() {
               <span className="block" aria-hidden="true">Know where every <TurningWord words={HERO_WORDS} /></span>
               <span className="block" aria-hidden="true">in your shop goes.</span>
             </h1>
-            <p className="lp-lead lp-reveal mx-auto mt-6 max-w-[660px]" style={d(2)}>You run the shop. {APP_NAME} keeps the count: what you sold, what's left on the shelf, who still owes you, and the cash that should be in your till. On the phone you already have.</p>
+            <p className="lp-lead lp-reveal mx-auto mt-6 max-w-[660px]" style={d(2)}>No notebook, no guessing and no costly computer setup. Track your sales, your stock, who owes you and the cash in your till, right from the phone you already have.</p>
             <div className="lp-reveal mt-9 flex flex-wrap items-center justify-center gap-3" style={d(3)}>
               <Cta to="/signup">Start free</Cta>
               <Link className="lp-ghost" to="/demo">Try a sale first</Link>
@@ -334,7 +334,7 @@ export default function LandingPage() {
                       {c.id === 'books' && <>
                         <p className="lp-label m-0 !text-[10px]">Customers owe you</p>
                         <p className="m-0 text-[22px] font-semibold tracking-tight"><CountUp to={24300} format={formatNaira} /></p>
-                        <p className="m-0 mt-2 rounded-xl rounded-bl-sm bg-[#dcf8c6] px-2.5 py-2 text-[11.5px] text-[#1f3d1c]">Hello Mama Nkechi, a reminder that ₦18,500 is still open at Ada Supermarket. Thank you!</p>
+                        <p className="m-0 mt-2 rounded-xl rounded-bl-sm bg-[#dcf8c6] px-2.5 py-2 text-[11.5px] text-[#1f3d1c]">Hello Mama Nkechi, a reminder that ₦18,500 is still open at Ada Supermarket. Thank you.</p>
                       </>}
                     </div>
                   </div>
@@ -417,7 +417,7 @@ export default function LandingPage() {
                       <p className="m-0 flex justify-between font-bold"><span>TOTAL</span><span>₦15,900</span></p>
                     </div>
                     <div className="lp-pop rounded-[24px] bg-[#e7ddd3] p-4" style={{ animationDelay: '200ms' }}>
-                      <div className="rounded-2xl rounded-br-sm bg-[#dcf8c6] p-3 text-[12.5px] leading-relaxed text-[#1f3d1c]"><b>Ada Supermarket</b><br />Receipt #001043<br /><b>Total ₦15,900</b> · paid by transfer<br />Thank you!<span className="mt-1 block text-right text-[10px] text-[#5b7a57]">15:06 ✓✓</span></div>
+                      <div className="rounded-2xl rounded-br-sm bg-[#dcf8c6] p-3 text-[12.5px] leading-relaxed text-[#1f3d1c]"><b>Ada Supermarket</b><br />Receipt #001043<br /><b>Total ₦15,900</b> · paid by transfer<br />Thank you.<span className="mt-1 block text-right text-[10px] text-[#5b7a57]">15:06 ✓✓</span></div>
                     </div>
                   </div>
                 )}
@@ -435,7 +435,7 @@ export default function LandingPage() {
         {/* whatever you sell: one shop in focus at a time */}
         <section className="lp-section lp-anchor" id="shops" onMouseEnter={() => setShopPaused(true)} onMouseLeave={() => setShopPaused(false)}>
           <div className="lp-wrap">
-            <SectionHead label="Made for your kind of shop" title="Whatever you sell," accent="it fits your counter." copy={`Tell us what kind of shop you run when you sign up, and ${APP_NAME} shows the fields and words that fit.`} />
+            <SectionHead label="Made for your kind of shop" title="Whatever you sell," accent="it fits your counter." copy={`From a corner shop to a supermarket with many tills, a pharmacy or a boutique. Tell us what you run when you sign up, and ${APP_NAME} shows the fields and words that fit.`} />
             <div className="lp-reveal mt-12 grid items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]" style={d(1)}>
               <div className="relative min-h-[380px] overflow-hidden rounded-[28px] bg-[var(--lp-night)] text-white" aria-live="polite">
                 {SHOP_TYPES.map((t, n) => (
@@ -554,7 +554,7 @@ export default function LandingPage() {
         <div className="lp-wrap grid gap-12 pb-10 pt-24 lg:grid-cols-[1.2fr_1fr]">
           <div>
             <h2 className="lp-h2 !text-white">Your shop, <span className="lp-brandtext !text-[#a3a8ff]">counted.</span></h2>
-            <p className="m-0 mt-4 max-w-[420px] text-[16px] leading-relaxed text-white/60">Set up in minutes on the phone you already have. Free to start, no card needed.</p>
+            <p className="m-0 mt-4 max-w-[420px] text-[16px] leading-relaxed text-white/60">Manage sales for your supermarket, shop, pharmacy or boutique on the phone you already have. Free to start, no card needed.</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link to="/signup" className="lp-cta !bg-white !text-[var(--lp-ink)]">Start free<span className="lp-cta-arrow !bg-[var(--lp-brand)] !text-white"><ArrowIcon /></span></Link>
               <InstallAppAction className="lp-ghost !border-white/20 !bg-transparent !text-white" label="Install on your phone" />
